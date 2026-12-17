@@ -14,7 +14,7 @@
     "db:setup": "node db/migrate.js setup",
     "db:reset": "node db/migrate.js reset",
     "db:import-local": "node db/migrate.js import-local",
-    "test:integration": "node --test test/integration/*.test.js"
+    "test:integration": "node --test --test-force-exit test/integration/*.test.js"
   },
   "keywords": [],
   "author": "",
