@@ -60,10 +60,11 @@ export default function CourtDetails({ courtId }) {
     return (
       <div className="ryc-page">
         <StateBlock
+          headingLevel={1}
           variant="empty"
           title="Court not found"
           message="This court may have been removed, or the link is wrong."
-          action={<Link className="ryc-btn ryc-btn--primary" to="/search?show=all">Browse courts</Link>}
+          action={<Link className="ryc-btn" to="/search?show=all">Browse courts</Link>}
         />
       </div>
     );
@@ -72,34 +73,32 @@ export default function CourtDetails({ courtId }) {
     return (
       <div className="ryc-page">
         <StateBlock
+          headingLevel={1}
           variant="error"
           title="Court could not load"
           message={data.courtError}
-          action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={data.retry}>Try again</button>}
+          action={<button type="button" className="ryc-btn" onClick={data.retry}>Try again</button>}
         />
       </div>
     );
   }
 
+  const openReview = () => {
+    const own = data.reviews.find((r) => r.is_own_review);
+    setModal({ show: true, review: own || null });
+  };
+
   return (
     <div className="ryc-page court-page">
       <CourtHeader court={court} canSave={loggedIn} isSaved={data.isSaved} saving={saving} onToggleSave={handleToggleSave} />
-      <CourtStats court={court} />
-
-      <CourtVerification courtId={courtId} court={court} loggedIn={loggedIn} onVerificationSubmitted={() => refresh().catch(() => {})} />
-
-      <section className="ryc-card court-section" aria-labelledby="photos-title">
-        <h2 id="photos-title" className="court-section__title">
-          Photos {data.photos.length > 0 && `(${data.photos.length})`}
-        </h2>
-        {data.photosLoading ? <StateBlock variant="loading" message="Loading photos…" /> : <PhotoGallery photos={data.photos} />}
-      </section>
+      <CourtStats court={court} canAdd={Boolean(data.verification)} />
 
       <ReviewList
         court={court}
         reviews={data.reviews}
         loading={data.reviewsLoading}
         error={data.reviewsError}
+        onRetry={data.retryReviews}
         sort={data.sort}
         onSortChange={data.setSort}
         loggedIn={loggedIn}
@@ -107,6 +106,22 @@ export default function CourtDetails({ courtId }) {
         onEdit={(review) => setModal({ show: true, review })}
         onDelete={setPendingDelete}
       />
+
+      {(loggedIn || data.photos.length > 0) && (
+        <section className="court-section" aria-labelledby="photos-title">
+          <div className="court-section__head">
+            <h2 id="photos-title">Photos {data.photos.length > 0 && <span className="ryc-meta ryc-num">{data.photos.length}</span>}</h2>
+            {loggedIn && <button type="button" className="ryc-btn ryc-btn--text" onClick={openReview}>Add photos</button>}
+          </div>
+          {data.photosLoading
+            ? <StateBlock variant="loading" message="Loading photos…" />
+            : data.photos.length > 0
+              ? <PhotoGallery photos={data.photos} />
+              : <p className="ryc-meta">No photos yet. Photos added to reviews show up here.</p>}
+        </section>
+      )}
+
+      <CourtVerification courtId={courtId} court={court} data={data.verification} loggedIn={loggedIn} onVerificationSubmitted={() => refresh().catch(() => {})} />
 
       <ReviewModal
         show={modal.show}

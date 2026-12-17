@@ -1,6 +1,5 @@
 import React from 'react';
-import { Stars, StateBlock } from '../ui';
-import { formatRating } from '../../utils/courtFormat';
+import { StateBlock } from '../ui';
 import ReviewItem from './ReviewItem';
 import { REVIEW_SORTS } from './useCourt';
 
@@ -13,11 +12,11 @@ function RatingBreakdown({ breakdown }) {
     <ul className="rating-breakdown" aria-label="Rating breakdown">
       {counts.map(([star, n]) => (
         <li key={star} className="rating-breakdown__row">
-          <span className="rating-breakdown__label">{star} star{star === 1 ? '' : 's'}</span>
+          <span className="ryc-num">{star}<span className="visually-hidden"> star{star === 1 ? '' : 's'}</span></span>
           <span className="rating-breakdown__bar" aria-hidden="true">
             <span style={{ width: `${(n / total) * 100}%` }} />
           </span>
-          <span className="rating-breakdown__count">{n}</span>
+          <span className="ryc-num rating-breakdown__count">{n}<span className="visually-hidden"> reviews</span></span>
         </li>
       ))}
     </ul>
@@ -25,24 +24,32 @@ function RatingBreakdown({ breakdown }) {
 }
 
 export default function ReviewList({
-  court, reviews, loading, error, sort, onSortChange, loggedIn, onWrite, onEdit, onDelete,
+  court, reviews, loading, error, onRetry, sort, onSortChange, loggedIn, onWrite, onEdit, onDelete,
 }) {
   const ownReview = reviews.find((r) => r.is_own_review);
   const count = Number(court.review_count) || reviews.length;
 
   let writeAction;
   if (!loggedIn) {
-    writeAction = <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}><i className="bi bi-box-arrow-in-right" aria-hidden="true" />Log in to write a review</button>;
+    writeAction = <button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}>Log in to write a review</button>;
   } else if (ownReview) {
-    writeAction = <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => onEdit(ownReview)}><i className="bi bi-pencil" aria-hidden="true" />Edit your review</button>;
+    writeAction = <button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => onEdit(ownReview)}>Edit your review</button>;
   } else {
-    writeAction = <button type="button" className="ryc-btn ryc-btn--primary" onClick={onWrite}><i className="bi bi-pencil-square" aria-hidden="true" />{count ? 'Write a review' : 'Write the first review'}</button>;
+    writeAction = <button type="button" className="ryc-btn" onClick={onWrite}>{count ? 'Write a review' : 'Write the first review'}</button>;
   }
 
   let body;
   if (loading) body = <StateBlock variant="loading" message="Loading reviews…" />;
-  else if (error) body = <StateBlock variant="error" title="Reviews could not load" message={error} />;
-  else if (!reviews.length) body = <StateBlock variant="empty" title="No reviews yet" message="Played here? Tell others what it is like." action={!ownReview ? writeAction : null} />;
+  else if (error) {
+    body = (
+      <StateBlock
+        variant="error"
+        title="Reviews could not load"
+        message={error}
+        action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={onRetry}>Try again</button>}
+      />
+    );
+  } else if (!reviews.length) body = <p className="ryc-meta">No reviews yet. Played here? Tell others what it is like.</p>;
   else {
     body = (
       <ul className="reviews__list">
@@ -52,28 +59,27 @@ export default function ReviewList({
   }
 
   return (
-    <section className="ryc-card court-section" aria-labelledby="reviews-title">
+    <section className="court-section" aria-labelledby="reviews-title">
       <div className="court-section__head">
-        <div>
-          <h2 id="reviews-title" className="court-section__title">Reviews ({count})</h2>
-          {count > 0 && (
-            <p className="reviews__average">
-              <Stars value={court.average_rating} />
-              <span>{formatRating(court.average_rating)} out of 5</span>
-            </p>
-          )}
-        </div>
+        <h2 id="reviews-title">Reviews {count > 0 && <span className="ryc-meta ryc-num">{count}</span>}</h2>
         {writeAction}
       </div>
 
       <RatingBreakdown breakdown={court.rating_breakdown} />
 
       {reviews.length > 1 && (
-        <div className="reviews__sort">
-          <label className="ryc-label" htmlFor="review-sort">Sort by</label>
-          <select id="review-sort" className="form-select form-select-sm" value={sort} onChange={(e) => onSortChange(e.target.value)}>
-            {REVIEW_SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
+        <div className="ryc-tabs reviews__sort" role="group" aria-label="Sort reviews">
+          {REVIEW_SORTS.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              className={s.value === sort ? 'active' : undefined}
+              aria-pressed={s.value === sort}
+              onClick={() => onSortChange(s.value)}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
       )}
 

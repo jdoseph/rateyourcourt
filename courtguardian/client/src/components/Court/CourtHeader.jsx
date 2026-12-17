@@ -1,7 +1,8 @@
 import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { RatingChip } from '../ui';
 import { useToast } from '../../context/ToastContext';
-import { countMissingFields, pluralize } from '../../utils/courtFormat';
+import { pluralize } from '../../utils/courtFormat';
 
 function directionsUrl(court) {
   const hasCoords = court.latitude != null && court.longitude != null;
@@ -11,9 +12,9 @@ function directionsUrl(court) {
 
 export default function CourtHeader({ court, canSave, isSaved, saving, onToggleSave }) {
   const { showSuccess, showError } = useToast();
-  const missing = countMissingFields(court);
-  const needsVerification = missing > 0 || court.verification_status === 'pending';
+  const navigate = useNavigate();
   const mapsUrl = directionsUrl(court);
+  const reviewCount = Number(court.review_count) || 0;
 
   const copy = async (text, successMessage) => {
     try {
@@ -37,65 +38,50 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
     copy(url, 'Link copied to clipboard');
   };
 
+  // Go back to the results the user came from (keeps their query); fall back to /search on a direct visit.
+  const back = (e) => {
+    if (window.history.state?.idx > 0) {
+      e.preventDefault();
+      navigate(-1);
+    }
+  };
+
   return (
-    <header className="ryc-card court-header">
+    <header className="court-header">
+      <Link className="court-header__back ryc-meta" to="/search" onClick={back}>← Search</Link>
       <div className="court-header__top">
         <div className="court-header__info">
           <h1 className="court-header__title">{court.name}</h1>
-          {court.address && (
-            <p className="court-header__address">
-              <i className="bi bi-geo-alt" aria-hidden="true" /> {court.address}
-            </p>
-          )}
-          {needsVerification && (
-            <p className="court-header__verify">
-              <span className="ryc-chip ryc-chip--warn">
-                <i className="bi bi-exclamation-triangle" aria-hidden="true" />
-                {missing > 0 ? `${pluralize(missing, 'field')} missing` : 'Needs verification'}
-              </span>
-              <a href="#verify">Help complete this court</a>
-            </p>
-          )}
+          {court.address && <p className="court-header__address">{court.address}</p>}
         </div>
-        <div className="court-header__rating">
+        <p className="court-header__rating">
           <RatingChip average={court.average_rating} count={court.review_count} size="lg" />
-          <span className="court-header__rating-count">
-            {Number(court.review_count) > 0 ? `from ${pluralize(court.review_count, 'review')}` : 'No reviews yet'}
-          </span>
-        </div>
+          {reviewCount > 0 && <span className="ryc-meta ryc-num">{pluralize(reviewCount, 'review')}</span>}
+        </p>
       </div>
 
       <div className="court-header__actions">
+        {mapsUrl && (
+          <a className="ryc-btn ryc-btn--text" href={mapsUrl} target="_blank" rel="noopener noreferrer">
+            Directions<span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        )}
+        {court.address && (
+          <button type="button" className="ryc-btn ryc-btn--text" onClick={() => copy(court.address, 'Address copied')}>Copy address</button>
+        )}
+        <button type="button" className="ryc-btn ryc-btn--text" onClick={share}>Share</button>
         {canSave && (
           <button
             type="button"
-            className={`ryc-btn ${isSaved ? 'ryc-btn--primary' : 'ryc-btn--secondary'}`}
+            className="ryc-btn ryc-btn--text"
             aria-pressed={isSaved}
             aria-busy={saving}
             disabled={saving}
             onClick={onToggleSave}
           >
-            <i className={`bi ${isSaved ? 'bi-bookmark-fill' : 'bi-bookmark'}`} aria-hidden="true" />
             {isSaved ? 'Saved' : 'Save'}
           </button>
         )}
-        {mapsUrl && (
-          <a className="ryc-btn ryc-btn--secondary" href={mapsUrl} target="_blank" rel="noopener noreferrer">
-            <i className="bi bi-sign-turn-right" aria-hidden="true" />
-            Get directions
-            <span className="visually-hidden">(opens in a new tab)</span>
-          </a>
-        )}
-        {court.address && (
-          <button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => copy(court.address, 'Address copied')}>
-            <i className="bi bi-clipboard" aria-hidden="true" />
-            Copy address
-          </button>
-        )}
-        <button type="button" className="ryc-btn ryc-btn--ghost" onClick={share}>
-          <i className="bi bi-share" aria-hidden="true" />
-          Share
-        </button>
       </div>
     </header>
   );

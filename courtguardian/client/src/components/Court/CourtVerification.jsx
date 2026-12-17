@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { apiFetch } from '../../api';
 import { ALLOWED_SPORTS } from '../../constants';
 import { useToast } from '../../context/ToastContext';
@@ -66,21 +66,12 @@ function ValueInput({ field, value, onChange }) {
   }
 }
 
-export default function CourtVerification({ courtId, court, loggedIn, onVerificationSubmitted }) {
+// data: GET /verifications/court/:id result, loaded by useCourt. Hidden until it loads.
+export default function CourtVerification({ courtId, court, data, loggedIn, onVerificationSubmitted }) {
   const { showSuccess, showError } = useToast();
-  const [data, setData] = useState(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null);
-    apiFetch(`/verifications/court/${courtId}`, { signal: controller.signal, auth: false })
-      .then(setData)
-      .catch(() => {}); // optional section: hidden when it cannot load
-    return () => controller.abort();
-  }, [courtId]);
 
   if (!data) return null;
 
@@ -118,8 +109,7 @@ export default function CourtVerification({ courtId, court, loggedIn, onVerifica
       });
       close();
       showSuccess('Thanks! Your verification was sent for review.');
-      apiFetch(`/verifications/court/${courtId}`, { auth: false }).then(setData).catch(() => {});
-      onVerificationSubmitted?.();
+      onVerificationSubmitted?.(); // parent refresh reloads the verification data too
     } catch (err) {
       showError(err.message || 'Failed to submit verification. Please try again.');
     } finally {
@@ -128,30 +118,21 @@ export default function CourtVerification({ courtId, court, loggedIn, onVerifica
   };
 
   return (
-    <section id="verify" className="ryc-card court-section verify" aria-labelledby="verify-title">
-      <div className="court-section__head">
-        <div>
-          <h2 id="verify-title" className="court-section__title">Court information</h2>
-          <p className="verify__intro">Help keep this court accurate by confirming details or adding what is missing.</p>
-        </div>
-        {data.needsVerification && (
-          <span className="ryc-chip ryc-chip--warn"><i className="bi bi-exclamation-triangle" aria-hidden="true" />Needs verification</span>
-        )}
+    <section id="verify" className="court-section verify" aria-labelledby="verify-title">
+      <div className="verify__intro">
+        <h2 id="verify-title">{missingFields.length > 0 ? 'Missing details' : 'Suggest a correction'}</h2>
+        <p className="ryc-meta">
+          {missingFields.length > 0
+            ? `Nobody has added ${new Intl.ListFormat('en', { type: 'conjunction' }).format(missingFields.map((f) => fieldLabel(f).toLowerCase()))} yet. Know it? Add it below.`
+            : 'Something out of date? Send a correction and a moderator will check it.'}
+          {data.needsVerification && missingFields.length === 0 && ' This court is waiting for verification.'}
+        </p>
       </div>
-
-      {missingFields.length > 0 && (
-        <div className="verify__missing">
-          <h3 className="verify__missing-title">Missing information</h3>
-          <ul className="verify__chips">
-            {missingFields.map((field) => <li key={field} className="ryc-chip ryc-chip--warn">{fieldLabel(field)}</li>)}
-          </ul>
-        </div>
-      )}
 
       {!open ? (
         loggedIn
-          ? <button type="button" className="ryc-btn ryc-btn--primary" onClick={() => setOpen(true)}><i className="bi bi-pencil-square" aria-hidden="true" />Help verify this court</button>
-          : <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}><i className="bi bi-box-arrow-in-right" aria-hidden="true" />Log in to suggest corrections</button>
+          ? <button type="button" className="ryc-btn ryc-btn--ghost verify__open" onClick={() => setOpen(true)}>{missingFields.length > 0 ? 'Add details' : 'Send a correction'}</button>
+          : <button type="button" className="ryc-btn ryc-btn--ghost verify__open" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}>Log in to suggest a change</button>
       ) : (
         <form className="verify__form" onSubmit={handleSubmit}>
           <div className="ryc-field">
@@ -208,11 +189,10 @@ export default function CourtVerification({ courtId, court, loggedIn, onVerifica
           </div>
 
           <div className="verify__buttons">
-            <button type="button" className="ryc-btn ryc-btn--secondary" onClick={close} disabled={submitting}>Cancel</button>
-            <button type="submit" className="ryc-btn ryc-btn--primary" disabled={submitting || !form.field} aria-busy={submitting}>
-              {submitting && <span className="spinner-border spinner-border-sm" aria-hidden="true" />}
-              {submitting ? 'Submitting…' : 'Submit verification'}
+            <button type="submit" className="ryc-btn" disabled={submitting || !form.field} aria-busy={submitting}>
+              {submitting ? 'Submitting…' : 'Submit'}
             </button>
+            <button type="button" className="ryc-btn ryc-btn--text" onClick={close} disabled={submitting}>Cancel</button>
           </div>
         </form>
       )}

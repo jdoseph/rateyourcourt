@@ -66,13 +66,9 @@ export default function ReviewModal({ show, onHide, courtId, review, user, onSav
         </Modal.Header>
         <Modal.Body>
           {anonymous && (
-            <div className="review-modal__notice">
-              <i className="bi bi-incognito" aria-hidden="true" />
-              <p>
-                <strong>Posting anonymously.</strong> You turned off public reviews, so your name and avatar stay hidden.
-                Change this in Profile, Account Settings.
-              </p>
-            </div>
+            <p className="ryc-meta review-modal__notice">
+              Posting anonymously. You turned off public reviews, so your name stays hidden. Change this in Profile, Settings.
+            </p>
           )}
 
           <div className="ryc-field">
@@ -108,12 +104,11 @@ export default function ReviewModal({ show, onHide, courtId, review, user, onSav
                       <img src={resolveMediaUrl(photo.thumbnail_url || photo.photo_url)} alt={`Your upload ${i + 1}`} />
                       <button
                         type="button"
-                        className="photo-remove"
+                        className="ryc-btn ryc-btn--text"
                         aria-pressed={removed}
-                        aria-label={`Remove photo ${i + 1}`}
                         onClick={() => toggleRemoved(photo.id)}
                       >
-                        <i className={`bi ${removed ? 'bi-arrow-counterclockwise' : 'bi-x'}`} aria-hidden="true" />
+                        {removed ? 'Undo' : 'Remove'}<span className="visually-hidden"> photo {i + 1}</span>
                       </button>
                     </li>
                   );
@@ -128,12 +123,11 @@ export default function ReviewModal({ show, onHide, courtId, review, user, onSav
             <ReviewPhotoUpload key={uploadKey} onPhotosSelected={setNewPhotos} maxPhotos={3} />
           </div>
 
-          {error && <p className="ryc-field__error review-modal__error" role="alert">{error}</p>}
+          {error && <p className="ryc-field__error" role="alert">{error}</p>}
         </Modal.Body>
         <Modal.Footer>
-          <button type="button" className="ryc-btn ryc-btn--secondary" onClick={onHide} disabled={submitting}>Cancel</button>
-          <button type="submit" className="ryc-btn ryc-btn--primary" disabled={submitting} aria-busy={submitting}>
-            {submitting && <span className="spinner-border spinner-border-sm" aria-hidden="true" />}
+          <button type="button" className="ryc-btn ryc-btn--text" onClick={onHide} disabled={submitting}>Cancel</button>
+          <button type="submit" className="ryc-btn" disabled={submitting} aria-busy={submitting}>
             {submitting ? 'Saving…' : editing ? 'Save changes' : 'Post review'}
           </button>
         </Modal.Footer>

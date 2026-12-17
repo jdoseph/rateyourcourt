@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { resolveMediaUrl } from '../../api';
-import { StateBlock } from '../ui';
 import PhotoLightbox from './PhotoLightbox';
 import './Photos.css';
 
@@ -10,9 +9,7 @@ export default function PhotoGallery({ photos = [] }) {
   const [openIndex, setOpenIndex] = useState(null);
   const [showAll, setShowAll] = useState(false);
 
-  if (!photos.length) {
-    return <StateBlock variant="empty" title="No photos yet" message="Photos added to reviews show up here." />;
-  }
+  if (!photos.length) return null; // the court page decides what to show when there are none
 
   const visible = showAll ? photos : photos.slice(0, COMPACT_COUNT);
   const hidden = photos.length - COMPACT_COUNT;
@@ -29,7 +26,7 @@ export default function PhotoGallery({ photos = [] }) {
         ))}
       </ul>
       {hidden > 0 && (
-        <button type="button" className="ryc-btn ryc-btn--ghost" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+        <button type="button" className="ryc-btn ryc-btn--text" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
           {showAll ? 'Show fewer photos' : `Show ${hidden} more`}
         </button>
       )}

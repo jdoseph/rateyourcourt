@@ -55,9 +55,8 @@ export default function ReviewPhotoUpload({ onPhotosSelected, maxPhotos = 3 }) {
           })}
         >
           <input {...getInputProps()} />
-          <i className="bi bi-camera review-upload__icon" aria-hidden="true" />
           <strong>{isDragActive ? (isDragReject ? 'Some files are not supported' : 'Drop photos here') : 'Add photos'}</strong>
-          <small>Up to {maxPhotos} · JPEG, PNG or WebP · 5 MB each · photos of this court only</small>
+          <small className="ryc-meta">Up to {maxPhotos} · JPEG, PNG or WebP · 5 MB each · photos of this court only</small>
         </div>
       )}
 
@@ -65,14 +64,14 @@ export default function ReviewPhotoUpload({ onPhotosSelected, maxPhotos = 3 }) {
         <div className="review-upload__preview">
           <div className="review-upload__preview-head">
             <span>{items.length} of {maxPhotos} selected</span>
-            <button type="button" className="ryc-btn ryc-btn--ghost" onClick={clear}>Clear all</button>
+            <button type="button" className="ryc-btn ryc-btn--text" onClick={clear}>Clear all</button>
           </div>
           <ul className="review-upload__grid">
             {items.map((item, i) => (
               <li key={fileKey(item.file)} className="review-upload__item">
                 <img src={item.url} alt={`Selected upload ${i + 1}`} />
-                <button type="button" className="photo-remove" onClick={() => remove(item)} aria-label={`Remove selected photo ${i + 1}`}>
-                  <i className="bi bi-x" aria-hidden="true" />
+                <button type="button" className="ryc-btn ryc-btn--text" onClick={() => remove(item)}>
+                  Remove<span className="visually-hidden"> selected photo {i + 1}</span>
                 </button>
               </li>
             ))}
@@ -81,7 +80,7 @@ export default function ReviewPhotoUpload({ onPhotosSelected, maxPhotos = 3 }) {
       )}
 
       {fileRejections.length > 0 && (
-        <div className="review-upload__errors" role="alert">
+        <div className="ryc-field__error review-upload__errors" role="alert">
           <p>Some files could not be added:</p>
           <ul>
             {fileRejections.map(({ file, errors }) => (
