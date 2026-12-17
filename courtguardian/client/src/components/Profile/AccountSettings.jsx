@@ -68,13 +68,10 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
   };
 
   return (
-    <div>
-      <div className="pf-section-head">
-        <h2 className="pf-section-title">Account settings</h2>
-      </div>
+    <div className="pf-sections">
 
       <section className="pf-subsection" aria-labelledby="pf-password-title">
-        <h3 id="pf-password-title" className="pf-subsection__title">Change password</h3>
+        <h2 id="pf-password-title" className="pf-subsection__title">Password</h2>
         <form className="pf-form" onSubmit={handlePasswordSubmit}>
           {passwordError && <p className="pf-alert" role="alert">{passwordError}</p>}
           <div className="ryc-field">
@@ -90,49 +87,47 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
               required
             />
           </div>
-          <div className="pf-row">
-            <div className="ryc-field">
-              <label className="ryc-label" htmlFor="new-password">New password</label>
-              <input
-                id="new-password"
-                type="password"
-                name="newPassword"
-                className="ryc-input"
-                value={passwords.newPassword}
-                onChange={handlePasswordChange}
-                autoComplete="new-password"
-                minLength={8}
-                required
-                aria-describedby="new-password-help"
-              />
-              <span id="new-password-help" className="ryc-field__help">At least 8 characters, with upper and lower case letters and a number.</span>
-            </div>
-            <div className="ryc-field">
-              <label className="ryc-label" htmlFor="confirm-password">Confirm new password</label>
-              <input
-                id="confirm-password"
-                type="password"
-                name="confirmPassword"
-                className="ryc-input"
-                value={passwords.confirmPassword}
-                onChange={handlePasswordChange}
-                autoComplete="new-password"
-                minLength={8}
-                required
-              />
-            </div>
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="new-password">New password</label>
+            <input
+              id="new-password"
+              type="password"
+              name="newPassword"
+              className="ryc-input"
+              value={passwords.newPassword}
+              onChange={handlePasswordChange}
+              autoComplete="new-password"
+              minLength={8}
+              required
+              aria-describedby="new-password-help"
+            />
+            <span id="new-password-help" className="ryc-field__help">At least 8 characters, with upper and lower case letters and a number.</span>
+          </div>
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="confirm-password">Confirm new password</label>
+            <input
+              id="confirm-password"
+              type="password"
+              name="confirmPassword"
+              className="ryc-input"
+              value={passwords.confirmPassword}
+              onChange={handlePasswordChange}
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
           </div>
           <div className="pf-actions">
-            <button type="submit" className="ryc-btn ryc-btn--primary" disabled={savingPassword}>
+            <button type="submit" className="ryc-btn" disabled={savingPassword}>
               {savingPassword ? 'Updating…' : 'Update password'}
             </button>
           </div>
         </form>
-        <p className="pf-help">Signed up with Google? Your account has no password to change.</p>
+        <p className="ryc-meta">Signed up with Google? Your account has no password to change.</p>
       </section>
 
       <section className="pf-subsection" aria-labelledby="pf-privacy-title">
-        <h3 id="pf-privacy-title" className="pf-subsection__title">Privacy</h3>
+        <h2 id="pf-privacy-title" className="pf-subsection__title">Privacy</h2>
         <label className="pf-check" htmlFor="privacy-show-reviews">
           <input
             id="privacy-show-reviews"
@@ -143,15 +138,15 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
           Show my avatar and name on my reviews and photos
         </label>
         <div className="pf-actions">
-          <button type="button" className="ryc-btn ryc-btn--primary" onClick={handlePrivacySave} disabled={savingPrivacy}>
-            {savingPrivacy ? 'Saving…' : 'Save privacy settings'}
+          <button type="button" className="ryc-btn" onClick={handlePrivacySave} disabled={savingPrivacy}>
+            {savingPrivacy ? 'Saving…' : 'Save'}
           </button>
         </div>
       </section>
 
       <section className="pf-subsection" aria-labelledby="pf-danger-title">
-        <h3 id="pf-danger-title" className="pf-subsection__title">Delete account</h3>
-        <p className="pf-help">This can't be undone. Your reviews, photos and saved courts are permanently deleted.</p>
+        <h2 id="pf-danger-title" className="pf-subsection__title">Delete account</h2>
+        <p className="ryc-meta pf-help">This can't be undone. Your reviews, photos and saved courts are permanently deleted.</p>
         <div className="pf-actions">
           <button type="button" className="ryc-btn ryc-btn--danger" onClick={() => setShowDeleteModal(true)} disabled={deleting}>
             {deleting ? 'Deleting…' : 'Delete account'}

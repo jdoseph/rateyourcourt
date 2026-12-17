@@ -6,19 +6,21 @@ import YourRatings from './YourRatings';
 import SavedCourts from './SavedCourts';
 import MySuggestions from './MySuggestions';
 import AdminPanel from './AdminPanel';
-import Avatar from './Avatar';
 import { StateBlock } from '../ui';
 import { useAuth } from '../../context/AuthContext';
+import { formatDate } from './formatDate';
 import './Profile.css';
 
 const SECTIONS = [
-  { id: 'profile', label: 'Profile', icon: 'bi-person', Component: Profile },
-  { id: 'settings', label: 'Account Settings', icon: 'bi-gear', Component: AccountSettings },
-  { id: 'ratings', label: 'Your Ratings', icon: 'bi-star', Component: YourRatings },
-  { id: 'saved', label: 'Saved Courts', icon: 'bi-bookmark', Component: SavedCourts },
-  { id: 'suggestions', label: 'My Suggestions', icon: 'bi-lightbulb', Component: MySuggestions },
+  { id: 'profile', label: 'Overview', Component: Profile },
+  { id: 'saved', label: 'Saved', Component: SavedCourts },
+  { id: 'ratings', label: 'Ratings', Component: YourRatings },
+  { id: 'suggestions', label: 'Suggestions', Component: MySuggestions },
+  { id: 'settings', label: 'Settings', Component: AccountSettings },
 ];
-const ADMIN_SECTION = { id: 'admin', label: 'Admin Panel', icon: 'bi-shield-check', Component: AdminPanel, admin: true };
+const ADMIN_SECTION = { id: 'admin', label: 'Admin', Component: AdminPanel };
+
+const openLogin = () => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }));
 
 // Reads everything from useAuth(); App's user/onLogout/onUserUpdate props are no longer needed.
 export default function UserProfile() {
@@ -26,18 +28,23 @@ export default function UserProfile() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  if (loading) return <div className="ryc-page"><StateBlock variant="loading" /></div>;
+  if (loading) return <div className="ryc-page"><StateBlock variant="loading" title="Loading your profile" headingLevel={1} /></div>;
 
   if (!user) {
     return (
       <div className="ryc-page">
-        <StateBlock title="Please log in to view your profile." message="Sign in from the top bar to see your ratings, saved courts and settings." />
+        <StateBlock
+          title="Log in to see your profile"
+          message="Your ratings, saved courts and settings live here."
+          headingLevel={1}
+          action={<button type="button" className="ryc-btn" onClick={openLogin}>Log in</button>}
+        />
       </div>
     );
   }
 
   const sections = isModerator
-    ? [...SECTIONS, { ...ADMIN_SECTION, label: isAdmin ? 'Admin Panel' : 'Moderation' }]
+    ? [...SECTIONS, { ...ADMIN_SECTION, label: isAdmin ? 'Admin' : 'Moderation' }]
     : SECTIONS;
   const active = sections.find((s) => s.id === searchParams.get('section')) || sections[0];
   const ActiveSection = active.Component;
@@ -47,46 +54,41 @@ export default function UserProfile() {
     navigate('/');
   };
 
+  const memberSince = formatDate(user.created_at);
+
   return (
-    <div className="ryc-page">
-      <div className="pf-header">
-        <Avatar username={user.username} colors={user.avatar_colors} size={72} />
+    <div className="ryc-page pf">
+      <header className="pf-header">
         <div className="pf-header__info">
-          <div className="pf-header__name-row">
-            <h1 className="pf-header__name">{user.username}</h1>
-            {isModerator && <span className="ryc-chip ryc-chip--warn">{isAdmin ? 'Admin' : 'Moderator'}</span>}
-          </div>
-          <p className="pf-header__email">{user.email}</p>
+          <h1 className="pf-header__name">{user.username}</h1>
+          <p className="ryc-meta pf-header__meta">
+            {user.email}
+            {memberSince && <> · Member since {memberSince}</>}
+            {isModerator && <> · {isAdmin ? 'Admin' : 'Moderator'}</>}
+          </p>
         </div>
-        <button type="button" className="ryc-btn ryc-btn--secondary" onClick={handleLogout}>
-          <i className="bi bi-box-arrow-right" aria-hidden="true" />
-          Log out
-        </button>
-      </div>
+        <button type="button" className="ryc-btn ryc-btn--text" onClick={handleLogout}>Log out</button>
+      </header>
 
-      <div className="pf-layout">
-        <nav className="ryc-card pf-nav" aria-label="Profile sections">
-          <ul className="pf-nav__list">
-            {sections.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={`pf-nav__link${item.admin ? ' pf-nav__link--admin' : ''}`}
-                  aria-current={active.id === item.id ? 'page' : undefined}
-                  onClick={() => setSearchParams({ section: item.id })}
-                >
-                  <i className={`bi ${item.icon}`} aria-hidden="true" />
-                  {item.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <nav aria-label="Profile sections">
+        <ul className="ryc-tabs pf-tabs">
+          {sections.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                aria-current={active.id === item.id ? 'page' : undefined}
+                onClick={() => setSearchParams({ section: item.id })}
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-        <section className="ryc-card pf-main">
-          <ActiveSection user={user} onUserUpdate={setUser} onLogout={handleLogout} />
-        </section>
-      </div>
+      <section className="pf-main" aria-label={active.label}>
+        <ActiveSection user={user} onUserUpdate={setUser} onLogout={handleLogout} />
+      </section>
     </div>
   );
 }

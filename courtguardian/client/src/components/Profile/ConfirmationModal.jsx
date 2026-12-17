@@ -2,7 +2,7 @@ import React from 'react';
 import Modal from 'react-bootstrap/Modal';
 import './Profile.css';
 
-const CONFIRM_CLASS = { danger: 'ryc-btn--danger', warning: 'ryc-btn--danger', info: 'ryc-btn--primary' };
+const CONFIRM_CLASS = { danger: 'ryc-btn--danger', warning: 'ryc-btn--danger', info: '' };
 
 export default function ConfirmationModal({
   show,
@@ -23,12 +23,12 @@ export default function ConfirmationModal({
         <p className="pf-confirm__message">{message}</p>
       </Modal.Body>
       <Modal.Footer>
-        <button type="button" className="ryc-btn ryc-btn--secondary" onClick={onHide}>
+        <button type="button" className="ryc-btn ryc-btn--text" onClick={onHide}>
           {cancelText}
         </button>
         <button
           type="button"
-          className={`ryc-btn ${CONFIRM_CLASS[type] || CONFIRM_CLASS.danger}`}
+          className={`ryc-btn ${CONFIRM_CLASS[type] ?? CONFIRM_CLASS.danger}`}
           onClick={() => {
             onConfirm();
             onHide();

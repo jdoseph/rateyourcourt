@@ -41,45 +41,40 @@ export default function MySuggestions() {
           variant="error"
           title="Couldn't load your suggestions"
           message="Check your connection and try again."
-          action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={() => load()}>Retry</button>}
+          action={<button type="button" className="ryc-btn" onClick={() => load()}>Retry</button>}
         />
       )}
       {status === 'ready' && suggestions.length === 0 && (
         <StateBlock
           title="No suggestions yet"
           message="Know a court that's missing? Suggest it from the home page and follow its review here."
-          action={<Link className="ryc-btn ryc-btn--primary" to="/">Go to home page</Link>}
+          action={<Link className="ryc-btn" to="/">Go to home page</Link>}
         />
       )}
 
       {status === 'ready' && suggestions.length > 0 && (
         <>
-          <ul className="pf-list">
-            {suggestions.map((s) => (
-              <li key={s.id} className="ryc-card pf-item">
-                <div className="pf-item__head">
-                  <div>
+          <ul className="ryc-list">
+            {suggestions.map((s) => {
+              const known = STATUS_LABELS[s.status] ? s.status : 'pending';
+              return (
+                <li key={s.id} className="ryc-row pf-item">
+                  <div className="pf-item__main">
                     <h3 className="pf-item__title">{s.name}</h3>
-                    <p className="pf-item__meta">{s.address}</p>
+                    {s.address && <p className="ryc-meta pf-item__meta">{s.address}</p>}
+                    <p className="ryc-meta pf-item__meta">
+                      {s.sport_type && <>{s.sport_type} · </>}
+                      Suggested {formatDate(s.created_at)}
+                      {s.reviewed_at && <> · Reviewed {formatDate(s.reviewed_at)}</>}
+                    </p>
+                    {s.admin_notes && <p className="pf-item__body">Moderator note: {s.admin_notes}</p>}
                   </div>
-                  <span className={`ryc-chip pf-status--${STATUS_LABELS[s.status] ? s.status : 'pending'}`}>
-                    {STATUS_LABELS[s.status] || s.status}
-                  </span>
-                </div>
-                <div className="pf-item__chips">
-                  {s.sport_type && <span className="ryc-chip">{s.sport_type}</span>}
-                </div>
-                <p className="pf-item__meta">
-                  Suggested {formatDate(s.created_at)}
-                  {s.reviewed_at && ` · Reviewed ${formatDate(s.reviewed_at)}`}
-                </p>
-                {s.admin_notes && (
-                  <p className="pf-note"><strong>Moderator note:</strong> {s.admin_notes}</p>
-                )}
-              </li>
-            ))}
+                  <span className={`ryc-dot pf-status pf-status--${known}`}>{STATUS_LABELS[s.status] || s.status}</span>
+                </li>
+              );
+            })}
           </ul>
-          <p className="pf-count">{pluralize(suggestions.length, 'suggestion')}</p>
+          <p className="ryc-meta pf-count">{pluralize(suggestions.length, 'suggestion')}</p>
         </>
       )}
     </div>

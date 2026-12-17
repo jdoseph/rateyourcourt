@@ -58,60 +58,54 @@ export default function Profile({ user, onUserUpdate }) {
   };
 
   return (
-    <div>
-      <div className="pf-section-head">
-        <h2 className="pf-section-title">Profile</h2>
-      </div>
-
+    <div className="pf-sections">
       <section className="pf-subsection" aria-labelledby="pf-avatar-title">
-        <h3 id="pf-avatar-title" className="pf-subsection__title">Avatar</h3>
+        <h2 id="pf-avatar-title" className="pf-subsection__title">Avatar</h2>
         <AvatarColorPicker user={user} onColorChange={handleAvatarColorChange} />
       </section>
 
       <section className="pf-subsection" aria-labelledby="pf-basic-title">
-        <h3 id="pf-basic-title" className="pf-subsection__title">Basic information</h3>
+        <h2 id="pf-basic-title" className="pf-subsection__title">Account</h2>
         <form className="pf-form" onSubmit={handleSubmit}>
-          <div className="pf-row">
-            <div className="ryc-field">
-              <label className="ryc-label" htmlFor="profile-username">Username</label>
-              <input
-                id="profile-username"
-                className="ryc-input pf-input"
-                value={isEditing ? username : user.username}
-                onChange={(e) => setUsername(e.target.value)}
-                readOnly={!isEditing}
-                required
-                minLength={3}
-                maxLength={50}
-                pattern="[A-Za-z0-9_\-]+"
-                autoComplete="username"
-                aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'profile-username-error' : 'profile-username-help'}
-              />
-              {error
-                ? <span id="profile-username-error" className="ryc-field__error" role="alert">{error}</span>
-                : <span id="profile-username-help" className="ryc-field__help">3-50 letters, numbers, underscores or hyphens.</span>}
-            </div>
-            <div className="ryc-field">
-              <label className="ryc-label" htmlFor="profile-email">Email</label>
-              <input id="profile-email" type="email" className="ryc-input pf-input" value={user.email || ''} readOnly />
-              <span className="ryc-field__help">Email can't be changed here.</span>
-            </div>
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="profile-username">Username</label>
+            <input
+              id="profile-username"
+              className="ryc-input"
+              value={isEditing ? username : user.username}
+              onChange={(e) => setUsername(e.target.value)}
+              readOnly={!isEditing}
+              required
+              minLength={3}
+              maxLength={50}
+              pattern="[A-Za-z0-9_\-]+"
+              autoComplete="username"
+              aria-invalid={error ? 'true' : undefined}
+              aria-describedby={error ? 'profile-username-error' : 'profile-username-help'}
+            />
+            {error
+              ? <span id="profile-username-error" className="ryc-field__error" role="alert">{error}</span>
+              : <span id="profile-username-help" className="ryc-field__help">3-50 letters, numbers, underscores or hyphens.</span>}
+          </div>
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="profile-email">Email</label>
+            <input id="profile-email" type="email" className="ryc-input" value={user.email || ''} readOnly aria-describedby="profile-email-help" />
+            <span id="profile-email-help" className="ryc-field__help">Email can't be changed here.</span>
           </div>
 
           <div className="pf-actions">
             {isEditing ? (
               <>
-                <button type="button" className="ryc-btn ryc-btn--secondary" onClick={handleCancel} disabled={saving}>
-                  Cancel
-                </button>
-                <button type="submit" className="ryc-btn ryc-btn--primary" disabled={saving}>
+                <button type="submit" className="ryc-btn" disabled={saving}>
                   {saving ? 'Saving…' : 'Save'}
+                </button>
+                <button type="button" className="ryc-btn ryc-btn--text" onClick={handleCancel} disabled={saving}>
+                  Cancel
                 </button>
               </>
             ) : (
-              <button type="button" className="ryc-btn ryc-btn--primary" onClick={startEditing}>
-                Edit profile
+              <button type="button" className="ryc-btn ryc-btn--ghost" onClick={startEditing}>
+                Change username
               </button>
             )}
           </div>

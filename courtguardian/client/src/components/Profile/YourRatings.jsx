@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from 'react-bootstrap/Modal';
 import ConfirmationModal from './ConfirmationModal';
-import { StateBlock, Stars } from '../ui';
+import { StateBlock } from '../ui';
 import { apiFetch } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import { formatSportTypes, pluralize } from '../../utils/courtFormat';
@@ -92,7 +92,7 @@ export default function YourRatings() {
         <h2 className="pf-section-title">Your ratings</h2>
         {status === 'ready' && reviews.length > 1 && (
           <div className="pf-inline-sort">
-            <label className="ryc-label" htmlFor="ratings-sort">Sort by</label>
+            <label className="ryc-meta" htmlFor="ratings-sort">Sort by</label>
             <select id="ratings-sort" className="ryc-input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="date">Date</option>
               <option value="rating">Rating</option>
@@ -108,52 +108,50 @@ export default function YourRatings() {
           variant="error"
           title="Couldn't load your ratings"
           message="Check your connection and try again."
-          action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={() => load()}>Retry</button>}
+          action={<button type="button" className="ryc-btn" onClick={() => load()}>Retry</button>}
         />
       )}
       {status === 'ready' && reviews.length === 0 && (
         <StateBlock
           title="No ratings yet"
           message="Rate a court you've played on to help other players."
-          action={<Link className="ryc-btn ryc-btn--primary" to="/search?show=all">Find a court</Link>}
+          action={<Link className="ryc-btn" to="/search?show=all">Find a court</Link>}
         />
       )}
 
       {status === 'ready' && reviews.length > 0 && (
         <>
-          <ul className="pf-list">
+          <ul className="ryc-list">
             {sorted.map((review) => (
-              <li key={review.id} className="ryc-card pf-item">
-                <div className="pf-item__head">
-                  <div>
-                    <h3 className="pf-item__title"><Link to={`/courts/${review.court_id}`}>{review.court_name}</Link></h3>
-                    <p className="pf-item__meta">
-                      {formatSportTypes(review.sport_types)} · Rated {formatDate(review.created_at)}
-                    </p>
-                  </div>
-                  <div className="pf-item__rating">
-                    <Stars value={review.rating} />
-                    <strong aria-hidden="true">{review.rating}</strong>
+              <li key={review.id} className="ryc-row pf-item">
+                <div className="pf-item__main">
+                  <h3 className="pf-item__title"><Link to={`/courts/${review.court_id}`}>{review.court_name}</Link></h3>
+                  <p className="ryc-meta pf-item__meta">
+                    {formatSportTypes(review.sport_types, '') && <>{formatSportTypes(review.sport_types)} · </>}
+                    {formatDate(review.created_at)}
+                  </p>
+                  {review.comment && <p className="pf-item__body">{review.comment}</p>}
+                  <div className="pf-item__actions">
+                    <button type="button" className="ryc-btn ryc-btn--text" onClick={() => openEdit(review)}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="ryc-btn ryc-btn--danger"
+                      onClick={() => setToDelete(review)}
+                      disabled={deletingId === review.id}
+                    >
+                      {deletingId === review.id ? 'Deleting…' : 'Delete'}
+                    </button>
                   </div>
                 </div>
-                {review.comment && <p className="pf-item__body">{review.comment}</p>}
-                <div className="pf-item__actions">
-                  <button
-                    type="button"
-                    className="ryc-btn ryc-btn--secondary"
-                    onClick={() => setToDelete(review)}
-                    disabled={deletingId === review.id}
-                  >
-                    {deletingId === review.id ? 'Deleting…' : 'Delete'}
-                  </button>
-                  <button type="button" className="ryc-btn ryc-btn--primary" onClick={() => openEdit(review)}>
-                    Edit
-                  </button>
-                </div>
+                <span className="ryc-num pf-item__score">
+                  {review.rating}<span className="pf-faint">/5</span>
+                </span>
               </li>
             ))}
           </ul>
-          <p className="pf-count">You have rated {pluralize(reviews.length, 'court')}.</p>
+          <p className="ryc-meta pf-count">You have rated {pluralize(reviews.length, 'court')}.</p>
         </>
       )}
 
@@ -189,10 +187,10 @@ export default function YourRatings() {
             </div>
           </Modal.Body>
           <Modal.Footer>
-            <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => setEditing(null)} disabled={saving}>
+            <button type="button" className="ryc-btn ryc-btn--text" onClick={() => setEditing(null)} disabled={saving}>
               Cancel
             </button>
-            <button type="submit" className="ryc-btn ryc-btn--primary" disabled={saving}>
+            <button type="submit" className="ryc-btn" disabled={saving}>
               {saving ? 'Saving…' : 'Save review'}
             </button>
           </Modal.Footer>

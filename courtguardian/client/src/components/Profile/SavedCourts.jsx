@@ -71,7 +71,7 @@ export default function SavedCourts() {
     }
   };
 
-  const findCourts = <Link className="ryc-btn ryc-btn--primary" to="/search?show=all">Browse courts</Link>;
+  const findCourts = <Link className="ryc-btn" to="/search?show=all">Browse courts</Link>;
 
   return (
     <div>
@@ -79,7 +79,7 @@ export default function SavedCourts() {
         <h2 className="pf-section-title">Saved courts</h2>
         {status === 'ready' && courts.length > 1 && (
           <div className="pf-inline-sort">
-            <label className="ryc-label" htmlFor="saved-sort">Sort by</label>
+            <label className="ryc-meta" htmlFor="saved-sort">Sort by</label>
             <select id="saved-sort" className="ryc-input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="date">Date saved</option>
               <option value="name">Court name</option>
@@ -96,7 +96,7 @@ export default function SavedCourts() {
           variant="error"
           title="Couldn't load your saved courts"
           message="Check your connection and try again."
-          action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={() => load()}>Retry</button>}
+          action={<button type="button" className="ryc-btn" onClick={() => load()}>Retry</button>}
         />
       )}
       {status === 'ready' && courts.length === 0 && (
@@ -110,54 +110,53 @@ export default function SavedCourts() {
       {status === 'ready' && courts.length > 0 && (
         <>
           {sports.length > 1 && (
-            <div className="pf-filters" role="group" aria-label="Filter by sport">
-              <button type="button" className="ryc-chip" aria-pressed={!sport} onClick={() => setSport('')}>All</button>
+            <ul className="ryc-tabs pf-filters" aria-label="Filter by sport">
+              <li><button type="button" aria-pressed={!sport} onClick={() => setSport('')}>All</button></li>
               {sports.map((s) => (
-                <button type="button" key={s} className="ryc-chip" aria-pressed={sport === s} onClick={() => setSport(s)}>
-                  {s}
-                </button>
+                <li key={s}><button type="button" aria-pressed={sport === s} onClick={() => setSport(s)}>{s}</button></li>
               ))}
-            </div>
+            </ul>
           )}
 
-          <ul className="pf-list">
+          <ul className="ryc-list">
             {visible.map((court) => {
               const missing = CHECKED_FIELDS.filter((f) => isMissingValue(court[f])).length;
+              const facts = [
+                formatSportTypes(court.sport_types, ''),
+                formatSurface(court.surface_type, ''),
+                !isMissingValue(court.court_count) && formatCourtCount(court.court_count),
+              ].filter(Boolean);
               return (
-                <li key={court.id} className="ryc-card pf-item">
-                  <div className="pf-item__head">
-                    <div>
-                      <h3 className="pf-item__title"><Link to={`/courts/${court.id}`}>{court.name}</Link></h3>
-                      <p className="pf-item__meta">Saved {formatDate(court.created_at)}</p>
-                    </div>
+                <li key={court.id} className="ryc-row pf-item">
+                  <div className="pf-item__main">
+                    <h3 className="pf-item__title"><Link to={`/courts/${court.id}`}>{court.name}</Link></h3>
+                    {facts.length > 0 && <p className="ryc-meta pf-item__meta">{facts.join(' · ')}</p>}
+                    {court.address && <p className="ryc-meta pf-item__meta">{court.address}</p>}
+                    <p className="ryc-meta pf-item__meta">
+                      Saved {formatDate(court.created_at)}
+                      {missing > 0 && <> · {pluralize(missing, 'missing detail')}</>}
+                    </p>
+                  </div>
+                  <div className="pf-item__side">
                     <RatingChip average={court.average_rating} count={Number(court.review_count)} />
-                  </div>
-                  <div className="pf-item__chips">
-                    {parseSportTypes(court.sport_types).map((s) => <span key={s} className="ryc-chip">{s}</span>)}
-                    {missing > 0 && <span className="ryc-chip ryc-chip--warn">{missing} missing detail{missing === 1 ? '' : 's'}</span>}
-                  </div>
-                  <dl className="pf-item__facts">
-                    <div><dt>Address</dt><dd>{court.address || 'Not available'}</dd></div>
-                    <div><dt>Surface</dt><dd>{formatSurface(court.surface_type)}</dd></div>
-                    <div><dt>Courts</dt><dd>{formatCourtCount(court.court_count)}</dd></div>
-                    <div><dt>Reviews</dt><dd>{Number(court.review_count) || 0}</dd></div>
-                  </dl>
-                  <div className="pf-item__actions">
+                    {Number(court.review_count) > 0 && (
+                      <span className="ryc-meta ryc-num">{pluralize(Number(court.review_count), 'review')}</span>
+                    )}
                     <button
                       type="button"
-                      className="ryc-btn ryc-btn--secondary"
+                      className="ryc-btn ryc-btn--text"
                       onClick={() => setCourtToRemove(court)}
                       disabled={removingId === court.id}
+                      aria-label={`Remove ${court.name}`}
                     >
                       {removingId === court.id ? 'Removing…' : 'Remove'}
                     </button>
-                    <Link className="ryc-btn ryc-btn--primary" to={`/courts/${court.id}`}>View court</Link>
                   </div>
                 </li>
               );
             })}
           </ul>
-          <p className="pf-count" role="status">
+          <p className="ryc-meta pf-count" role="status">
             {sport ? `${pluralize(visible.length, 'court')} for ${sport} · ` : ''}{pluralize(courts.length, 'saved court')}
           </p>
         </>
