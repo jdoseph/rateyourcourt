@@ -1,367 +1,214 @@
-import React, { useState, useEffect } from 'react';
-import { getToken } from '../../api';
-import { API_BASE_URL } from '../../constants';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ApiError, apiFetch } from '../../api';
+import { ALLOWED_SPORTS } from '../../constants';
+import { useToast } from '../../context/ToastContext';
+import { StateBlock } from '../ui';
+import ConfirmDialog from './ConfirmDialog';
+import StatCard from './StatCard';
+import '../Discovery/Discovery.css';
+
+const POLL_MS = 30000;
+const REQUEST_TIMEOUT_MS = 10000;
+const EMPTY_JOB = { latitude: '', longitude: '', radius: 10000, sportType: ALLOWED_SPORTS[0] };
+const QUEUE_STATS = [
+  ['waiting', 'Waiting', 'neutral'],
+  ['active', 'Active', 'warn'],
+  ['completed', 'Completed', 'good'],
+  ['failed', 'Failed', 'bad'],
+];
 
 export default function JobMonitor() {
+  const id = useId();
+  const { showSuccess, showError } = useToast();
   const [jobStatus, setJobStatus] = useState(null);
   const [recentJobs, setRecentJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [manualJob, setManualJob] = useState({
-    latitude: '',
-    longitude: '',
-    radius: 10000,
-    sportType: 'Tennis'
-  });
+  const [state, setState] = useState('loading'); // loading | ready | error
+  const [manualJob, setManualJob] = useState(EMPTY_JOB);
+  const [busy, setBusy] = useState(false);
+  const [confirmStop, setConfirmStop] = useState(false);
+  const mounted = useRef(true);
 
-  const fetchJobStatus = async () => {
-    try {
-      const token = getToken();
-      
-      const response = await fetch(`${API_BASE_URL}/admin/jobs/status`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        // Add timeout to prevent hanging
-        signal: AbortSignal.timeout(10000)
-      });
-
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          setJobStatus({ queue: { waiting: 0, active: 0, completed: 0, failed: 0 }, scheduler: { running: false } });
-          return;
-        }
-        throw new Error(`Failed to fetch job status: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      setJobStatus(data);
-    } catch (err) {
-      console.error('Error fetching job status:', err.message);
-      // Set default status instead of blocking the UI
-      setJobStatus({ queue: { waiting: 0, active: 0, completed: 0, failed: 0 }, scheduler: { running: false } });
+  const load = useCallback(async () => {
+    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const [status, recent] = await Promise.allSettled([
+      apiFetch('/admin/jobs/status', { signal }),
+      apiFetch('/admin/jobs/recent', { signal }),
+    ]);
+    if (!mounted.current) return;
+    if (status.status === 'fulfilled') {
+      setJobStatus(status.value);
+      setState('ready');
+    } else {
+      setState((s) => (s === 'ready' ? s : 'error')); // keep showing the last good data during a failed poll
     }
-  };
+    // 503 means the queue (Redis) is off; the status card already says so.
+    setRecentJobs(recent.status === 'fulfilled' ? recent.value?.jobs || [] : []);
+  }, []);
 
-  const fetchRecentJobs = async () => {
+  useEffect(() => {
+    mounted.current = true;
+    load();
+    const interval = setInterval(() => {
+      if (!document.hidden) load();
+    }, POLL_MS);
+    return () => {
+      mounted.current = false;
+      clearInterval(interval);
+    };
+  }, [load]);
+
+  const queueEnabled = jobStatus?.queue?.enabled !== false;
+  const running = Boolean(jobStatus?.scheduler?.running);
+  const coordsValid = manualJob.latitude !== '' && manualJob.longitude !== '';
+
+  const triggerJob = async (e) => {
+    e.preventDefault();
+    setBusy(true);
     try {
-      const token = getToken();
-      // console.log('🔄 Fetching recent jobs from:', `${API_BASE_URL}/admin/jobs/recent`);
-      
-      const response = await fetch(`${API_BASE_URL}/admin/jobs/recent`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        // Add timeout to prevent hanging  
-        signal: AbortSignal.timeout(10000)
-      });
-
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          setRecentJobs([]);
-          return;
-        }
-        throw new Error(`Failed to fetch recent jobs: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      setRecentJobs(data.jobs || []);
-    } catch (err) {
-      console.error('Error fetching recent jobs:', err.message);
-      // Set empty array instead of blocking the UI
-      setRecentJobs([]);
-    }
-  };
-
-  const triggerDiscoveryJob = async () => {
-    try {
-      const token = getToken();
-      const response = await fetch(`${API_BASE_URL}/admin/jobs/trigger-discovery`, {
+      const data = await apiFetch('/admin/jobs/trigger-discovery', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(manualJob)
+        body: { ...manualJob, latitude: Number(manualJob.latitude), longitude: Number(manualJob.longitude) },
       });
-
-      if (!response.ok) throw new Error('Failed to trigger discovery job');
-      const data = await response.json();
-
-      alert(`Discovery job triggered successfully! Job ID: ${data.jobId}`);
-
-      // Reset form and refresh data
-      setManualJob({
-        latitude: '',
-        longitude: '',
-        radius: 10000,
-        sportType: 'Tennis'
-      });
-
-      fetchJobStatus();
-      fetchRecentJobs();
+      showSuccess(`Discovery job queued (job #${data?.jobId}).`);
+      setManualJob(EMPTY_JOB);
+      load();
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      showError(err instanceof ApiError && err.status === 503 ? 'Job queue is unavailable.' : err.message);
+    } finally {
+      setBusy(false);
     }
   };
 
   const controlScheduler = async (action) => {
+    setBusy(true);
     try {
-      const token = getToken();
-      const response = await fetch(`${API_BASE_URL}/admin/jobs/scheduler/${action}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) throw new Error(`Failed to ${action} scheduler`);
-      const data = await response.json();
-
-      alert(data.message);
-      fetchJobStatus();
+      const data = await apiFetch(`/admin/jobs/scheduler/${action}`, { method: 'POST' });
+      showSuccess(data?.message || `Scheduler ${action === 'stop' ? 'stopped' : 'started'}.`);
+      setConfirmStop(false);
+      load();
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      showError(err.message || `Failed to ${action} scheduler`);
+    } finally {
+      setBusy(false);
     }
   };
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      setError(null);
-      
-      // Always set loading to false after a maximum of 3 seconds
-      const timeout = setTimeout(() => {
-        setLoading(false);
-      }, 3000);
-      
-      try {
-        // Try to load data but don't block the UI if it fails
-        await Promise.all([fetchJobStatus(), fetchRecentJobs()]);
-      } catch (err) {
-        console.error('Error loading job monitor data:', err);
-        // Don't set error state - just show empty data instead
-      } finally {
-        clearTimeout(timeout);
-        setLoading(false);
-      }
-    };
-
-    loadData();
-
-    // Temporarily disable auto-refresh while debugging timeout issues
-    // TODO: Re-enable once backend timeout fixes are working
-    // const interval = setInterval(() => {
-    //   fetchJobStatus();
-    //   fetchRecentJobs();
-    // }, 30000);
-
-    // return () => clearInterval(interval);
-  }, []);
-
-  const formatDate = (timestamp) => {
-    return new Date(timestamp).toLocaleString();
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'completed': return '#10b981';
-      case 'failed': return '#ef4444';
-      case 'active': return '#f59e0b';
-      case 'waiting': return '#6b7280';
-      default: return '#6b7280';
-    }
-  };
-
-  if (loading) {
+  if (state === 'loading') return <StateBlock variant="loading" message="Loading job monitor…" />;
+  if (state === 'error') {
     return (
-      <div className="job-monitor-loading">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading job monitor...</span>
-        </div>
-      </div>
+      <StateBlock
+        variant="error"
+        title="Could not load job status"
+        action={<button type="button" className="ryc-btn ryc-btn--secondary" onClick={load}>Try again</button>}
+      />
     );
   }
 
-  if (error) {
-    return (
-      <div className="job-monitor-error">
-        Error: {error}
-      </div>
-    );
-  }
+  const setField = (key, parse = (v) => v) => (e) => setManualJob((j) => ({ ...j, [key]: parse(e.target.value) }));
 
   return (
-    <div className="job-monitor-container">
-      <h3 className="job-monitor-title">Background Job Monitor</h3>
+    <div className="jobs">
+      <h3 className="admin-tab__title">Background jobs</h3>
+      {!queueEnabled && (
+        <p className="disc-warning" role="note">The job queue is unavailable (Redis is not configured or not reachable). Jobs cannot run.</p>
+      )}
 
-      {/* Job Queue Status */}
-      <div className="job-monitor-card">
-        <h4 className="job-monitor-card-title">Queue Status</h4>
-        <div className="queue-status-grid">
-          <div className="queue-stat-item">
-            <div className="queue-stat-number queue-stat-waiting">
-              {jobStatus?.queue?.waiting || 0}
-            </div>
-            <div className="queue-stat-label">Waiting</div>
-          </div>
-          <div className="queue-stat-item">
-            <div className="queue-stat-number queue-stat-active">
-              {jobStatus?.queue.active || 0}
-            </div>
-            <div className="queue-stat-label">Active</div>
-          </div>
-          <div className="queue-stat-item">
-            <div className="queue-stat-number queue-stat-completed">
-              {jobStatus?.queue.completed || 0}
-            </div>
-            <div className="queue-stat-label">Completed</div>
-          </div>
-          <div className="queue-stat-item">
-            <div className="queue-stat-number queue-stat-failed">
-              {jobStatus?.queue.failed || 0}
-            </div>
-            <div className="queue-stat-label">Failed</div>
-          </div>
+      <section className="ryc-card jobs-card" aria-labelledby={`${id}-queue`}>
+        <h4 id={`${id}-queue`} className="jobs-card__title">Queue status</h4>
+        <dl className="admin-stats">
+          {QUEUE_STATS.map(([key, label, tone]) => (
+            <StatCard key={key} label={label} value={jobStatus?.queue?.[key] ?? 0} tone={tone} />
+          ))}
+        </dl>
+      </section>
+
+      <section className="ryc-card jobs-card" aria-labelledby={`${id}-sched`}>
+        <h4 id={`${id}-sched`} className="jobs-card__title">Scheduler</h4>
+        <div className="jobs-sched">
+          <span className={`ryc-chip ${running ? 'jobs-chip--good' : ''}`}>{running ? 'Running' : 'Stopped'}</span>
+          {running ? (
+            <button type="button" className="ryc-btn ryc-btn--danger" disabled={busy} onClick={() => setConfirmStop(true)}>
+              Stop scheduler
+            </button>
+          ) : (
+            <button type="button" className="ryc-btn ryc-btn--primary" disabled={busy || !queueEnabled} onClick={() => controlScheduler('start')}>
+              Start scheduler
+            </button>
+          )}
         </div>
-      </div>
+      </section>
 
-      {/* Scheduler Control */}
-      <div className="job-monitor-card">
-        <h4 className="job-monitor-card-title">Scheduler Control</h4>
-        <div className="scheduler-controls">
-          <span className={`scheduler-status-badge ${jobStatus?.scheduler.running ? 'scheduler-status-running' : 'scheduler-status-stopped'
-            }`}>
-            {jobStatus?.scheduler.running ? 'Running' : 'Stopped'}
-          </span>
-          <button
-            onClick={() => controlScheduler(jobStatus?.scheduler.running ? 'stop' : 'start')}
-            className={`scheduler-control-button ${jobStatus?.scheduler.running ? 'scheduler-button-stop' : 'scheduler-button-start'
-              }`}
-          >
-            {jobStatus?.scheduler.running ? 'Stop Scheduler' : 'Start Scheduler'}
+      <section className="ryc-card jobs-card" aria-labelledby={`${id}-manual`}>
+        <h4 id={`${id}-manual`} className="jobs-card__title">Manual discovery job</h4>
+        <form onSubmit={triggerJob}>
+          <div className="disc-grid">
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor={`${id}-lat`}>Latitude</label>
+              <input id={`${id}-lat`} type="number" step="any" min={-90} max={90} required className="ryc-input"
+                placeholder="33.7490" value={manualJob.latitude} onChange={setField('latitude')} />
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor={`${id}-lng`}>Longitude</label>
+              <input id={`${id}-lng`} type="number" step="any" min={-180} max={180} required className="ryc-input"
+                placeholder="-84.3880" value={manualJob.longitude} onChange={setField('longitude')} />
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor={`${id}-radius`}>Radius (m)</label>
+              <input id={`${id}-radius`} type="number" min={100} max={50000} className="ryc-input"
+                value={manualJob.radius} onChange={setField('radius', (v) => parseInt(v, 10) || EMPTY_JOB.radius)} />
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor={`${id}-sport`}>Sport</label>
+              <select id={`${id}-sport`} className="ryc-input" value={manualJob.sportType} onChange={setField('sportType')}>
+                {ALLOWED_SPORTS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+          </div>
+          <button type="submit" className="ryc-btn ryc-btn--primary" disabled={busy || !coordsValid || !queueEnabled}>
+            Trigger discovery job
           </button>
-        </div>
-      </div>
+        </form>
+      </section>
 
-      {/* Manual Job Trigger */}
-      <div className="job-monitor-card">
-        <h4 className="job-monitor-card-title">Manual Discovery Job</h4>
-        <div className="manual-job-form">
-          <div className="form-field">
-            <label className="form-label-job">
-              Latitude
-            </label>
-            <input
-              type="number"
-              step="any"
-              value={manualJob.latitude}
-              onChange={(e) => setManualJob({ ...manualJob, latitude: e.target.value })}
-              className="form-input-job"
-              placeholder="33.7490"
-            />
-          </div>
-          <div className="form-field">
-            <label className="form-label-job">
-              Longitude
-            </label>
-            <input
-              type="number"
-              step="any"
-              value={manualJob.longitude}
-              onChange={(e) => setManualJob({ ...manualJob, longitude: e.target.value })}
-              className="form-input-job"
-              placeholder="-84.3880"
-            />
-          </div>
-          <div className="form-field">
-            <label className="form-label-job">
-              Radius (m)
-            </label>
-            <input
-              type="number"
-              value={manualJob.radius}
-              onChange={(e) => setManualJob({ ...manualJob, radius: parseInt(e.target.value) || 10000 })}
-              className="form-input-job"
-            />
-          </div>
-          <div className="form-field">
-            <label className="form-label-job">
-              Sport Type
-            </label>
-            <select
-              value={manualJob.sportType}
-              onChange={(e) => setManualJob({ ...manualJob, sportType: e.target.value })}
-              className="form-input-job"
-            >
-              <option value="Tennis">Tennis</option>
-              <option value="Pickleball">Pickleball</option>
-              <option value="Basketball">Basketball</option>
-              <option value="Volleyball">Volleyball</option>
-              <option value="Badminton">Badminton</option>
-              <option value="Padel">Padel</option>
-            </select>
-          </div>
-        </div>
-        <button
-          onClick={triggerDiscoveryJob}
-          disabled={!manualJob.latitude || !manualJob.longitude}
-          className={`trigger-job-button ${(!manualJob.latitude || !manualJob.longitude) ? 'trigger-job-button-disabled' : 'trigger-job-button-enabled'
-            }`}
-        >
-          Trigger Discovery Job
-        </button>
-      </div>
-
-      {/* Recent Jobs */}
-      <div className="job-monitor-card">
-        <h4 className="job-monitor-card-title">Recent Jobs</h4>
+      <section className="ryc-card jobs-card" aria-labelledby={`${id}-recent`}>
+        <h4 id={`${id}-recent`} className="jobs-card__title">Recent jobs</h4>
         {recentJobs.length === 0 ? (
-          <p className="recent-jobs-empty">No recent jobs</p>
+          <p className="admin-tab__intro mb-0">No recent jobs.</p>
         ) : (
-          <div className="recent-jobs-list">
+          <ul className="jobs-list">
             {recentJobs.map((job) => (
-              <div
-                key={job.id}
-                className="job-item"
-              >
-                <div className="job-item-header">
-                  <div className="job-item-title-section">
-                    <span className="job-item-id">Job #{job.id}</span>
-                    <span
-                      className="job-status-badge"
-                      style={{
-                        backgroundColor: getStatusColor(job.status) + '20',
-                        color: getStatusColor(job.status)
-                      }}
-                    >
-                      {job.status}
-                    </span>
-                  </div>
-                  <span className="job-item-timestamp">
-                    {formatDate(job.timestamp)}
-                  </span>
+              <li key={job.id} className="jobs-item">
+                <div className="jobs-item__head">
+                  <span className="jobs-item__id">Job #{job.id}</span>
+                  <span className="ryc-chip jobs-status" data-status={job.status}>{job.status}</span>
+                  <span className="jobs-item__time">{job.timestamp ? new Date(job.timestamp).toLocaleString() : ''}</span>
                 </div>
-                <div className="job-item-details">
-                  {job.data.sportType} courts at {job.data.latitude}, {job.data.longitude}
-                  (radius: {job.data.radius}m)
-                </div>
+                <p className="jobs-item__detail">
+                  {job.data?.sportType || 'Unknown sport'} courts at {job.data?.latitude}, {job.data?.longitude} (radius {job.data?.radius} m)
+                </p>
                 {job.returnvalue && (
-                  <div className="job-item-results">
-                    Processed: {job.returnvalue.courts_processed} courts
-                    ({job.returnvalue.new_courts} new, {job.returnvalue.duplicates} duplicates)
-                  </div>
+                  <p className="jobs-item__detail">
+                    Processed {job.returnvalue.courts_processed} courts ({job.returnvalue.new_courts} new, {job.returnvalue.duplicates} duplicates)
+                  </p>
                 )}
-              </div>
+                {job.status === 'failed' && job.failedReason && <p className="jobs-item__error">{job.failedReason}</p>}
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
+
+      <ConfirmDialog
+        show={confirmStop}
+        title="Stop the scheduler?"
+        confirmLabel="Stop scheduler"
+        danger
+        busy={busy}
+        onConfirm={() => controlScheduler('stop')}
+        onCancel={() => setConfirmStop(false)}
+      >
+        <p className="mb-0">Scheduled discovery jobs will not run until the scheduler is started again.</p>
+      </ConfirmDialog>
     </div>
   );
 }
