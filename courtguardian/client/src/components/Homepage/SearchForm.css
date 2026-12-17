@@ -1,0 +1,16 @@
+.court-search {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) 1fr auto;
+  gap: var(--ryc-space-2);
+  width: 100%;
+  padding: var(--ryc-space-2);
+  border: 1px solid var(--ryc-border);
+  border-radius: var(--ryc-radius-lg);
+  background: var(--ryc-surface);
+  box-shadow: var(--ryc-shadow-1);
+}
+.court-search__submit { white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .court-search { grid-template-columns: 1fr; }
+}

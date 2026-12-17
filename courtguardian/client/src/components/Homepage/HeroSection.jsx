@@ -1,106 +1,65 @@
 import React, { useState } from 'react';
-import { ALLOWED_SPORTS } from '../../constants';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
+import SearchForm from './SearchForm';
+import { searchPath } from './searchFilters';
 
-export default function HeroSection({ searchTerm, setSearchTerm, handleSearchKeyPress }) {
-  const [selectedSport, setSelectedSport] = useState('All Sports');
+const QUICK_SEARCHES = ['Tennis Park', 'Pickleball Courts', 'Beach Volleyball'];
 
+export default function HeroSection() {
+  const navigate = useNavigate();
+  const { showError } = useToast();
+  const [locating, setLocating] = useState(false);
 
-  // Enhanced search handler
-  const handleEnhancedSearch = () => {
-    let searchUrl = '/search?';
-    const params = new URLSearchParams();
-    
-    if (searchTerm.trim()) {
-      params.append('q', searchTerm.trim());
+  const findNearMe = () => {
+    if (!navigator.geolocation) {
+      showError("Your browser can't share your location. Search by name or state instead.");
+      return;
     }
-    
-    if (selectedSport !== 'All Sports') {
-      params.append('sport', selectedSport);
-    }
-    
-    // If no parameters, add a dummy parameter to show all courts
-    if (!params.toString()) {
-      params.append('show', 'all');
-    }
-    
-    window.location.href = searchUrl + params.toString();
-  };
-
-  // Handle enter key press
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      handleEnhancedSearch();
-    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        navigate(searchPath({ lat: coords.latitude, lng: coords.longitude }));
+      },
+      (err) => {
+        setLocating(false);
+        showError(err.code === err.PERMISSION_DENIED
+          ? 'Location access is blocked. Allow it in your browser settings to find courts near you.'
+          : "Couldn't get your location. Try again or search by name or state.");
+      },
+      { timeout: 10000, maximumAge: 300000 },
+    );
   };
 
   return (
-    <div className="section-card hero-section">
-      <div className="hero-logo">
-        <img src="single-line-logo.svg" alt="RYC - Rate Your Courts" />
-      </div>
-      <h2 className="hero-title">
-        Find Your Perfect Court
-      </h2>
-      <p className="hero-subtitle">
-        Discover and review sports courts in your community
-      </p>
-      
-      {/* Enhanced Search Container */}
-      <div className="search-container">
-        {/* Sport Type Selector */}
-        <div className="search-form-group">
-          <select
-            value={selectedSport}
-            onChange={(e) => setSelectedSport(e.target.value)}
-            className="form-select"
-          >
-            <option value="All Sports">All Sports</option>
-            {ALLOWED_SPORTS.map(sport => (
-              <option key={sport} value={sport}>{sport}</option>
-            ))}
-          </select>
-        </div>
+    <section className="home-hero" aria-labelledby="home-hero-title">
+      <div className="home-hero__inner">
+        <img className="home-hero__logo" src="/single-line-logo.svg" alt="RYC - Rate Your Courts" />
+        <h1 id="home-hero-title" className="home-hero__title">Find a court worth playing on</h1>
+        <p className="home-hero__subtitle">Discover and review sports courts in your community</p>
 
-        {/* Search Input */}
-        <div className="search-input-group">
-          <input
-            type="search"
-            placeholder={selectedSport === 'All Sports' ? 
-              "Search by court name or state e.g (GA, NY, IL)" : 
-              `Search for ${selectedSport} courts by name or state`
-            }
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleKeyPress}
-            className="search-input form-input"
-          />
+        <SearchForm />
+
+        <div className="home-hero__actions">
           <button
-            onClick={handleEnhancedSearch}
-            disabled={false}
-            className="btn-primary-custom"
-            title={(!searchTerm.trim() && selectedSport === 'All Sports') 
-              ? 'Show all courts' 
-              : 'Search courts'}
+            type="button"
+            className="ryc-btn ryc-btn--secondary"
+            onClick={findNearMe}
+            disabled={locating}
           >
-            <i className="bi bi-search" />
-            Search
+            <i className="bi bi-geo-alt" aria-hidden="true" />
+            {locating ? 'Finding you…' : 'Near me'}
           </button>
-        </div>
-
-        {/* Quick Search Suggestions */}
-        <div className="quick-search-suggestions">
-          <span className="quick-search-label">Quick searches:</span>
-          {['Tennis Park', 'Pickleball Courts', 'Beach Volleyball'].map(suggestion => (
-            <button
-              key={suggestion}
-              onClick={() => setSearchTerm(suggestion)}
-              className="quick-search-button"
-            >
-              {suggestion}
-            </button>
-          ))}
+          <div className="home-hero__quick" role="group" aria-label="Quick searches">
+            {QUICK_SEARCHES.map((q) => (
+              <button key={q} type="button" className="ryc-chip" onClick={() => navigate(searchPath({ q }))}>
+                {q}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

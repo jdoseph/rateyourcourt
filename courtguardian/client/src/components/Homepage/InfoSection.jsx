@@ -1,45 +1,21 @@
 import React from 'react';
 
+const ITEMS = [
+  { icon: 'bi-star', title: 'Rate Courts You Play', text: 'Share your honest reviews to help others find great courts in your area.' },
+  { icon: 'bi-shield-lock', title: 'Anonymous & Trusted', text: 'Your privacy is protected while providing genuine feedback to the community.' },
+  { icon: 'bi-geo-alt', title: 'Discover New Courts', text: 'Find the best courts near you or when traveling to new places.' },
+];
+
 export default function InfoSection() {
   return (
-    <section className="section-card">
-      <div className="info-section">
-        <div>
-          <div className="info-item-icon info-icon-blue">
-            ⭐
-          </div>
-          <h3 className="info-item-title">
-            Rate Courts You Play
-          </h3>
-          <p className="info-item-description">
-            Share your honest reviews to help others find great courts in your area.
-          </p>
+    <section className="home-info" aria-label="Why Rate Your Court">
+      {ITEMS.map(({ icon, title, text }) => (
+        <div key={title} className="home-info__item">
+          <span className="home-info__icon"><i className={`bi ${icon}`} aria-hidden="true" /></span>
+          <h3 className="home-info__title">{title}</h3>
+          <p className="home-info__text">{text}</p>
         </div>
-        
-        <div>
-          <div className="info-item-icon info-icon-green">
-            🔒
-          </div>
-          <h3 className="info-item-title">
-            Anonymous & Trusted
-          </h3>
-          <p className="info-item-description">
-            Your privacy is protected while providing genuine feedback to the community.
-          </p>
-        </div>
-        
-        <div>
-          <div className="info-item-icon info-icon-red">
-            🗺️
-          </div>
-          <h3 className="info-item-title">
-            Discover New Courts
-          </h3>
-          <p className="info-item-description">
-            Find the best courts near you or when traveling to new places.
-          </p>
-        </div>
-      </div>
+      ))}
     </section>
   );
 }

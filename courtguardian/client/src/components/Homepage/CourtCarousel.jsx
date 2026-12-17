@@ -1,66 +1,70 @@
-import React from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import CourtCard from '../Court/CourtCard';
+import { SkeletonCard, StateBlock } from '../ui';
 
-function chunkArray(array, size) {
-  const chunks = [];
-  for (let i = 0; i < array.length; i += size) {
-    chunks.push(array.slice(i, i + size));
-  }
-  return chunks;
-}
+const SKELETONS = 4;
 
-export default function CourtCarousel({ courts, title, showRating = true, showReviews = false, carouselId }) {
-  const courtChunks = chunkArray(courts, 3);
+export default function CourtCarousel({ title, courts, variant, seeAllTo, loading = false }) {
+  const trackRef = useRef(null);
+  const titleId = useId();
+  const [edges, setEdges] = useState({ start: true, end: true });
+
+  const updateEdges = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setEdges({ start: el.scrollLeft <= 1, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 });
+  }, []);
+
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener('resize', updateEdges);
+    return () => window.removeEventListener('resize', updateEdges);
+  }, [updateEdges, courts, loading]);
+
+  const scroll = (direction) => {
+    const el = trackRef.current;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  const showEmpty = !loading && courts.length === 0;
+  const scrollable = !loading && !(edges.start && edges.end);
 
   return (
-    <section className="mb-3">
-      <div className="section-header">
-        <h2 className="section-title">{title}</h2>
-      </div>
-      
-      <div 
-        id={carouselId}
-        className="carousel slide carousel-container"
-        data-bs-ride="carousel"
-        data-bs-interval="10000"
-      >
-        <div className="carousel-inner">
-          {courtChunks.map((chunk, index) => (
-            <div key={index} className={`carousel-item ${index === 0 ? 'active' : ''}`}>
-              <div className="row">
-                {chunk.map((court) => (
-                  <div key={court.id} className="col-md-4">
-                    <CourtCard court={court} showRating={showRating} showReviews={showReviews} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+    <section className="home-section" aria-labelledby={titleId}>
+      <div className="home-section__head">
+        <h2 id={titleId} className="home-section__title">{title}</h2>
+        <div className="home-section__actions">
+          {seeAllTo && <Link to={seeAllTo} className="ryc-btn ryc-btn--ghost">See all</Link>}
+          {scrollable && (
+            <>
+              <button type="button" className="ryc-btn ryc-btn--secondary ryc-btn--icon" onClick={() => scroll(-1)}
+                disabled={edges.start} aria-label={`Scroll ${title} back`}>
+                <i className="bi bi-chevron-left" aria-hidden="true" />
+              </button>
+              <button type="button" className="ryc-btn ryc-btn--secondary ryc-btn--icon" onClick={() => scroll(1)}
+                disabled={edges.end} aria-label={`Scroll ${title} forward`}>
+                <i className="bi bi-chevron-right" aria-hidden="true" />
+              </button>
+            </>
+          )}
         </div>
-        
-        {courtChunks.length > 1 && (
-          <>
-            <button 
-              className="carousel-control-prev carousel-button carousel-button-prev"
-              type="button" 
-              data-bs-target={`#${carouselId}`}
-              data-bs-slide="prev"
-            >
-              <span className="carousel-arrow carousel-arrow-prev">‹</span>
-              <span className="visually-hidden">Previous</span>
-            </button>
-            <button 
-              className="carousel-control-next carousel-button carousel-button-next"
-              type="button" 
-              data-bs-target={`#${carouselId}`}
-              data-bs-slide="next"
-            >
-              <span className="carousel-arrow carousel-arrow-next">›</span>
-              <span className="visually-hidden">Next</span>
-            </button>
-          </>
-        )}
       </div>
+
+      {showEmpty ? (
+        <StateBlock variant="empty" title="No courts yet" message="Be the first to add and review a court." />
+      ) : (
+        <ul className="court-row" ref={trackRef} onScroll={updateEdges} aria-busy={loading || undefined}>
+          {loading
+            ? Array.from({ length: SKELETONS }, (_, i) => <li key={i} className="court-row__item"><SkeletonCard /></li>)
+            : courts.map((court) => (
+              <li key={court.id} className="court-row__item">
+                <CourtCard court={court} variant={variant} />
+              </li>
+            ))}
+        </ul>
+      )}
     </section>
   );
 }
