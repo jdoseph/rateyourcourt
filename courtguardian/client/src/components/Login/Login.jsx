@@ -1,94 +1,68 @@
 import React, { useState } from 'react';
-import { login, saveToken, getUserProfile } from '../../api';
-import { useNavigate } from 'react-router-dom';
+import { ApiError, apiFetch } from '../../api';
 import GoogleSignIn from './GoogleSignIn';
-import '../../App.css';
 
-export default function Login({ onLogin }) {
+export default function Login({ onAuthenticated }) {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    if (error) setError(null);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     try {
-      // First attempt regular login
-      const data = await login(form);
-
-      if (data.error) {
-        setError(data.error);
-        setLoading(false);
-        return;
-      }
-
-      // Save token temporarily
-      saveToken(data.token);
-      
-      // Fetch complete user profile
-      const profileData = await getUserProfile();
-      if (profileData.error) {
-        setError('Failed to load user profile');
-        setLoading(false);
-        return;
-      }
-
-      // For now, proceed with normal login since 2FA requires Supabase setup
-      // In a production app, you would check for 2FA status in your backend
-      onLogin(profileData.user);
-      navigate('/');
-      setLoading(false);
+      const data = await apiFetch('/auth/login', { method: 'POST', body: form, auth: false });
+      onAuthenticated(data);
     } catch (err) {
-      setError('Login failed. Please try again.');
+      setError(err instanceof ApiError ? err.message : 'Login failed. Check your connection and try again.');
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      {error && <div className="alert-error">{error}</div>}
-      
-      <div className="form-group">
-        <label className="form-label">Email</label>
-        <input
-          name="email"
-          type="email"
-          className="form-input"
-          value={form.email}
-          onChange={handleChange}
-          placeholder="Enter your email"
-          required
-        />
-      </div>
+    <>
+      <form onSubmit={handleSubmit}>
+        {error && <div className="auth-error" role="alert">{error}</div>}
 
-      <div className="form-group">
-        <label className="form-label">Password</label>
-        <input
-          name="password"
-          type="password"
-          className="form-input"
-          value={form.password}
-          onChange={handleChange}
-          placeholder="Enter your password"
-          required
-        />
-      </div>
-      
-      <button type="submit" className="form-button" disabled={loading}>
-        {loading ? 'Logging in...' : 'Login'}
-      </button>
-      
-      <GoogleSignIn 
-        onLogin={onLogin}
-        onError={setError}
-      />
-    </form>
+        <div className="ryc-field">
+          <label className="ryc-label" htmlFor="login-email">Email</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            className="ryc-input"
+            value={form.email}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div className="ryc-field">
+          <label className="ryc-label" htmlFor="login-password">Password</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            className="ryc-input"
+            value={form.password}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <button type="submit" className="ryc-btn ryc-btn--primary auth-submit" disabled={loading}>
+          {loading ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+      <GoogleSignIn onAuthenticated={onAuthenticated} onError={setError} />
+    </>
   );
 }

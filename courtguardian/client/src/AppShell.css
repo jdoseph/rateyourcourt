@@ -1,0 +1,80 @@
+/* App shell: navbar, main, footer. */
+.ryc-skip-link {
+  position: absolute;
+  z-index: 1100;
+  top: var(--ryc-space-2);
+  left: var(--ryc-space-2);
+  padding: var(--ryc-space-2) var(--ryc-space-4);
+  border-radius: var(--ryc-radius-md);
+  background: var(--ryc-blue-600);
+  color: #fff;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.ryc-skip-link:focus { transform: none; color: #fff; }
+
+.ryc-nav {
+  position: sticky;
+  z-index: 1030;
+  top: env(safe-area-inset-top, 0px);
+  background: var(--ryc-surface);
+  border-bottom: 1px solid var(--ryc-border);
+}
+.ryc-nav__inner.navbar {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--ryc-space-2) var(--ryc-gutter);
+  gap: var(--ryc-space-2);
+}
+.ryc-nav__brand { display: inline-flex; padding: 0; margin: 0; }
+.ryc-nav__logo { height: 36px; width: auto; }
+
+.ryc-nav__links .nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--ryc-space-3);
+  border-radius: var(--ryc-radius-pill);
+  color: var(--ryc-text-muted);
+  font-weight: 500;
+}
+.ryc-nav__links .nav-link:hover { color: var(--ryc-ink); background: var(--ryc-surface-2); }
+.ryc-nav__links .nav-link.active { color: var(--ryc-blue-700); background: var(--ryc-blue-50); }
+
+.ryc-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ryc-space-2);
+  margin-left: auto;
+}
+.ryc-nav__narrow { display: none; }
+
+.ryc-nav__toggle.navbar-toggler {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: var(--ryc-border-strong);
+}
+.ryc-nav__toggle.navbar-toggler:focus { box-shadow: none; }
+
+/* Mobile: links collapse to a full-width row under the logo and actions. */
+@media (max-width: 767.98px) {
+  .ryc-nav__links { order: 3; flex-basis: 100%; }
+  .ryc-nav__links .nav { padding-block: var(--ryc-space-2); }
+}
+@media (min-width: 768px) {
+  .ryc-nav__links { flex-grow: 0; margin-left: var(--ryc-space-4); }
+}
+@media (max-width: 480px) {
+  .ryc-nav__wide { display: none; }
+  .ryc-nav__narrow { display: inline-flex; }
+  .ryc-nav__actions .ryc-btn:not(.ryc-btn--icon) { padding-inline: var(--ryc-space-4); }
+}
+
+button, [role="button"], .btn, a { touch-action: manipulation; }
+
+.ryc-main { min-height: 60vh; }
+.ryc-main:focus { outline: none; }
+
+.ryc-footer { padding-bottom: calc(var(--ryc-space-5) + env(safe-area-inset-bottom, 0px)); }
+.ryc-footer__links { display: flex; justify-content: center; gap: var(--ryc-space-5); margin-bottom: var(--ryc-space-2); }
+.ryc-footer__credit { margin: 0; }

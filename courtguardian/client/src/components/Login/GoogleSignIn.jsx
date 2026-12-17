@@ -1,67 +1,33 @@
 import React from 'react';
 import { GoogleLogin } from '@react-oauth/google';
-import { saveToken, getUserProfile } from '../../api';
-import { API_BASE_URL } from '../../constants';
+import { ApiError, apiFetch } from '../../api';
 
-export default function GoogleSignIn({ onLogin, onError }) {
-  const handleGoogleSuccess = async (credentialResponse) => {
+export const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+
+// Must render inside GoogleOAuthProvider (App.js mounts it when GOOGLE_CLIENT_ID is set).
+export default function GoogleSignIn({ onAuthenticated, onError }) {
+  if (!GOOGLE_CLIENT_ID) return null;
+
+  const handleSuccess = async ({ credential }) => {
     try {
-      // Send the Google credential to our backend
-      const response = await fetch(`${API_BASE_URL}/auth/google`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          credential: credentialResponse.credential,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.error) {
-        onError?.(data.error);
-        return;
-      }
-
-      // Save the JWT token
-      saveToken(data.token);
-
-      // Get the full user profile
-      const profileData = await getUserProfile();
-      if (profileData.error) {
-        onError?.('Failed to load user profile');
-        return;
-      }
-
-      // Call the onLogin callback with user data
-      onLogin?.(profileData.user);
-    } catch (error) {
-      console.error('Google sign-in error:', error);
-      onError?.('Failed to sign in with Google');
+      const data = await apiFetch('/auth/google', { method: 'POST', body: { credential }, auth: false });
+      onAuthenticated(data);
+    } catch (err) {
+      onError(err instanceof ApiError ? err.message : 'Could not sign in with Google. Check your connection and try again.');
     }
   };
 
-  const handleGoogleError = () => {
-    console.error('Google sign-in failed');
-    onError?.('Google sign-in was cancelled or failed');
-  };
-
   return (
-    <div className="google-signin-container">
-      <div className="google-signin-divider">
-        <span className="google-signin-divider-text">or</span>
-      </div>
-      
+    <div className="auth-google">
+      <div className="auth-divider"><span>or</span></div>
       <GoogleLogin
-        onSuccess={handleGoogleSuccess}
-        onError={handleGoogleError}
+        onSuccess={handleSuccess}
+        onError={() => onError('Google sign-in was cancelled or failed.')}
         theme="outline"
         size="large"
-        width="100%"
-        text="signin_with"
-        shape="rectangular"
-        logo_alignment="left"
+        width={260}
+        text="continue_with"
+        shape="pill"
       />
     </div>
   );
