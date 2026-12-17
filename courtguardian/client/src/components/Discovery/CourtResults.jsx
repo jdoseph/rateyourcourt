@@ -4,42 +4,38 @@ import addedLabel from './addedLabel';
 import { countMissingFields, formatLighting, formatSurface, isMissingValue, pluralize } from '../../utils/courtFormat';
 
 const PREVIEW_COUNT = 5;
-
-function Value({ children }) {
-  return children === 'Unknown' ? <span className="disc-unknown">Unknown</span> : children;
-}
+const LIGHTS = { Available: 'Lights', 'Not Available': 'No lights' };
 
 function CourtRow({ court }) {
   const missing = countMissingFields(court);
   const added = addedLabel(court.created_at);
+  const facts = [
+    formatSurface(court.surface_type),
+    isMissingValue(court.court_count) ? null : pluralize(court.court_count, 'court'),
+    LIGHTS[formatLighting(court.lighting)],
+  ].filter((f) => f && f !== 'Unknown');
+  const notes = [added, missing > 0 && `${pluralize(missing, 'detail')} missing`].filter(Boolean);
   const body = (
     <>
-      <div className="disc-result__head">
-        <h4 className="disc-result__name">{court.name}</h4>
-        <div className="disc-result__chips">
-          {added && <span className="ryc-chip ryc-chip--info">{added}</span>}
-          {missing > 0 && (
-            <span className="ryc-chip ryc-chip--warn" title="Help us complete this court's info">
-              {pluralize(missing, 'detail')} missing
-            </span>
-          )}
-        </div>
+      <div className="disc-row__main">
+        <span className="disc-row__name">{court.name}</span>
+        <span className="ryc-meta">{court.address}</span>
+        {facts.length > 0 && <span className="ryc-meta">{facts.join(' · ')}</span>}
       </div>
-      <p className="disc-result__address">
-        <i className="bi bi-geo-alt" aria-hidden="true" /> {court.address}
-      </p>
-      <dl className="disc-result__facts">
-        <div><dt>Surface</dt><dd><Value>{formatSurface(court.surface_type)}</Value></dd></div>
-        <div><dt>Courts</dt><dd><Value>{isMissingValue(court.court_count) ? 'Unknown' : court.court_count}</Value></dd></div>
-        <div><dt>Lighting</dt><dd><Value>{formatLighting(court.lighting)}</Value></dd></div>
-        {court.google_rating && <div><dt>Google rating</dt><dd>{court.google_rating}</dd></div>}
-      </dl>
+      <div className="disc-row__side">
+        {court.google_rating && <span className="ryc-num" title="Google rating">{court.google_rating}</span>}
+        {notes.map((n) => <span key={n} className="ryc-meta">{n}</span>)}
+      </div>
     </>
   );
 
-  return court.id
-    ? <Link to={`/courts/${court.id}`} className="disc-result disc-result--link">{body}</Link>
-    : <div className="disc-result">{body}</div>;
+  return (
+    <li>
+      {court.id
+        ? <Link to={`/courts/${court.id}`} className="ryc-row">{body}</Link>
+        : <div className="ryc-row">{body}</div>}
+    </li>
+  );
 }
 
 /** Search or discovery results with optional stats and a show-all toggle. */
@@ -51,27 +47,30 @@ export default function CourtResults({ title, results }) {
 
   return (
     <section className="disc-results" aria-live="polite">
-      <h3 className="disc-results__title">{title}</h3>
-
-      {stats && (
-        <dl className="disc-stats">
-          <div><dt>Total found</dt><dd>{stats.total ?? courts.length}</dd></div>
-          {stats.new !== undefined && <div><dt>New courts</dt><dd>{stats.new}</dd></div>}
-          {stats.duplicates !== undefined && <div><dt>Already known</dt><dd>{stats.duplicates}</dd></div>}
-        </dl>
-      )}
+      <div className="disc-results__head">
+        <h3>{title}</h3>
+        {stats && (
+          <dl className="disc-stats ryc-meta">
+            <div><dt>Found</dt><dd className="ryc-num">{stats.total ?? courts.length}</dd></div>
+            {stats.new !== undefined && <div><dt>New</dt><dd className="ryc-num">{stats.new}</dd></div>}
+            {stats.duplicates !== undefined && <div><dt>Already known</dt><dd className="ryc-num">{stats.duplicates}</dd></div>}
+          </dl>
+        )}
+      </div>
 
       {courts.length === 0 ? (
-        <p className="disc-results__empty">No courts found in this area. Try a larger search radius.</p>
+        <p className="ryc-meta">No courts found in this area. Try a larger search radius.</p>
       ) : (
-        <div className="disc-results__list">
-          {visible.map((court, i) => <CourtRow key={court.id || `${court.name}-${i}`} court={court} />)}
+        <>
+          <ul className="ryc-list">
+            {visible.map((court, i) => <CourtRow key={court.id || `${court.name}-${i}`} court={court} />)}
+          </ul>
           {courts.length > PREVIEW_COUNT && (
-            <button type="button" className="ryc-btn ryc-btn--secondary disc-results__more" onClick={() => setShowAll((v) => !v)}>
+            <button type="button" className="ryc-btn ryc-btn--text" onClick={() => setShowAll((v) => !v)}>
               {showAll ? 'Show less' : `Show all ${courts.length} courts`}
             </button>
           )}
-        </div>
+        </>
       )}
     </section>
   );

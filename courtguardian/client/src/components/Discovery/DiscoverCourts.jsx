@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { apiFetch } from '../../api';
 import { ALLOWED_SPORTS } from '../../constants';
 import { useToast } from '../../context/ToastContext';
+import { StateBlock } from '../ui';
 import useLocationInput from './useLocationInput';
 import LocationFields from './LocationFields';
 import CourtResults from './CourtResults';
@@ -15,12 +16,15 @@ export default function DiscoverCourts() {
   const [radius, setRadius] = useState(5000);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
+  const [error, setError] = useState(null);
 
-  const discover = async (e) => {
-    e.preventDefault();
-    if (!location.address.trim() && location.coords.latitude === null) return;
+  const canSubmit = !loading && (location.address.trim() || location.coords.latitude !== null);
+
+  const discover = async () => {
+    if (!canSubmit) return;
     setLoading(true);
     setResults(null);
+    setError(null);
     try {
       const { latitude, longitude } = await location.resolveCoords();
       const data = await apiFetch('/discovery/admin/discover', {
@@ -34,20 +38,18 @@ export default function DiscoverCourts() {
         showSuccess(`Discovered ${data?.stats?.new ?? 0} new courts, ${data?.stats?.total ?? data?.courts?.length ?? 0} found.`);
       }
     } catch (err) {
-      showError(err.message || 'Failed to discover courts');
+      setError(err.message || 'Discovery failed.');
     } finally {
       setLoading(false);
     }
   };
 
-  const canSubmit = !loading && (location.address.trim() || location.coords.latitude !== null);
-
   return (
     <div className="disc">
-      <p className="disc-warning" role="note">
-        <strong>Admin tool:</strong> this searches the Google Places API and adds new courts to the database.
+      <p className="disc-note" role="note">
+        Admin tool. This searches Google Places and adds new courts to the database.
       </p>
-      <form className="disc-form" onSubmit={discover}>
+      <form className="disc-form" onSubmit={(e) => { e.preventDefault(); discover(); }}>
         <LocationFields
           location={location}
           sportType={sportType}
@@ -55,10 +57,19 @@ export default function DiscoverCourts() {
           radius={radius}
           onRadiusChange={setRadius}
         />
-        <button type="submit" className="ryc-btn ryc-btn--primary" disabled={!canSubmit}>
+        <button type="submit" className="ryc-btn" disabled={!canSubmit}>
           {loading ? 'Discovering…' : `Discover ${sportType} courts`}
         </button>
       </form>
+      {error && (
+        <StateBlock
+          variant="error"
+          headingLevel={3}
+          title="Could not discover courts"
+          message={error}
+          action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={discover}>Try again</button>}
+        />
+      )}
       {results && <CourtResults title="Discovery results" results={results} />}
     </div>
   );

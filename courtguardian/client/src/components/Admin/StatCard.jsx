@@ -1,11 +1,11 @@
 import React from 'react';
 
-// tone: 'neutral' | 'warn' | 'good' | 'bad'. value null renders a dash (stat failed to load).
-export default function StatCard({ label, value, tone = 'neutral' }) {
+// value null renders a dash (stat failed to load). Render inside a <dl className="admin-stats">.
+export default function StatCard({ label, value }) {
   return (
-    <div className={`admin-stat admin-stat--${tone}`}>
-      <dt className="admin-stat__label">{label}</dt>
-      <dd className="admin-stat__value">{value ?? '—'}</dd>
+    <div className="admin-stat">
+      <dt className="ryc-label">{label}</dt>
+      <dd className="ryc-num admin-stat__value">{value ?? '—'}</dd>
     </div>
   );
 }

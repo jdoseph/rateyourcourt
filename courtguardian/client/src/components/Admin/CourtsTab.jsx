@@ -89,9 +89,11 @@ export default function CourtsTab() {
   const hasMore = total !== null ? courts.length < total : courts.length > 0 && courts.length % PAGE_SIZE === 0;
 
   return (
-    <div>
-      <h3 className="admin-tab__title">Court management</h3>
-      <p className="admin-tab__intro">Search, view and remove courts in the database.</p>
+    <div className="admin-tab">
+      <div className="admin-tab__head">
+        <h3>Courts</h3>
+        <p className="ryc-meta">Search, view and remove courts in the database.</p>
+      </div>
 
       <form className="admin-filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="ryc-field">
@@ -118,54 +120,62 @@ export default function CourtsTab() {
       {status === 'error' && (
         <StateBlock
           variant="error"
+          headingLevel={4}
           title="Could not load courts"
-          action={<button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>}
+          action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>}
         />
       )}
       {(status === 'ready' || status === 'more') && courts.length === 0 && (
-        <StateBlock title="No courts found" message="Try a different search or sport." />
+        <StateBlock headingLevel={4} title="No courts found" message="Try a different search or sport." />
       )}
 
       {(status === 'ready' || status === 'more') && courts.length > 0 && (
         <>
-          <p className="admin-count" aria-live="polite">
-            Showing {courts.length}{total !== null ? ` of ${total}` : ''} courts
+          <p className="ryc-meta" aria-live="polite">
+            Showing <span className="ryc-num">{courts.length}</span>{total !== null && <> of <span className="ryc-num">{total}</span></>} courts
           </p>
-          <ul className="admin-list">
-            {courts.map((court) => (
-              <li key={court.id} className="ryc-card admin-item">
-                <div className="admin-item__head">
-                  <div>
-                    <h4 className="admin-item__title">{court.name}</h4>
-                    <p className="admin-item__sub">
-                      <i className="bi bi-geo-alt" aria-hidden="true" /> {court.address || 'No address provided'}
-                    </p>
-                  </div>
-                  <RatingChip average={court.average_rating} count={court.review_count} size="sm" />
-                </div>
-                <dl className="admin-meta">
-                  <div><dt>Sports</dt><dd>{formatSportTypes(court.sport_types)}</dd></div>
-                  <div><dt>Surface</dt><dd>{formatSurface(court.surface_type)}</dd></div>
-                  <div><dt>Courts</dt><dd>{court.court_count || 'Unknown'}</dd></div>
-                  <div><dt>Reviews</dt><dd>{court.review_count || 0}</dd></div>
-                </dl>
-                <div className="admin-actions">
-                  <Link to={`/courts/${court.id}`} target="_blank" rel="noopener noreferrer" className="ryc-btn ryc-btn--secondary">
-                    View court<span className="visually-hidden"> (opens in a new tab)</span>
-                  </Link>
-                  <button type="button" className="ryc-btn ryc-btn--danger" onClick={() => setPendingDelete(court)}>
-                    Delete
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="admin-scroll">
+            <table className="ryc-table admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Court</th>
+                  <th scope="col">Sports</th>
+                  <th scope="col">Surface</th>
+                  <th scope="col" className="num">Courts</th>
+                  <th scope="col" className="num">Rating</th>
+                  <th scope="col" className="num">Reviews</th>
+                  <th scope="col"><span className="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {courts.map((court) => (
+                  <tr key={court.id}>
+                    <td>
+                      <span className="admin-table__name">{court.name}</span>
+                      <span className="ryc-meta">{court.address || 'No address'}</span>
+                    </td>
+                    <td>{formatSportTypes(court.sport_types)}</td>
+                    <td>{formatSurface(court.surface_type)}</td>
+                    <td className="num ryc-num">{court.court_count || '—'}</td>
+                    <td className="num"><RatingChip average={court.average_rating} count={court.review_count} size="sm" /></td>
+                    <td className="num ryc-num">{court.review_count || 0}</td>
+                    <td className="admin-table__actions">
+                      <Link to={`/courts/${court.id}`} target="_blank" rel="noopener noreferrer" className="ryc-btn ryc-btn--text">
+                        View<span className="visually-hidden"> {court.name} (opens in a new tab)</span>
+                      </Link>
+                      <button type="button" className="ryc-btn ryc-btn--danger" onClick={() => setPendingDelete(court)}>
+                        Delete<span className="visually-hidden"> {court.name}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {hasMore && (
-            <div className="admin-more">
-              <button type="button" className="ryc-btn ryc-btn--secondary" onClick={loadMore} disabled={status === 'more'}>
-                {status === 'more' ? 'Loading…' : 'Load more courts'}
-              </button>
-            </div>
+            <button type="button" className="ryc-btn ryc-btn--ghost admin-more" onClick={loadMore} disabled={status === 'more'}>
+              {status === 'more' ? 'Loading…' : 'Load more courts'}
+            </button>
           )}
         </>
       )}

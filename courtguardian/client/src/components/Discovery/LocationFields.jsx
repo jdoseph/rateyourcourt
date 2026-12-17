@@ -22,13 +22,12 @@ export default function LocationFields({ location, sportType, onSportChange, rad
             onChange={(e) => setAddress(e.target.value)}
             autoComplete="street-address"
           />
-          <button type="button" className="ryc-btn ryc-btn--secondary" onClick={locateMe} disabled={locating}>
-            <i className="bi bi-geo-alt" aria-hidden="true" />
+          <button type="button" className="ryc-btn ryc-btn--ghost" onClick={locateMe} disabled={locating}>
             {locating ? 'Getting location…' : 'Use current location'}
           </button>
         </div>
         {coords.latitude !== null && (
-          <span className="ryc-field__help">
+          <span className="ryc-field__help ryc-num">
             Coordinates: {coords.latitude.toFixed(4)}, {coords.longitude.toFixed(4)}
           </span>
         )}

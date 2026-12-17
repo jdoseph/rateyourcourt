@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { apiFetch } from '../../api';
 import { ALLOWED_SPORTS } from '../../constants';
 import { useToast } from '../../context/ToastContext';
+import { StateBlock } from '../ui';
 import useLocationInput from './useLocationInput';
 import LocationFields from './LocationFields';
 import CourtResults from './CourtResults';
@@ -16,29 +17,30 @@ export default function SearchCourts() {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
+  const [error, setError] = useState(null);
 
-  const search = async (e) => {
-    e.preventDefault();
-    if (!location.address.trim() && location.coords.latitude === null) return;
+  const canSubmit = !loading && (location.address.trim() || location.coords.latitude !== null);
+
+  const search = async () => {
+    if (!canSubmit) return;
     setLoading(true);
     setResults(null);
+    setError(null);
     try {
       const { latitude, longitude } = await location.resolveCoords();
       const params = new URLSearchParams({ latitude, longitude, radius, sportType });
       if (searchTerm.trim()) params.set('searchTerm', searchTerm.trim());
       setResults(await apiFetch(`/courts/search?${params}`, { auth: false }));
     } catch (err) {
-      showError(err.message || 'Failed to search courts');
+      setError(err.message || 'The search failed.');
     } finally {
       setLoading(false);
     }
   };
 
-  const canSubmit = !loading && (location.address.trim() || location.coords.latitude !== null);
-
   return (
     <div className="disc">
-      <form className="disc-form" role="search" onSubmit={search}>
+      <form className="disc-form" role="search" onSubmit={(e) => { e.preventDefault(); search(); }}>
         <LocationFields
           location={location}
           sportType={sportType}
@@ -56,11 +58,20 @@ export default function SearchCourts() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <button type="submit" className="ryc-btn ryc-btn--primary" disabled={!canSubmit}>
+        <button type="submit" className="ryc-btn" disabled={!canSubmit}>
           {loading ? 'Searching…' : `Search ${sportType} courts`}
         </button>
       </form>
-      {results && <CourtResults title="Search results" results={results} />}
+      {error && (
+        <StateBlock
+          variant="error"
+          headingLevel={3}
+          title="Could not search courts"
+          message={error}
+          action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={search}>Try again</button>}
+        />
+      )}
+      {results && <CourtResults title="Results" results={results} />}
     </div>
   );
 }

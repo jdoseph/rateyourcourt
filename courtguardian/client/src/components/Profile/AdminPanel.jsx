@@ -12,12 +12,12 @@ import '../Admin/Admin.css';
 
 // adminOnly tabs call requireAdmin routes; the rest are requireModerator.
 const TABS = [
-  { id: 'discovery', label: 'Court discovery', icon: 'bi-globe', adminOnly: true },
-  { id: 'suggestions', label: 'Suggestions', icon: 'bi-lightbulb' },
-  { id: 'verifications', label: 'Verify data', icon: 'bi-check2-square' },
-  { id: 'management', label: 'Courts', icon: 'bi-database', adminOnly: true },
-  { id: 'jobs', label: 'Background jobs', icon: 'bi-gear', adminOnly: true },
-  { id: 'stats', label: 'Statistics', icon: 'bi-bar-chart', adminOnly: true },
+  { id: 'discovery', label: 'Discovery', adminOnly: true },
+  { id: 'suggestions', label: 'Suggestions' },
+  { id: 'verifications', label: 'Verify data' },
+  { id: 'management', label: 'Courts', adminOnly: true },
+  { id: 'jobs', label: 'Jobs', adminOnly: true },
+  { id: 'stats', label: 'Statistics', adminOnly: true },
 ];
 
 export default function AdminPanel({ user }) {
@@ -33,10 +33,10 @@ export default function AdminPanel({ user }) {
     switch (tabId) {
       case 'discovery':
         return (
-          <>
-            <h3 className="admin-tab__title">Court discovery</h3>
+          <div className="admin-tab">
+            <div className="admin-tab__head"><h3>Court discovery</h3></div>
             <DiscoverCourts />
-          </>
+          </div>
         );
       case 'suggestions': return <SuggestionsTab />;
       case 'verifications': return <VerificationsTab stats={verificationStats} onReviewed={onReviewed} />;
@@ -49,23 +49,20 @@ export default function AdminPanel({ user }) {
 
   return (
     <div className="admin">
-      <div className="admin-banner" role="note">
-        <i className="bi bi-shield-exclamation" aria-hidden="true" />
-        <div>
-          <h2 className="admin-banner__title">{isAdmin ? 'Admin panel' : 'Moderator panel'}</h2>
-          <p className="admin-banner__text">
-            {isAdmin
-              ? 'You have admin privileges. Use these tools responsibly to manage courts and review user suggestions.'
-              : 'You can review court suggestions and data corrections submitted by users.'}
-          </p>
-        </div>
+      <div className="admin-head">
+        <h2 className="visually-hidden">{isAdmin ? 'Admin' : 'Moderation'}</h2>
+        <p className="ryc-meta">
+          {isAdmin
+            ? 'Admin access. Changes here apply to the live court database.'
+            : 'Moderator access. Review court suggestions and data corrections from users.'}
+        </p>
       </div>
 
       <Tabs
         id="admin-tabs"
         activeKey={current}
         onSelect={(key) => key && setActiveTab(key)}
-        className="admin-tabs"
+        className="ryc-tabs admin-tabs"
         mountOnEnter
         unmountOnExit
       >
@@ -75,9 +72,9 @@ export default function AdminPanel({ user }) {
             eventKey={t.id}
             title={(
               <>
-                <i className={`bi ${t.icon}`} aria-hidden="true" /> {t.label}
+                {t.label}
                 {t.id === 'verifications' && verificationStats?.pending > 0 && (
-                  <span className="admin-tabs__count">
+                  <span className="ryc-num admin-tabs__count">
                     {verificationStats.pending}<span className="visually-hidden"> pending</span>
                   </span>
                 )}

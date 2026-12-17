@@ -10,12 +10,7 @@ import '../Discovery/Discovery.css';
 const POLL_MS = 30000;
 const REQUEST_TIMEOUT_MS = 10000;
 const EMPTY_JOB = { latitude: '', longitude: '', radius: 10000, sportType: ALLOWED_SPORTS[0] };
-const QUEUE_STATS = [
-  ['waiting', 'Waiting', 'neutral'],
-  ['active', 'Active', 'warn'],
-  ['completed', 'Completed', 'good'],
-  ['failed', 'Failed', 'bad'],
-];
+const QUEUE_STATS = [['waiting', 'Waiting'], ['active', 'Active'], ['completed', 'Completed'], ['failed', 'Failed']];
 
 export default function JobMonitor() {
   const id = useId();
@@ -29,7 +24,7 @@ export default function JobMonitor() {
   const mounted = useRef(true);
 
   const load = useCallback(async () => {
-    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const signal = AbortSignal.timeout?.(REQUEST_TIMEOUT_MS); // missing before Safari 16: run without a timeout
     const [status, recent] = await Promise.allSettled([
       apiFetch('/admin/jobs/status', { signal }),
       apiFetch('/admin/jobs/recent', { signal }),
@@ -98,8 +93,9 @@ export default function JobMonitor() {
     return (
       <StateBlock
         variant="error"
+        headingLevel={4}
         title="Could not load job status"
-        action={<button type="button" className="ryc-btn ryc-btn--secondary" onClick={load}>Try again</button>}
+        action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={load}>Try again</button>}
       />
     );
   }
@@ -107,40 +103,42 @@ export default function JobMonitor() {
   const setField = (key, parse = (v) => v) => (e) => setManualJob((j) => ({ ...j, [key]: parse(e.target.value) }));
 
   return (
-    <div className="jobs">
-      <h3 className="admin-tab__title">Background jobs</h3>
-      {!queueEnabled && (
-        <p className="disc-warning" role="note">The job queue is unavailable (Redis is not configured or not reachable). Jobs cannot run.</p>
-      )}
+    <div className="admin-tab">
+      <div className="admin-tab__head">
+        <h3>Background jobs</h3>
+        {!queueEnabled && (
+          <p className="disc-note" role="note">The job queue is unavailable (Redis is not configured or not reachable). Jobs cannot run.</p>
+        )}
+      </div>
 
-      <section className="ryc-card jobs-card" aria-labelledby={`${id}-queue`}>
-        <h4 id={`${id}-queue`} className="jobs-card__title">Queue status</h4>
+      <section className="admin-section" aria-labelledby={`${id}-queue`}>
+        <h4 id={`${id}-queue`}>Queue</h4>
         <dl className="admin-stats">
-          {QUEUE_STATS.map(([key, label, tone]) => (
-            <StatCard key={key} label={label} value={jobStatus?.queue?.[key] ?? 0} tone={tone} />
+          {QUEUE_STATS.map(([key, label]) => (
+            <StatCard key={key} label={label} value={jobStatus?.queue?.[key] ?? 0} />
           ))}
         </dl>
       </section>
 
-      <section className="ryc-card jobs-card" aria-labelledby={`${id}-sched`}>
-        <h4 id={`${id}-sched`} className="jobs-card__title">Scheduler</h4>
+      <section className="admin-section" aria-labelledby={`${id}-sched`}>
+        <h4 id={`${id}-sched`}>Scheduler</h4>
         <div className="jobs-sched">
-          <span className={`ryc-chip ${running ? 'jobs-chip--good' : ''}`}>{running ? 'Running' : 'Stopped'}</span>
+          <span className="ryc-dot jobs-state" data-status={running ? 'active' : 'stopped'}>{running ? 'Running' : 'Stopped'}</span>
           {running ? (
             <button type="button" className="ryc-btn ryc-btn--danger" disabled={busy} onClick={() => setConfirmStop(true)}>
               Stop scheduler
             </button>
           ) : (
-            <button type="button" className="ryc-btn ryc-btn--primary" disabled={busy || !queueEnabled} onClick={() => controlScheduler('start')}>
+            <button type="button" className="ryc-btn ryc-btn--ghost" disabled={busy || !queueEnabled} onClick={() => controlScheduler('start')}>
               Start scheduler
             </button>
           )}
         </div>
       </section>
 
-      <section className="ryc-card jobs-card" aria-labelledby={`${id}-manual`}>
-        <h4 id={`${id}-manual`} className="jobs-card__title">Manual discovery job</h4>
-        <form onSubmit={triggerJob}>
+      <section className="admin-section" aria-labelledby={`${id}-manual`}>
+        <h4 id={`${id}-manual`}>Manual discovery job</h4>
+        <form className="disc-form" onSubmit={triggerJob}>
           <div className="disc-grid">
             <div className="ryc-field">
               <label className="ryc-label" htmlFor={`${id}-lat`}>Latitude</label>
@@ -164,37 +162,49 @@ export default function JobMonitor() {
               </select>
             </div>
           </div>
-          <button type="submit" className="ryc-btn ryc-btn--primary" disabled={busy || !coordsValid || !queueEnabled}>
-            Trigger discovery job
+          <button type="submit" className="ryc-btn" disabled={busy || !coordsValid || !queueEnabled}>
+            Queue discovery job
           </button>
         </form>
       </section>
 
-      <section className="ryc-card jobs-card" aria-labelledby={`${id}-recent`}>
-        <h4 id={`${id}-recent`} className="jobs-card__title">Recent jobs</h4>
+      <section className="admin-section" aria-labelledby={`${id}-recent`}>
+        <h4 id={`${id}-recent`}>Recent jobs</h4>
         {recentJobs.length === 0 ? (
-          <p className="admin-tab__intro mb-0">No recent jobs.</p>
+          <p className="ryc-meta">No recent jobs.</p>
         ) : (
-          <ul className="jobs-list">
-            {recentJobs.map((job) => (
-              <li key={job.id} className="jobs-item">
-                <div className="jobs-item__head">
-                  <span className="jobs-item__id">Job #{job.id}</span>
-                  <span className="ryc-chip jobs-status" data-status={job.status}>{job.status}</span>
-                  <span className="jobs-item__time">{job.timestamp ? new Date(job.timestamp).toLocaleString() : ''}</span>
-                </div>
-                <p className="jobs-item__detail">
-                  {job.data?.sportType || 'Unknown sport'} courts at {job.data?.latitude}, {job.data?.longitude} (radius {job.data?.radius} m)
-                </p>
-                {job.returnvalue && (
-                  <p className="jobs-item__detail">
-                    Processed {job.returnvalue.courts_processed} courts ({job.returnvalue.new_courts} new, {job.returnvalue.duplicates} duplicates)
-                  </p>
-                )}
-                {job.status === 'failed' && job.failedReason && <p className="jobs-item__error">{job.failedReason}</p>}
-              </li>
-            ))}
-          </ul>
+          <div className="admin-scroll">
+            <table className="ryc-table admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Job</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Search</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentJobs.map((job) => (
+                  <tr key={job.id}>
+                    <td className="ryc-num">#{job.id}</td>
+                    <td><span className="ryc-dot jobs-state" data-status={job.status}>{job.status}</span></td>
+                    <td>
+                      {job.data?.sportType || 'Unknown sport'}
+                      <span className="ryc-meta ryc-num">{job.data?.latitude}, {job.data?.longitude} · {job.data?.radius} m</span>
+                    </td>
+                    <td>
+                      {job.returnvalue && (
+                        <span className="ryc-num">{job.returnvalue.courts_processed} found · {job.returnvalue.new_courts} new · {job.returnvalue.duplicates} dup</span>
+                      )}
+                      {job.status === 'failed' && job.failedReason && <span className="jobs-error">{job.failedReason}</span>}
+                    </td>
+                    <td className="ryc-num">{job.timestamp ? new Date(job.timestamp).toLocaleString() : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

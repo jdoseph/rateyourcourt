@@ -47,63 +47,61 @@ export default function VerificationsTab({ stats, onReviewed }) {
   });
 
   return (
-    <div>
-      <h3 className="admin-tab__title">Data verification ({verifications.length})</h3>
-      <p className="admin-tab__intro">Review user-submitted corrections and additions to court data.</p>
+    <div className="admin-tab">
+      <div className="admin-tab__head">
+        <h3>Data verification <span className="ryc-num admin-count">{verifications.length}</span></h3>
+        <p className="ryc-meta">Review corrections and additions users submitted for court details.</p>
+      </div>
 
       <dl className="admin-stats">
-        <StatCard label="Pending reviews" value={stats?.pending} tone="warn" />
-        <StatCard label="Total submissions" value={stats?.total} tone="good" />
-        <StatCard label="Courts missing data" value={stats?.courtsNeedingData} tone="bad" />
+        <StatCard label="Pending reviews" value={stats?.pending} />
+        <StatCard label="Total submissions" value={stats?.total} />
+        <StatCard label="Courts missing data" value={stats?.courtsNeedingData} />
       </dl>
 
       {status === 'loading' && <StateBlock variant="loading" message="Loading verifications…" />}
       {status === 'error' && (
         <StateBlock
           variant="error"
+          headingLevel={4}
           title="Could not load verifications"
-          action={<button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>}
+          action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>}
         />
       )}
       {status === 'ready' && verifications.length === 0 && (
-        <StateBlock title="All caught up" message="No pending data verifications to review." />
+        <StateBlock headingLevel={4} title="All caught up" message="No pending data verifications to review." />
       )}
 
       {status === 'ready' && verifications.length > 0 && (
-        <ul className="admin-list">
+        <ul className="ryc-list">
           {verifications.map((v) => {
             const busy = isProcessing(v.id);
             const oldValue = displayValue(v.field_name, v.old_value);
             return (
-              <li key={v.id} className="ryc-card admin-item" aria-busy={busy}>
-                <div className="admin-item__head">
-                  <div>
-                    <h4 className="admin-item__title">{v.court_name}</h4>
-                    <p className="admin-item__sub"><i className="bi bi-geo-alt" aria-hidden="true" /> {v.court_address}</p>
-                  </div>
-                  <span className="ryc-chip ryc-chip--warn">{v.verification_type}</span>
+              <li key={v.id} className="ryc-row admin-item" aria-busy={busy}>
+                <div className="admin-item__body">
+                  <h4 className="admin-item__title">{v.court_name}</h4>
+                  <p className="ryc-meta">{v.court_address}</p>
+                  <p className="ryc-meta">
+                    {fieldLabel(v.field_name)} · by {v.contributor_name || 'anonymous'} · <span className="ryc-num">{new Date(v.created_at).toLocaleDateString()}</span>
+                  </p>
+                  <dl className="admin-diff">
+                    <div>
+                      <dt className="ryc-label">Current</dt>
+                      <dd className="admin-diff__old">{oldValue ?? 'None'}</dd>
+                    </div>
+                    <div>
+                      <dt className="ryc-label">Suggested</dt>
+                      <dd className="admin-diff__new">{displayValue(v.field_name, v.new_value) ?? '—'}</dd>
+                    </div>
+                    {v.notes && <div><dt className="ryc-label">Notes</dt><dd>{v.notes}</dd></div>}
+                  </dl>
                 </div>
-                <dl className="admin-meta">
-                  <div><dt>Field</dt><dd>{fieldLabel(v.field_name)}</dd></div>
-                  <div><dt>By</dt><dd>{v.contributor_name || 'Anonymous'}</dd></div>
-                  <div><dt>Date</dt><dd>{new Date(v.created_at).toLocaleDateString()}</dd></div>
-                </dl>
-                <dl className="admin-diff">
-                  <div>
-                    <dt>Current value</dt>
-                    <dd className={oldValue ? '' : 'admin-diff__empty'}>{oldValue ?? 'None (missing data)'}</dd>
-                  </div>
-                  <div>
-                    <dt>Suggested value</dt>
-                    <dd className="admin-diff__new">{displayValue(v.field_name, v.new_value) ?? '—'}</dd>
-                  </div>
-                  {v.notes && <div><dt>Notes</dt><dd>{v.notes}</dd></div>}
-                </dl>
                 <div className="admin-actions">
-                  <button type="button" className="ryc-btn ryc-btn--secondary" disabled={busy} onClick={() => review(v, 'reject')}>
+                  <button type="button" className="ryc-btn ryc-btn--text" disabled={busy} onClick={() => review(v, 'reject')}>
                     Reject
                   </button>
-                  <button type="button" className="ryc-btn ryc-btn--primary" disabled={busy} onClick={() => review(v, 'approve')}>
+                  <button type="button" className="ryc-btn" disabled={busy} onClick={() => review(v, 'approve')}>
                     {busy ? 'Working…' : 'Approve & update'}
                   </button>
                 </div>

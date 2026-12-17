@@ -75,7 +75,7 @@ export default function SuggestCourt() {
         <label className="ryc-label" htmlFor={`${id}-contactInfo`}>Contact info (optional)</label>
         <input type="text" className="ryc-input" placeholder="Phone number or website" {...field('contactInfo')} />
       </div>
-      <button type="submit" className="ryc-btn ryc-btn--primary" disabled={submitting || !form.name.trim() || !form.address.trim()}>
+      <button type="submit" className="ryc-btn" disabled={submitting || !form.name.trim() || !form.address.trim()}>
         {submitting ? 'Submitting…' : 'Submit suggestion'}
       </button>
     </form>
