@@ -98,10 +98,6 @@ temp/
 ehthumbs.db
 Thumbs.db
 
-# Test files
-test*.js
-*.test.js
-*.spec.js
 
 # Database files
 *.sqlite
