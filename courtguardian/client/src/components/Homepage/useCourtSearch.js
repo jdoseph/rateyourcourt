@@ -18,7 +18,7 @@ function query(fields) {
  * Loads courts for the search page. Name/sport searches page through /courts (with /courts/count
  * for the total); a lat/lng search uses /courts/search, which returns up to 50 courts by distance.
  */
-export default function useCourtSearch({ q, sport, lat, lng, active }) {
+export default function useCourtSearch({ q, sport, sort, lat, lng, active }) {
   const { showError } = useToast();
   const [state, setState] = useState(EMPTY);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -41,7 +41,7 @@ export default function useCourtSearch({ q, sport, lat, lng, active }) {
       ? apiFetch(`/courts/search?${query({ latitude: lat, longitude: lng, radius: NEAR_RADIUS_M, sportType: sport, searchTerm: q })}`, options)
         .then((data) => ({ courts: data?.courts || [], total: null }))
       : Promise.all([
-        apiFetch(`/courts?${query({ sport_type: sport, searchTerm: q, limit: PAGE_SIZE })}`, options),
+        apiFetch(`/courts?${query({ sport_type: sport, searchTerm: q, sort, limit: PAGE_SIZE })}`, options),
         apiFetch(`/courts/count?${query({ sport_type: sport, searchTerm: q })}`, options)
           .then((data) => data?.total_count ?? null)
           .catch(() => null), // the count only drives "Load more"; results still show without it
@@ -55,14 +55,14 @@ export default function useCourtSearch({ q, sport, lat, lng, active }) {
         if (err.name !== 'AbortError' && gen === generation.current) setState({ ...EMPTY, status: 'error' });
       });
     return () => controller.abort();
-  }, [active, near, lat, lng, q, sport, attempt]);
+  }, [active, near, lat, lng, q, sport, sort, attempt]);
 
   const loadMore = useCallback(async () => {
     const gen = generation.current;
     setLoadingMore(true);
     try {
       const more = await apiFetch(
-        `/courts?${query({ sport_type: sport, searchTerm: q, limit: PAGE_SIZE, offset: state.courts.length })}`,
+        `/courts?${query({ sport_type: sport, searchTerm: q, sort, limit: PAGE_SIZE, offset: state.courts.length })}`,
         { auth: false },
       );
       if (gen === generation.current) {
@@ -73,7 +73,7 @@ export default function useCourtSearch({ q, sport, lat, lng, active }) {
     } finally {
       if (gen === generation.current) setLoadingMore(false);
     }
-  }, [q, sport, state.courts.length, showError]);
+  }, [q, sport, sort, state.courts.length, showError]);
 
   return {
     ...state,

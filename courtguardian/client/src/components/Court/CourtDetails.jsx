@@ -14,10 +14,8 @@ import ReviewModal from './ReviewModal';
 import useCourt from './useCourt';
 import './CourtDetails.css';
 
-// `user` prop is a fallback until App.js reads the user from AuthContext.
-export default function CourtDetails({ courtId, user: userProp }) {
-  const { user: authUser } = useAuth();
-  const user = authUser || userProp || null;
+export default function CourtDetails({ courtId }) {
+  const { user } = useAuth();
   const loggedIn = Boolean(user);
   const { showSuccess, showError } = useToast();
   const data = useCourt(courtId, loggedIn);
@@ -56,35 +54,35 @@ export default function CourtDetails({ courtId, user: userProp }) {
   };
 
   if (courtStatus === 'loading') {
-    return <main className="ryc-page"><StateBlock variant="loading" message="Loading court…" /></main>;
+    return <div className="ryc-page"><StateBlock variant="loading" message="Loading court…" /></div>;
   }
   if (courtStatus === 'notFound') {
     return (
-      <main className="ryc-page">
+      <div className="ryc-page">
         <StateBlock
           variant="empty"
           title="Court not found"
           message="This court may have been removed, or the link is wrong."
           action={<Link className="ryc-btn ryc-btn--primary" to="/search?show=all">Browse courts</Link>}
         />
-      </main>
+      </div>
     );
   }
   if (courtStatus === 'error') {
     return (
-      <main className="ryc-page">
+      <div className="ryc-page">
         <StateBlock
           variant="error"
           title="Court could not load"
           message={data.courtError}
           action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={data.retry}>Try again</button>}
         />
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="ryc-page court-page">
+    <div className="ryc-page court-page">
       <CourtHeader court={court} canSave={loggedIn} isSaved={data.isSaved} saving={saving} onToggleSave={handleToggleSave} />
       <CourtStats court={court} />
 
@@ -131,6 +129,6 @@ export default function CourtDetails({ courtId, user: userProp }) {
         confirmText="Delete review"
         type="danger"
       />
-    </main>
+    </div>
   );
 }

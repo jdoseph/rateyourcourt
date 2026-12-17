@@ -1,8 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const STORAGE_KEY = 'theme';
-// shortcut: defaults to light until every screen uses tokens (App.css still hard-codes white); switch to the system preference then.
-const DEFAULT_THEME = 'light';
+
+function systemTheme() {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 
 function storedTheme() {
   try {
@@ -16,7 +18,7 @@ function storedTheme() {
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => storedTheme() || DEFAULT_THEME);
+  const [theme, setTheme] = useState(() => storedTheme() || systemTheme());
 
   useEffect(() => {
     const root = document.documentElement;

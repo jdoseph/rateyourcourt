@@ -9,7 +9,9 @@ const ITEMS = [
   { to: '/profile?section=settings', icon: 'bi-gear', label: 'Account settings' },
   { to: '/profile?section=ratings', icon: 'bi-star', label: 'Your ratings' },
   { to: '/profile?section=saved', icon: 'bi-bookmark', label: 'Saved courts' },
+  { to: '/profile?section=suggestions', icon: 'bi-lightbulb', label: 'My suggestions' },
 ];
+const ADMIN_ITEM = { to: '/profile?section=admin', icon: 'bi-shield-check', label: 'Admin panel' };
 
 function avatarStyle(colors) {
   return colors?.start && colors?.end
@@ -18,7 +20,7 @@ function avatarStyle(colors) {
 }
 
 export default function UserMenu() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isModerator } = useAuth();
   const initial = user.username?.charAt(0).toUpperCase() || '?';
 
   return (
@@ -31,7 +33,7 @@ export default function UserMenu() {
         <Dropdown.Header>
           Signed in as <strong>{user.username}</strong>
         </Dropdown.Header>
-        {ITEMS.map((item) => (
+        {(isModerator ? [...ITEMS, ADMIN_ITEM] : ITEMS).map((item) => (
           <Dropdown.Item key={item.to} as={Link} to={item.to}>
             <i className={`bi ${item.icon}`} aria-hidden="true" /> {item.label}
           </Dropdown.Item>

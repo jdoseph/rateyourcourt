@@ -151,7 +151,7 @@ export default function CourtVerification({ courtId, court, loggedIn, onVerifica
       {!open ? (
         loggedIn
           ? <button type="button" className="ryc-btn ryc-btn--primary" onClick={() => setOpen(true)}><i className="bi bi-pencil-square" aria-hidden="true" />Help verify this court</button>
-          : <p className="verify__intro">Log in to suggest corrections or add missing details.</p>
+          : <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}><i className="bi bi-box-arrow-in-right" aria-hidden="true" />Log in to suggest corrections</button>
       ) : (
         <form className="verify__form" onSubmit={handleSubmit}>
           <div className="ryc-field">

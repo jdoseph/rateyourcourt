@@ -32,7 +32,7 @@ export default function ReviewList({
 
   let writeAction;
   if (!loggedIn) {
-    writeAction = <p className="reviews__login">Log in to write a review.</p>;
+    writeAction = <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}><i className="bi bi-box-arrow-in-right" aria-hidden="true" />Log in to write a review</button>;
   } else if (ownReview) {
     writeAction = <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => onEdit(ownReview)}><i className="bi bi-pencil" aria-hidden="true" />Edit your review</button>;
   } else {
@@ -42,7 +42,7 @@ export default function ReviewList({
   let body;
   if (loading) body = <StateBlock variant="loading" message="Loading reviews…" />;
   else if (error) body = <StateBlock variant="error" title="Reviews could not load" message={error} />;
-  else if (!reviews.length) body = <StateBlock variant="empty" title="No reviews yet" message="Played here? Tell others what it is like." action={loggedIn && !ownReview ? writeAction : null} />;
+  else if (!reviews.length) body = <StateBlock variant="empty" title="No reviews yet" message="Played here? Tell others what it is like." action={!ownReview ? writeAction : null} />;
   else {
     body = (
       <ul className="reviews__list">

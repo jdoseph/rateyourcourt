@@ -33,7 +33,7 @@ export function refineCourts(courts, { q = '', sort } = {}) {
     const word = new RegExp(`\\b${escapeRegExp(term)}\\b`, 'i');
     result = result.filter((c) => word.test(c.name || '') || word.test(c.address || ''));
   }
-  // shortcut: sorts only the rows loaded so far; needs a server ?sort= param to rank the whole table.
+  // The server ranks /courts by ?sort=; this re-sorts near-me results (ranked by distance). Stable, so server order holds on ties.
   if (SORTS[sort]) result = [...result].sort(SORTS[sort]);
   return result;
 }

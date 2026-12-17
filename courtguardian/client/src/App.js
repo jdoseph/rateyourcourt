@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import Navbar from 'react-bootstrap/Navbar';
@@ -20,9 +20,9 @@ const CourtDetails = lazy(() => import('./components/Court/CourtDetails'));
 const UserProfile = lazy(() => import('./components/Profile/UserProfile'));
 const AboutUs = lazy(() => import('./components/About/AboutUs'));
 
-function CourtDetailsRoute({ user }) {
+function CourtDetailsRoute() {
   const { id } = useParams();
-  return <CourtDetails courtId={id} user={user} />;
+  return <CourtDetails courtId={id} />;
 }
 
 function ThemeToggle() {
@@ -42,9 +42,16 @@ function ThemeToggle() {
 }
 
 function AppShell() {
-  const { user, loading, signOut, setUser } = useAuth();
+  const { user, loading } = useAuth();
   const [authModal, setAuthModal] = useState({ show: false, mode: 'login' });
   const openAuth = (mode) => setAuthModal({ show: true, mode });
+
+  // Any component can open the modal: window.dispatchEvent(new CustomEvent('auth:open', { detail: 'register' })).
+  useEffect(() => {
+    const onOpen = (e) => setAuthModal({ show: true, mode: e.detail === 'register' ? 'register' : 'login' });
+    window.addEventListener('auth:open', onOpen);
+    return () => window.removeEventListener('auth:open', onOpen);
+  }, []);
 
   return (
     <>
@@ -91,11 +98,11 @@ function AppShell() {
       <main id="main" className="ryc-main" tabIndex={-1}>
         <Suspense fallback={<StateBlock variant="loading" />}>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<HomePage onSignUp={() => openAuth('register')} />} />
             <Route path="/search" element={<SearchResults />} />
-            <Route path="/courts/:id" element={<CourtDetailsRoute user={user} />} />
-            <Route path="/profile" element={<UserProfile user={user} onLogout={signOut} onUserUpdate={setUser} />} />
-            <Route path="/about" element={<AboutUs />} />
+            <Route path="/courts/:id" element={<CourtDetailsRoute />} />
+            <Route path="/profile" element={<UserProfile />} />
+            <Route path="/about" element={<AboutUs onSignUp={() => openAuth('register')} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

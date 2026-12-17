@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 import { StateBlock } from '../ui';
 import HeroSection from './HeroSection';
@@ -10,21 +10,20 @@ import { searchPath } from './searchFilters';
 import './Homepage.css';
 
 const ROW_SIZE = 10;
-const byRating = (a, b) => (Number(b.average_rating) || 0) - (Number(a.average_rating) || 0);
-const byReviews = (a, b) => (Number(b.review_count) || 0) - (Number(a.review_count) || 0);
 
 export default function HomePage({ onSignUp }) {
-  const [courts, setCourts] = useState([]);
+  const [rows, setRows] = useState({ topRated: [], mostReviewed: [] });
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    const load = (sort) => apiFetch(`/courts?sort=${sort}&limit=${ROW_SIZE}`, { auth: false, signal: controller.signal })
+      .then((data) => (Array.isArray(data) ? data : []));
     setStatus('loading');
-    // shortcut: ranks the first 100 courts by name (server max page); needs a server ?sort= param for a true top 10.
-    apiFetch('/courts?limit=100', { auth: false, signal: controller.signal })
-      .then((data) => {
-        setCourts(Array.isArray(data) ? data : []);
+    Promise.all([load('rating'), load('reviews')])
+      .then(([topRated, mostReviewed]) => {
+        setRows({ topRated, mostReviewed });
         setStatus('ready');
       })
       .catch((err) => {
@@ -33,8 +32,7 @@ export default function HomePage({ onSignUp }) {
     return () => controller.abort();
   }, [attempt]);
 
-  const topRated = useMemo(() => [...courts].sort(byRating).slice(0, ROW_SIZE), [courts]);
-  const mostReviewed = useMemo(() => [...courts].sort(byReviews).slice(0, ROW_SIZE), [courts]);
+  const { topRated, mostReviewed } = rows;
   const loading = status === 'loading';
 
   return (

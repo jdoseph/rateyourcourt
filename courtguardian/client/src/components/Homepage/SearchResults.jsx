@@ -7,7 +7,7 @@ import { SkeletonCard, StateBlock } from '../ui';
 import SearchForm from './SearchForm';
 import SearchFilterBar from './SearchFilterBar';
 import useCourtSearch from './useCourtSearch';
-import { refineCourts, searchPath, sportCounts } from './searchFilters';
+import { SORT_LABELS, refineCourts, searchPath, sportCounts } from './searchFilters';
 import './SearchResults.css';
 
 const SKELETONS = 6;
@@ -23,7 +23,7 @@ export default function SearchResults() {
   const sort = searchParams.get('sort') || '';
   const active = Boolean(q || sport || searchParams.get('lat') || searchParams.get('show') === 'all' || sort);
 
-  const search = useCourtSearch({ q, sport, lat, lng, active });
+  const search = useCourtSearch({ q, sport, sort: SORT_LABELS[sort] ? sort : undefined, lat, lng, active });
   const visible = useMemo(() => refineCourts(search.courts, { q, sort }), [search.courts, q, sort]);
   const counts = useMemo(() => (sport ? [] : sportCounts(visible)), [sport, visible]);
 

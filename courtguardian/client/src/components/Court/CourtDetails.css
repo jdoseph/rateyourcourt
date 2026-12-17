@@ -30,7 +30,6 @@
 
 /* Reviews */
 .reviews__average { display: flex; align-items: center; gap: var(--ryc-space-2); margin: 0; color: var(--ryc-text-muted); }
-.reviews__login { margin: 0; color: var(--ryc-text-muted); }
 .reviews__sort { display: flex; align-items: center; justify-content: flex-end; gap: var(--ryc-space-2); margin-bottom: var(--ryc-space-4); }
 .reviews__sort .form-select { width: auto; }
 .reviews__list { display: flex; flex-direction: column; gap: var(--ryc-space-4); margin: 0; padding: 0; list-style: none; }

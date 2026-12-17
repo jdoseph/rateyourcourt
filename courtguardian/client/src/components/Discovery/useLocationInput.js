@@ -24,7 +24,7 @@ export default function useLocationInput({ onError, onLocated } = {}) {
       async ({ coords: { latitude, longitude } }) => {
         setCoords({ latitude, longitude });
         try {
-          const data = await apiFetch('/discovery/reverse-geocode', { method: 'POST', body: { latitude, longitude } });
+          const data = await apiFetch('/discovery/reverse-geocode', { method: 'POST', body: { latitude, longitude }, auth: false });
           if (data?.formatted_address) setAddressState(data.formatted_address);
         } catch {
           // The coordinates are enough to search; the address text is only a convenience.
@@ -44,13 +44,13 @@ export default function useLocationInput({ onError, onLocated } = {}) {
   const resolveCoords = async () => {
     if (coords.latitude !== null && coords.longitude !== null) return coords;
     try {
-      const data = await apiFetch('/discovery/geocode', { method: 'POST', body: { address: address.trim() } });
+      const data = await apiFetch('/discovery/geocode', { method: 'POST', body: { address: address.trim() }, auth: false });
       const next = { latitude: Number(data.latitude), longitude: Number(data.longitude) };
       setCoords(next);
       return next;
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        throw new Error('Log in to search by address, or use your current location.');
+      if (err instanceof ApiError && err.status === 429) {
+        throw new Error('Too many address searches. Wait a minute, or use your current location.');
       }
       throw err;
     }
