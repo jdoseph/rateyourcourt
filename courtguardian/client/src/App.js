@@ -1,8 +1,8 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import Navbar from 'react-bootstrap/Navbar';
-import Nav from 'react-bootstrap/Nav';
+import { createPortal } from 'react-dom';
+import Dropdown from 'react-bootstrap/Dropdown';
 import AuthModal from './components/Login/AuthModal';
 import UserMenu from './components/Login/UserMenu';
 import { GOOGLE_CLIENT_ID } from './components/Login/GoogleSignIn';
@@ -31,7 +31,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className="ryc-btn ryc-btn--ghost ryc-btn--icon"
+      className="ryc-btn ryc-btn--icon"
       onClick={toggleTheme}
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
@@ -39,6 +39,38 @@ function ThemeToggle() {
       <i className={`bi ${theme === 'dark' ? 'bi-sun' : 'bi-moon'}`} aria-hidden="true" />
     </button>
   );
+}
+
+// Mobile only: About, theme and (logged out) auth actions behind one menu.
+function MobileMenu({ user, onAuth }) {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <Dropdown align="end" className="ryc-nav__menu">
+      <Dropdown.Toggle variant="link" className="ryc-nav__menu-toggle" aria-label="Menu">
+        <i className="bi bi-list" aria-hidden="true" />
+      </Dropdown.Toggle>
+      <Dropdown.Menu>
+        <Dropdown.Item as={Link} to="/about">About</Dropdown.Item>
+        <Dropdown.Item as="button" onClick={toggleTheme}>
+          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        </Dropdown.Item>
+        {!user && (
+          <>
+            <Dropdown.Divider />
+            <Dropdown.Item as="button" onClick={() => onAuth('login')}>Log in</Dropdown.Item>
+            <Dropdown.Item as="button" onClick={() => onAuth('register')}>Sign up</Dropdown.Item>
+          </>
+        )}
+      </Dropdown.Menu>
+    </Dropdown>
+  );
+}
+
+// PWA bars render into ToastProvider's bottom-left dock so toasts stack above them instead of over them.
+function DockPortal({ children }) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => setSlot(document.getElementById('ryc-dock-slot')), []);
+  return slot ? createPortal(children, slot) : null;
 }
 
 function AppShell() {
@@ -57,46 +89,36 @@ function AppShell() {
     <>
       <a className="ryc-skip-link" href="#main">Skip to content</a>
       <header className="ryc-nav">
-        <Navbar expand="md" collapseOnSelect className="ryc-nav__inner" aria-label="Main">
-          <Navbar.Brand as={Link} to="/" className="ryc-nav__brand">
-            <img src="/icon-logo.svg" alt="Rate Your Court home" className="ryc-nav__logo" />
-          </Navbar.Brand>
-
-          <Navbar.Collapse id="main-nav" className="ryc-nav__links">
-            <Nav>
-              <Nav.Link as={NavLink} to="/search?show=all" eventKey="search">Search courts</Nav.Link>
-              <Nav.Link as={NavLink} to="/about" eventKey="about">About</Nav.Link>
-            </Nav>
-          </Navbar.Collapse>
-
-          <div className="ryc-nav__actions">
-            <ThemeToggle />
+        <nav className="ryc-nav__inner" aria-label="Main">
+          <Link to="/" className="ryc-nav__brand">Rate Your Court</Link>
+          <div className="ryc-nav__links">
+            <NavLink to="/search?show=all" className="ryc-nav__link">Search</NavLink>
+            <NavLink to="/about" className="ryc-nav__link ryc-nav__wide">About</NavLink>
+            <span className="ryc-nav__wide"><ThemeToggle /></span>
             {loading ? (
-              <span className="spinner-border spinner-border-sm text-primary" role="status">
+              <span className="ryc-nav__status" role="status">
                 <span className="visually-hidden">Checking sign-in…</span>
               </span>
             ) : user ? (
               <UserMenu />
             ) : (
               <>
-                <button type="button" className="ryc-btn ryc-btn--ghost ryc-nav__wide" onClick={() => openAuth('login')}>
+                <button type="button" className="ryc-nav__link ryc-nav__wide" onClick={() => openAuth('login')}>
                   Log in
                 </button>
-                <button type="button" className="ryc-btn ryc-btn--primary ryc-nav__wide" onClick={() => openAuth('register')}>
-                  Register
-                </button>
-                <button type="button" className="ryc-btn ryc-btn--primary ryc-nav__narrow" onClick={() => openAuth('login')}>
-                  Sign in
+                <button type="button" className="ryc-btn ryc-nav__wide" onClick={() => openAuth('register')}>
+                  Sign up
                 </button>
               </>
             )}
-            <Navbar.Toggle aria-controls="main-nav" className="ryc-nav__toggle" />
+            <MobileMenu user={user} onAuth={openAuth} />
           </div>
-        </Navbar>
+        </nav>
       </header>
+      <OfflineIndicator />
 
       <main id="main" className="ryc-main" tabIndex={-1}>
-        <Suspense fallback={<StateBlock variant="loading" />}>
+        <Suspense fallback={<div className="ryc-page"><StateBlock variant="loading" /></div>}>
           <Routes>
             <Route path="/" element={<HomePage onSignUp={() => openAuth('register')} />} />
             <Route path="/search" element={<SearchResults />} />
@@ -109,13 +131,8 @@ function AppShell() {
       </main>
 
       <footer className="ryc-footer">
-        <nav className="ryc-footer__links" aria-label="Footer">
-          <Link to="/search?show=all">Search courts</Link>
-          <Link to="/about">About</Link>
-        </nav>
-        <p className="ryc-footer__credit">
-          Developed by <a href="https://instagram.com/jdoseph" target="_blank" rel="noopener noreferrer">Joseph Do</a>
-          {' '}© {new Date().getFullYear()}
+        <p className="ryc-footer__line">
+          Rate Your Court · <Link to="/search?show=all">Search</Link> · <Link to="/about">About</Link> · © {new Date().getFullYear()}
         </p>
       </footer>
 
@@ -126,11 +143,10 @@ function AppShell() {
         onHide={() => setAuthModal((m) => ({ ...m, show: false }))}
       />
 
-      <OfflineIndicator />
-      <div className="ryc-pwa-stack">
+      <DockPortal>
         <UpdatePrompt />
         <PWAInstallBanner />
-      </div>
+      </DockPortal>
     </>
   );
 }

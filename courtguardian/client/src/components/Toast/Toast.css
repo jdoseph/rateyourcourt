@@ -1,69 +1,57 @@
-.ryc-toast {
-  display: flex;
-  align-items: center;
-  gap: var(--ryc-space-3);
-  width: min(400px, calc(100vw - 32px));
-  padding: var(--ryc-space-3) var(--ryc-space-4);
-  border: 1px solid currentColor;
-  border-radius: var(--ryc-radius-md);
-  box-shadow: var(--ryc-shadow-2);
-  font-size: var(--ryc-fs-sm);
-  font-weight: 500;
-  background: var(--ryc-blue-50);
-  color: var(--ryc-blue-700);
-  transition: opacity var(--ryc-dur) var(--ryc-ease), transform var(--ryc-dur) var(--ryc-ease);
-}
-.ryc-toast.is-exiting { opacity: 0; transform: translateY(8px); }
-.ryc-toast--success { background: var(--ryc-good-bg); color: var(--ryc-good-fg); }
-.ryc-toast--error { background: var(--ryc-bad-bg); color: var(--ryc-bad-fg); }
-.ryc-toast--warning { background: var(--ryc-warn-bg); color: var(--ryc-warn-fg); }
-
-.ryc-toast--top-right, .ryc-toast--top-left, .ryc-toast--bottom-right, .ryc-toast--bottom-left {
+/* Bottom-left dock: toasts above, PWA bars (portalled into #ryc-dock-slot) below, so they never overlap. */
+.ryc-dock {
   position: fixed;
   z-index: 1090;
-}
-.ryc-toast--top-right { top: 16px; right: 16px; }
-.ryc-toast--top-left { top: 16px; left: 16px; }
-.ryc-toast--bottom-right { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: 16px; }
-.ryc-toast--bottom-left { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 16px; }
-
-.ryc-toast__icon { font-weight: 700; }
-.ryc-toast__message { flex: 1; }
-.ryc-toast__close {
-  display: inline-grid;
-  place-items: center;
-  min-width: 32px;
-  min-height: 32px;
-  margin: -4px -8px -4px 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ryc-radius-sm);
-  background: none;
-  color: inherit;
-  font-size: 1.25rem;
-  line-height: 1;
-  opacity: .75;
-  cursor: pointer;
-}
-.ryc-toast__close:hover, .ryc-toast__close:focus-visible { opacity: 1; }
-
-.ryc-toast-stack {
-  position: fixed;
-  z-index: 1090;
-  right: 16px;
+  left: var(--gutter-l);
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: var(--ryc-space-2);
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100vw - var(--gutter-l) - var(--gutter-r));
   pointer-events: none;
 }
-.ryc-toast-stack .ryc-toast { pointer-events: auto; }
+.ryc-dock > *, .ryc-dock__slot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ryc-dock .ryc-toast, .ryc-dock .ryc-pwa-banner { pointer-events: auto; }
 
-@media (max-width: 640px) {
-  .ryc-toast-stack, .ryc-toast--bottom-right, .ryc-toast--bottom-left {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-  .ryc-toast--bottom-right.is-exiting, .ryc-toast--bottom-left.is-exiting { transform: translate(-50%, 8px); }
+.ryc-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, 100%);
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 4px 0 16px;
+  border-radius: var(--radius);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity var(--dur) ease;
 }
+.ryc-toast.is-exiting { opacity: 0; }
+
+.ryc-toast--top-right, .ryc-toast--top-left, .ryc-toast--bottom-right, .ryc-toast--bottom-left { position: fixed; z-index: 1090; }
+.ryc-toast--top-right { top: 16px; right: var(--gutter-r); }
+.ryc-toast--top-left { top: 16px; left: var(--gutter-l); }
+.ryc-toast--bottom-right { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: var(--gutter-r); }
+.ryc-toast--bottom-left { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: var(--gutter-l); }
+
+.ryc-toast__message { flex: 1; min-width: 0; padding-block: 12px; line-height: 1.4; }
+.ryc-toast__close {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  opacity: .7;
+  cursor: pointer;
+}
+.ryc-toast__close:hover, .ryc-toast__close:focus-visible { opacity: 1; }
+.ryc-toast__close:focus-visible { outline-color: var(--bg); outline-offset: -4px; }

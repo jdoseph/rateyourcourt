@@ -26,13 +26,10 @@ export default function OfflineIndicator() {
     };
   }, []);
 
+  // In flow under the header (never over it); the live region stays mounted so the change is announced.
   return (
     <div className={`ryc-offline${offline ? ' is-visible' : ''}`} role="status" aria-live="polite">
-      {offline && (
-        <>
-          <i className="bi bi-wifi-off" aria-hidden="true" /> You're offline. Some content may be out of date.
-        </>
-      )}
+      {offline && <p className="ryc-offline__text">You're offline. Some content may be out of date.</p>}
     </div>
   );
 }

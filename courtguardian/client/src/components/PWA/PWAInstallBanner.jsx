@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { isIOS, isStandalone, pwaInstallManager } from '../../utils/pwa';
+import { isAutomated, isStandalone, pwaInstallManager } from '../../utils/pwa';
 import './PWA.css';
 
 const DISMISS_KEY = 'pwa-banner-dismissed';
@@ -18,32 +18,25 @@ function rememberDismiss() {
   try {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
   } catch {
-    // storage blocked: the banner may show again next visit
+    // storage blocked: the bar may show again next visit
   }
 }
 
+// Shown only after the browser fired a real beforeinstallprompt (captured in utils/pwa.js).
 export default function PWAInstallBanner() {
-  // 'prompt' = browser install prompt available; 'ios' = show Add to Home Screen hint.
-  const [mode, setMode] = useState(null);
+  const [installable, setInstallable] = useState(false);
   const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
-    if (isStandalone() || dismissedRecently()) return undefined;
-    // iOS Safari never fires beforeinstallprompt.
-    if (isIOS()) {
-      setMode('ios');
-      return undefined;
-    }
-    if (pwaInstallManager.getInstallable()) setMode('prompt');
-    return pwaInstallManager.subscribe((event) => {
-      setMode(event === 'installable' ? 'prompt' : null);
-    });
+    if (isAutomated() || isStandalone() || dismissedRecently()) return undefined;
+    setInstallable(pwaInstallManager.getInstallable());
+    return pwaInstallManager.subscribe((event) => setInstallable(event === 'installable'));
   }, []);
 
-  if (!mode) return null;
+  if (!installable) return null;
 
   const handleDismiss = () => {
-    setMode(null);
+    setInstallable(false);
     rememberDismiss();
   };
 
@@ -52,7 +45,7 @@ export default function PWAInstallBanner() {
     try {
       const { outcome } = await pwaInstallManager.showInstallPrompt();
       if (outcome !== 'accepted') rememberDismiss();
-      setMode(null);
+      setInstallable(false);
     } finally {
       setInstalling(false);
     }
@@ -60,23 +53,12 @@ export default function PWAInstallBanner() {
 
   return (
     <div className="ryc-pwa-banner" role="region" aria-label="Install app">
-      <p className="ryc-pwa-banner__text">
-        <strong>Install Rate Your Court</strong>
-        <br />
-        {mode === 'ios'
-          ? <>Tap Share <i className="bi bi-box-arrow-up" aria-hidden="true" />, then Add to Home Screen.</>
-          : 'Get quick access from your home screen.'}
-      </p>
-      <div className="ryc-pwa-banner__actions">
-        <button type="button" className="ryc-btn ryc-btn--ghost" onClick={handleDismiss}>
-          {mode === 'ios' ? 'Got it' : 'Maybe later'}
-        </button>
-        {mode === 'prompt' && (
-          <button type="button" className="ryc-btn ryc-btn--primary" onClick={handleInstall} disabled={installing}>
-            {installing ? 'Installing…' : 'Install'}
-          </button>
-        )}
-      </div>
+      <button type="button" className="ryc-pwa-banner__btn" onClick={handleInstall} disabled={installing}>
+        {installing ? 'Installing…' : 'Install app'}
+      </button>
+      <button type="button" className="ryc-pwa-banner__btn ryc-pwa-banner__btn--quiet" onClick={handleDismiss}>
+        Not now
+      </button>
     </div>
   );
 }

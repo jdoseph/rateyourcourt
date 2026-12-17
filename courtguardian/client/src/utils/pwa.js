@@ -5,9 +5,7 @@ export const isStandalone = () =>
   window.navigator.standalone === true ||
   document.referrer.startsWith('android-app://');
 
-export const isIOS = () =>
-  /iphone|ipad|ipod/i.test(window.navigator.userAgent) ||
-  (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+export const isAutomated = () => navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent);
 
 // beforeinstallprompt can fire before React mounts, so it is captured at module load.
 class PWAInstallManager {
@@ -15,6 +13,7 @@ class PWAInstallManager {
     this.deferredPrompt = null;
     this.listeners = new Set();
     window.addEventListener('beforeinstallprompt', (e) => {
+      if (isAutomated()) return; // automated/headless browsers never get the install bar
       e.preventDefault();
       this.deferredPrompt = e;
       this.notify('installable');

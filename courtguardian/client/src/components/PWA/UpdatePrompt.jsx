@@ -17,17 +17,13 @@ export default function UpdatePrompt() {
 
   return (
     <div className="ryc-pwa-banner" role="status" aria-live="polite">
-      <p className="ryc-pwa-banner__text">
-        <strong>A new version is available.</strong> Reload to update.
-      </p>
-      <div className="ryc-pwa-banner__actions">
-        <button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => setWorker(null)}>
-          Later
-        </button>
-        <button type="button" className="ryc-btn ryc-btn--primary" onClick={handleReload} disabled={reloading}>
-          {reloading ? 'Reloading…' : 'Reload'}
-        </button>
-      </div>
+      <p className="ryc-pwa-banner__text">New version available.</p>
+      <button type="button" className="ryc-pwa-banner__btn" onClick={handleReload} disabled={reloading}>
+        {reloading ? 'Reloading…' : 'Reload'}
+      </button>
+      <button type="button" className="ryc-pwa-banner__btn ryc-pwa-banner__btn--quiet" onClick={() => setWorker(null)}>
+        Later
+      </button>
     </div>
   );
 }

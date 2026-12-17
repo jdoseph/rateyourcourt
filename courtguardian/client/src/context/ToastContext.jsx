@@ -18,20 +18,29 @@ export function ToastProvider({ children }) {
     return { showSuccess: show('success'), showError: show('error'), showInfo: show('info') };
   }, []);
 
+  const renderToast = (t) => (
+    <Toast
+      key={t.id}
+      message={t.message}
+      type={t.type}
+      duration={t.type === 'error' ? 6000 : 4000}
+      position="static"
+      onHide={() => remove(t.id)}
+    />
+  );
+
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="ryc-toast-stack">
-        {toasts.map((t) => (
-          <Toast
-            key={t.id}
-            message={t.message}
-            type={t.type}
-            duration={t.type === 'error' ? 6000 : 4000}
-            position="static"
-            onHide={() => remove(t.id)}
-          />
-        ))}
+      {/* Persistent live regions: screen readers announce text added to them, not regions mounted with their text. */}
+      <div className="ryc-dock">
+        <div className="ryc-toast-stack" role="status" aria-live="polite">
+          {toasts.filter((t) => t.type !== 'error').map(renderToast)}
+        </div>
+        <div className="ryc-toast-stack" role="alert">
+          {toasts.filter((t) => t.type === 'error').map(renderToast)}
+        </div>
+        <div id="ryc-dock-slot" className="ryc-dock__slot" />
       </div>
     </ToastContext.Provider>
   );
