@@ -32,8 +32,8 @@ router.get('/court/:courtId', async (req, res) => {
 
     const verificationsResult = await pool.query(`
       SELECT
-        cv.id, cv.field_name, cv.current_value as old_value, cv.proposed_value as new_value,
-        cv.status, cv.evidence as notes, cv.created_at,
+        cv.id, cv.field_name, cv.old_value, cv.new_value,
+        cv.status, cv.notes, cv.created_at,
         -- showReviews=false hides the contributor's name (same rule as reviews.js and photos.js).
         CASE WHEN (u.privacy_settings->>'showReviews') = 'false' THEN NULL ELSE u.username END as contributor_name
       FROM court_verifications cv
@@ -97,10 +97,10 @@ router.post('/submit', authenticateToken, async (req, res) => {
 
     const result = await pool.query(`
       INSERT INTO court_verifications
-      (court_id, user_id, field_name, current_value, proposed_value, evidence)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      (court_id, user_id, field_name, old_value, new_value, verification_type, notes)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING id, created_at
-    `, [courtId, req.user.id, fieldName, current, proposed.value, notes || null]);
+    `, [courtId, req.user.id, fieldName, current, proposed.value, verificationType, notes || null]);
 
     res.status(201).json({
       message: 'Verification submitted successfully',
@@ -120,15 +120,15 @@ router.get('/admin/pending', authenticateToken, requireModerator, async (req, re
         cv.id,
         cv.court_id,
         cv.field_name,
-        cv.current_value as old_value,
-        cv.proposed_value as new_value,
-        cv.evidence as notes,
+        cv.old_value,
+        cv.new_value,
+        cv.notes,
         cv.created_at,
         cv.status,
+        cv.verification_type,
         u.username as contributor_name,
         c.name as court_name,
-        c.address as court_address,
-        'correction' as verification_type
+        c.address as court_address
       FROM court_verifications cv
       LEFT JOIN users u ON cv.user_id = u.id
       LEFT JOIN courts c ON cv.court_id = c.id
@@ -162,9 +162,9 @@ router.patch('/admin/:verificationId', authenticateToken, requireModerator, asyn
     // The status guard in WHERE makes concurrent approvals apply only once.
     const claimed = await client.query(`
       UPDATE court_verifications
-      SET status = $1, reviewed_at = CURRENT_TIMESTAMP, reviewed_by = $2, notes = COALESCE($3, notes)
+      SET status = $1, reviewed_at = CURRENT_TIMESTAMP, reviewed_by = $2, admin_notes = COALESCE($3, admin_notes)
       WHERE id = $4 AND status = 'pending'
-      RETURNING court_id, field_name, proposed_value,
+      RETURNING court_id, field_name, new_value,
                 (SELECT name FROM courts WHERE courts.id = court_verifications.court_id) AS court_name
     `, [action === 'approve' ? 'approved' : 'rejected', req.user.id, adminNotes || null, verificationId]);
 
@@ -175,7 +175,7 @@ router.patch('/admin/:verificationId', authenticateToken, requireModerator, asyn
     }
 
     if (action === 'approve') {
-      const update = courtUpdate(verification.field_name, verification.proposed_value);
+      const update = courtUpdate(verification.field_name, verification.new_value);
       if (update.error) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: `Cannot apply this verification: ${update.error}. Reject it instead.` });
@@ -183,10 +183,9 @@ router.patch('/admin/:verificationId', authenticateToken, requireModerator, asyn
       const idParam = `$${update.values.length + 1}`;
       await client.query(
         `UPDATE courts SET ${update.set},
-           verification_count = COALESCE(verification_count, 0) + 1,
+           verification_count = verification_count + 1,
            last_verified_at = CURRENT_TIMESTAMP,
-           verification_status = 'verified',
-           updated_at = CURRENT_TIMESTAMP
+           verification_status = 'verified'
          WHERE id = ${idParam}`,
         [...update.values, verification.court_id]
       );
@@ -194,10 +193,10 @@ router.patch('/admin/:verificationId', authenticateToken, requireModerator, asyn
 
     await client.query('COMMIT');
     res.json({
-      message: `Verification ${action}d successfully`,
+      message: `Verification ${action === 'approve' ? 'approved' : 'rejected'} successfully`,
       courtName: verification.court_name,
       fieldName: verification.field_name,
-      newValue: verification.proposed_value
+      newValue: verification.new_value
     });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});

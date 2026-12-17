@@ -4,43 +4,7 @@ if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is not set');
 }
 
-const path = require('path');
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const { authLimiter } = require('./middleware/rateLimit');
-
-const app = express();
-app.set('trust proxy', 1); // behind Railway's proxy; needed for per-IP rate limits
-
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',').map((o) => o.trim());
-// Uploaded images are loaded by the client from another origin.
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: allowedOrigins }));
-app.use(express.json({ limit: '100kb' }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { dotfiles: 'deny' }));
-
-app.use('/api/auth', authLimiter, require('./routes/auth'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/courts', require('./routes/courts'));
-app.use('/api/discovery', require('./routes/discovery'));
-app.use('/api/verifications', require('./routes/verifications'));
-app.use('/api/admin/jobs', require('./routes/admin/jobs'));
-app.use('/api', require('./routes/photos'));
-
-app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
-
-// Express 5 forwards rejected async handlers here. Never send err.message for 5xx.
-app.use((err, req, res, next) => {
-  if (res.headersSent) return next(err);
-  if (err.code === '22P02') return res.status(400).json({ error: 'Invalid id' }); // pg: malformed uuid/number
-  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
-  if (status >= 500) {
-    console.error(`${req.method} ${req.originalUrl}:`, err);
-    return res.status(status).json({ error: 'Server error' });
-  }
-  res.status(status).json({ error: err.expose ? err.message : 'Bad request' });
-});
+const app = require('./app');
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

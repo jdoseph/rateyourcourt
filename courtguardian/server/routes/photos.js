@@ -68,7 +68,7 @@ async function processAndStore(file, { bucket, folder, prefix, size, quality, th
     await deletePhotoFiles(bucket, [{ file_path }]);
     throw thumbUpload.error;
   }
-  return { filename, file_path, thumbnail_path: getPublicUrl(bucket, thumbPath), file_size: image.length };
+  return { file_path, thumbnail_path: getPublicUrl(bucket, thumbPath), file_size: image.length };
 }
 
 // Stores each file; a failed DB insert removes the objects it just uploaded.
@@ -99,8 +99,8 @@ router.post('/courts/:courtId/photos', authenticateToken, expensiveLimiter, acce
       req.files,
       { bucket: BUCKETS.court, folder: 'court-photos', prefix: '', size: [1200, 800], quality: 85, thumb: [300, 200], thumbQuality: 80 },
       async (s, originalName) => (await pool.query(
-        `INSERT INTO court_photos (court_id, user_id, file_path, thumbnail_path, original_name, file_size, mime_type)
-         VALUES ($1, $2, $3, $4, $5, $6, 'image/webp') RETURNING *`,
+        `INSERT INTO court_photos (court_id, user_id, file_path, thumbnail_path, original_name, file_size)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
         [courtId, req.user.id, s.file_path, s.thumbnail_path, originalName, s.file_size]
       )).rows[0]
     );
@@ -127,9 +127,9 @@ router.post('/courts/:courtId/reviews/:reviewId/photos', authenticateToken, expe
       req.files,
       { bucket: BUCKETS.review, folder: 'review-photos', prefix: 'review-', size: [800, 600], quality: 80, thumb: [200, 150], thumbQuality: 75 },
       async (s, originalName) => (await pool.query(
-        `INSERT INTO review_photos (review_id, user_id, filename, file_path, thumbnail_path, original_name, file_size, mime_type)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'image/webp') RETURNING *`,
-        [reviewId, req.user.id, s.filename, s.file_path, s.thumbnail_path, originalName, s.file_size]
+        `INSERT INTO review_photos (review_id, user_id, file_path, thumbnail_path, original_name, file_size)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+        [reviewId, req.user.id, s.file_path, s.thumbnail_path, originalName, s.file_size]
       )).rows[0]
     );
 

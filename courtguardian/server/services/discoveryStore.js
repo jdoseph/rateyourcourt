@@ -30,11 +30,7 @@ async function getCourtsNear(latitude, longitude, radius, sportType) {
   const { rows } = await pool.query(`
     SELECT *, ${distance} AS distance
     FROM courts
-    WHERE latitude IS NOT NULL AND longitude IS NOT NULL
-      AND verification_status != 'rejected'
-      AND ${distance} <= $3
-      -- shortcut: ILIKE matches corrupted sport_types rows ($4 is an ALLOWED_SPORTS value); drop it once migration 009 has run.
-      AND (sport_type = $4 OR $4 = ANY(sport_types) OR sport_types::text ILIKE '%' || $4 || '%')
+    WHERE ${distance} <= $3 AND sport_types @> ARRAY[$4]::text[]
     ORDER BY distance
   `, [latitude, longitude, radius, sportType]);
   return rows;
@@ -42,8 +38,7 @@ async function getCourtsNear(latitude, longitude, radius, sportType) {
 
 async function saveDiscoveredCourt(court, createdBy) {
   const hours = jsonOrNull(court.opening_hours);
-  const photos = jsonOrNull(court.photos);
-  const sports = court.sport_types || [court.sport_type];
+  const sports = court.sport_types;
 
   if (court.google_place_id) {
     const { rows } = await pool.query(`
@@ -54,20 +49,17 @@ async function saveDiscoveredCourt(court, createdBy) {
         website_url = COALESCE($5, website_url),
         opening_hours = COALESCE($6, opening_hours),
         price_level = COALESCE($7, price_level),
-        photos = COALESCE($8, photos),
-        sport_types = ARRAY(SELECT DISTINCT unnest(COALESCE(sport_types, '{}') || $9::text[])),
-        updated_at = CURRENT_TIMESTAMP
+        sport_types = ARRAY(SELECT DISTINCT unnest(sport_types || $8::text[]))
       WHERE google_place_id = $1
       RETURNING *
     `, [court.google_place_id, court.google_rating, court.google_total_ratings, court.phone_number,
-      court.website_url, hours, court.price_level, photos, sports]);
+      court.website_url, hours, court.price_level, sports]);
     if (rows[0]) return { court: rows[0], isNew: false };
   }
 
   const dup = await pool.query(`
     SELECT * FROM courts
     WHERE LOWER(name) = LOWER($1)
-      AND latitude IS NOT NULL AND longitude IS NOT NULL
       AND ${distanceSql('$2', '$3')} <= 100
     LIMIT 1
   `, [court.name, court.latitude, court.longitude]);
@@ -75,16 +67,15 @@ async function saveDiscoveredCourt(court, createdBy) {
 
   const { rows } = await pool.query(`
     INSERT INTO courts (
-      name, sport_type, sport_types, address, surface_type, lighting, court_count,
-      lat, lng, latitude, longitude, google_place_id, google_rating, google_total_ratings,
-      phone_number, website_url, opening_hours, price_level, photos,
-      verification_status, discovery_source, created_by, created_at, updated_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-      CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      name, sport_types, address, surface_type, lighting, court_count,
+      latitude, longitude, google_place_id, google_rating, google_total_ratings,
+      phone_number, website_url, opening_hours, price_level,
+      verification_status, discovery_source, created_by
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
     RETURNING *
-  `, [court.name, court.sport_type || sports[0], sports, court.address, court.surface_type, court.lighting,
+  `, [court.name, sports, court.address, court.surface_type, court.lighting,
     court.court_count, court.latitude, court.longitude, court.google_place_id, court.google_rating,
-    court.google_total_ratings, court.phone_number, court.website_url, hours, court.price_level, photos,
+    court.google_total_ratings, court.phone_number, court.website_url, hours, court.price_level,
     court.verification_status, court.discovery_source, createdBy]);
   return { court: rows[0], isNew: true };
 }

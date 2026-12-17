@@ -7,12 +7,8 @@ const { ALLOWED_SPORTS } = require('../constants');
 const { sendError } = require('../utils/http');
 const { courtOrderBy, clampInt, clampLimit, clampOffset, normalizeSportTypes, buildCourtFilters } = require('../utils/validate');
 const { deletePhotoFiles } = require('../utils/supabaseStorage');
-
-const ratingsJoin = (alias) => `
-  LEFT JOIN LATERAL (
-    SELECT COALESCE(AVG(rating), 0)::float AS average_rating, COUNT(*)::int AS review_count
-    FROM reviews WHERE court_id = ${alias}.id
-  ) r ON true`;
+const { distanceSql } = require('../services/discoveryHelpers');
+const { COURTS_WITH_STATS } = require('../db/courts');
 
 const isLat = (n) => Number.isFinite(n) && Math.abs(n) <= 90;
 const isLng = (n) => Number.isFinite(n) && Math.abs(n) <= 180;
@@ -36,8 +32,8 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
       `INSERT INTO public.courts
-         (name, address, lat, lng, latitude, longitude, surface_type, lighting, court_count, sport_type, sport_types, created_by)
-       VALUES ($1, $2, $3, $4, $3, $4, $5, $6, $7, $8, $9::text[], $10)
+         (name, address, latitude, longitude, surface_type, lighting, court_count, sport_types, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9)
        RETURNING *`,
       [
         name.trim().slice(0, 200),
@@ -47,7 +43,6 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
         optionalText(surface_type, 100),
         lighting === true || lighting === 'true',
         count,
-        sports[0],
         sports,
         req.user.id,
       ]
@@ -79,13 +74,11 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
        RETURNING file_path, thumbnail_path`,
       [courtId]
     );
-    await client.query('DELETE FROM reviews WHERE court_id = $1', [courtId]);
-    await client.query('DELETE FROM saved_courts WHERE court_id = $1', [courtId]);
     const courtPhotos = await client.query(
       'DELETE FROM court_photos WHERE court_id = $1 RETURNING file_path, thumbnail_path',
       [courtId]
     );
-    await client.query('DELETE FROM court_verifications WHERE court_id = $1', [courtId]);
+    // Reviews, saved courts and verifications go with the court (ON DELETE CASCADE).
     await client.query('DELETE FROM courts WHERE id = $1', [courtId]);
 
     await client.query('COMMIT');
@@ -118,7 +111,7 @@ router.get('/search', async (req, res) => {
   const radius = clampInt(req.query.radius, { def: 5000, min: 100, max: 100000 });
   const sport = ALLOWED_SPORTS.includes(req.query.sportType) ? req.query.sportType : undefined;
 
-  // Bounding box lets idx_courts_location narrow rows before the exact distance check.
+  // Bounding box lets courts_location_idx narrow rows before the exact distance check.
   // shortcut: no wrap at the ±180° meridian, fine for the areas this app covers.
   const latDelta = radius / 111320;
   const lngDelta = Math.min(180, radius / (111320 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01)));
@@ -127,20 +120,16 @@ router.get('/search', async (req, res) => {
 
   try {
     const result = await pool.query(
-      `SELECT s.*, r.average_rating, r.review_count FROM (
-         SELECT c.*,
-           6371000 * acos(LEAST(1, GREATEST(-1,
-             cos(radians($1)) * cos(radians(c.latitude)) * cos(radians(c.longitude) - radians($2))
-             + sin(radians($1)) * sin(radians(c.latitude))))) AS distance
-         FROM courts c
+      `SELECT * FROM (
+         SELECT c.*, s.average_rating, s.review_count, ${distanceSql('$1', '$2', 'c.latitude', 'c.longitude')} AS distance
+         FROM ${COURTS_WITH_STATS}
          WHERE c.latitude BETWEEN $4 AND $5
            AND c.longitude BETWEEN $6 AND $7
            AND c.verification_status IN ('verified', 'pending')
            ${filters.clauses.map(cl => `AND ${cl}`).join(' ')}
-       ) s
-       ${ratingsJoin('s')}
-       WHERE s.distance <= $3
-       ORDER BY s.distance
+       ) near
+       WHERE near.distance <= $3
+       ORDER BY near.distance
        LIMIT 50`,
       [...params, ...filters.params]
     );
@@ -169,8 +158,8 @@ router.get('/', async (req, res) => {
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     params.push(clampLimit(req.query.limit), clampOffset(req.query.offset));
     const result = await pool.query(
-      `SELECT c.*, r.average_rating, r.review_count
-       FROM courts c ${ratingsJoin('c')}
+      `SELECT c.*, s.average_rating, s.review_count
+       FROM ${COURTS_WITH_STATS}
        ${where}
        ORDER BY ${courtOrderBy(req.query.sort)}
        LIMIT $${params.length - 1} OFFSET $${params.length}`,
@@ -241,20 +230,8 @@ router.get('/suggestions/my', authenticateToken, async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT c.*, r.average_rating, r.review_count, r.rating_breakdown
-       FROM courts c
-       LEFT JOIN LATERAL (
-         SELECT COALESCE(AVG(rating), 0)::float AS average_rating,
-                COUNT(*)::int AS review_count,
-                jsonb_build_object(
-                  '1', COUNT(*) FILTER (WHERE rating = 1),
-                  '2', COUNT(*) FILTER (WHERE rating = 2),
-                  '3', COUNT(*) FILTER (WHERE rating = 3),
-                  '4', COUNT(*) FILTER (WHERE rating = 4),
-                  '5', COUNT(*) FILTER (WHERE rating = 5)
-                ) AS rating_breakdown
-         FROM reviews WHERE court_id = c.id
-       ) r ON true
+      `SELECT c.*, s.average_rating, s.review_count, s.rating_breakdown
+       FROM ${COURTS_WITH_STATS}
        WHERE c.id = $1`,
       [req.params.id]
     );

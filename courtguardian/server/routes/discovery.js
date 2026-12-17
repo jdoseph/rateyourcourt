@@ -7,6 +7,7 @@ const authenticateToken = require('../middleware/auth');
 const { expensiveLimiter, geocodeLimiter } = require('../middleware/rateLimit');
 const { requireAdmin, requireModerator } = require('../middleware/adminAuth');
 const pool = require('../db');
+const { sendError } = require('../utils/http');
 
 const router = express.Router();
 const SUGGESTION_STATUSES = ['pending', 'approved', 'rejected'];
@@ -100,19 +101,13 @@ router.get('/admin/suggestions', authenticateToken, requireModerator, async (req
       pagination: { total: parseInt(count.rows[0].count, 10), limit, offset },
     });
   } catch (error) {
-    if (error.code === '42P01') {
-      // court_suggestions table not created yet in this environment
-      return res.json({ suggestions: [], pagination: { total: 0, limit, offset } });
-    }
-    console.error('Error fetching court suggestions:', error.message);
-    res.status(500).json({ error: 'Failed to fetch suggestions' });
+    sendError(res, error, 'Failed to fetch suggestions');
   }
 });
 
 router.patch('/admin/suggestions/:id', authenticateToken, requireModerator, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
+  const { id } = req.params;
   const { status, adminNotes, createCourt = false } = req.body || {};
-  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid suggestion id' });
   if (!['approved', 'rejected'].includes(status)) {
     return res.status(400).json({ error: 'Status must be approved or rejected' });
   }
@@ -125,24 +120,27 @@ router.patch('/admin/suggestions/:id', authenticateToken, requireModerator, asyn
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Suggestion not found' });
     }
+    const willCreate = status === 'approved' && createCourt && suggestion.status !== 'approved';
+    if (willCreate && (suggestion.latitude == null || suggestion.longitude == null)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Suggestion has no coordinates, so a court cannot be created' });
+    }
 
     const { rows: [updated] } = await client.query(`
       UPDATE court_suggestions
-      SET status = $2, admin_notes = $3, reviewed_by = $4, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+      SET status = $2, admin_notes = $3, reviewed_by = $4, reviewed_at = CURRENT_TIMESTAMP
       WHERE id = $1
       RETURNING *
     `, [id, status, adminNotes ?? null, req.user.id]);
 
     let court = null;
     // Skip when already approved so re-saving an approval does not create a second court.
-    if (status === 'approved' && createCourt && suggestion.status !== 'approved') {
+    if (willCreate) {
       const { rows } = await client.query(`
-        INSERT INTO courts (
-          name, sport_type, sport_types, address, latitude, longitude, lat, lng,
-          verification_status, discovery_source, created_by, created_at, updated_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $5, $6, 'pending', 'user_submission', $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        INSERT INTO courts (name, sport_types, address, latitude, longitude, verification_status, discovery_source, created_by)
+        VALUES ($1, $2, $3, $4, $5, 'pending', 'user_submission', $6)
         RETURNING *
-      `, [suggestion.name, suggestion.sport_type, [suggestion.sport_type], suggestion.address,
+      `, [suggestion.name, [suggestion.sport_type], suggestion.address,
         suggestion.latitude, suggestion.longitude, suggestion.suggested_by]);
       court = rows[0];
     }
@@ -151,24 +149,19 @@ router.patch('/admin/suggestions/:id', authenticateToken, requireModerator, asyn
     res.json({ suggestion: updated, court, message: `Suggestion ${status} successfully` });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
-    console.error('Error reviewing court suggestion:', error.message);
-    res.status(500).json({ error: 'Failed to review suggestion' });
+    sendError(res, error, 'Failed to review suggestion');
   } finally {
     client.release();
   }
 });
 
 router.get('/admin/suggestions/:id', authenticateToken, requireModerator, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid suggestion id' });
-
   try {
-    const suggestion = await getCourtSuggestionById(id);
+    const suggestion = await getCourtSuggestionById(req.params.id);
     if (!suggestion) return res.status(404).json({ error: 'Suggestion not found' });
     res.json({ suggestion });
   } catch (error) {
-    console.error('Error fetching suggestion details:', error.message);
-    res.status(500).json({ error: 'Failed to fetch suggestion details' });
+    sendError(res, error, 'Failed to fetch suggestion details');
   }
 });
 

@@ -31,49 +31,57 @@ A comprehensive full-stack web application for discovering, reviewing, and manag
 - **Google Places** - Automated court discovery
 - **Google OAuth** - Social authentication
 
-## 🚀 Quick Start
+## 🚀 Run locally
 
-### Prerequisites
-- Node.js 16+ and npm
-- PostgreSQL (local development)
-- Google Cloud Console account (for APIs)
+You need Node.js 18+ and PostgreSQL 14+ running on `localhost:5432`, reachable by your OS user without a password (the Postgres.app or Homebrew default). Redis is optional: without `REDIS_URL` the background discovery queue is off and its admin page reports it as disabled. Google keys are optional too: without them, Google sign-in, discovery and address geocoding do not work, and everything else does.
 
-### Development Setup
-
-1. **Clone the repository**
+1. **Create the env files**
 ```bash
-git clone https://github.com/yourusername/rateyourcourt.git
-cd rateyourcourt
-```
-
-2. **Install dependencies**
-```bash
-# Backend
-cd server && npm install
-
-# Frontend
-cd ../client && npm install
-```
-
-3. **Set up environment variables**
-```bash
-# Copy example files
 cp server/.env.example server/.env
 cp client/.env.example client/.env
-
-# Edit with your actual values
 ```
+Set `JWT_SECRET` in `server/.env` to any long random string, for example the output of `openssl rand -hex 32`.
 
-4. **Start development servers**
+2. **Install and create the database**
 ```bash
-# Backend (from server directory)
-npm run dev
+npm run setup
+```
+This installs the server and client dependencies, then creates `courtguardian_dev`, applies the migrations and loads the seed data (12 courts, 3 users, a few reviews). Running it again changes nothing.
 
-# Frontend (from client directory)  
-npm start
+3. **Start the app in two terminals**
+```bash
+npm run dev:server   # API on http://localhost:5001 (restarts on change)
+npm run dev:client   # React app on http://localhost:3000, proxies /api to the server
 ```
 
-Visit `http://localhost:3000` to see the application.
+Open http://localhost:3000.
+
+### Dev logins (seed data)
+
+| Email | Password | Role |
+|---|---|---|
+| admin@courtguardian.dev | AdminPass123 | admin |
+| moderator@courtguardian.dev | ModPass123 | moderator |
+| player@courtguardian.dev | PlayerPass123 | user |
+
+### Database commands (run in `server/`)
+
+| Command | What it does |
+|---|---|
+| `npm run db:migrate` | Applies new files from `server/db/migrations/`. |
+| `npm run db:reset` | Drops `courtguardian_dev` and sets it up again from the seed. |
+| `npm run db:import-local` | Replaces `courtguardian_dev` with a copy of your local `courtguardian` database, upgraded to the current schema. The `courtguardian` database is only read. Seed logins do not exist after an import. |
+
+See [server/db/SCHEMA.md](./server/db/SCHEMA.md) for the schema and how to add a migration.
+
+Uploaded photos are saved under `server/uploads/` when Supabase Storage is not configured.
+
+### Tests (run in `server/`)
+
+```bash
+npm test                  # unit tests, no database needed
+npm run test:integration  # creates courtguardian_test, tests every API endpoint over HTTP, then drops it
+```
 
 ## 🌐 Production Deployment
 

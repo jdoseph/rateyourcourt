@@ -39,12 +39,9 @@ function buildCourtFilters({ sport, searchTerm }, startIdx = 1, alias = 'c') {
   const params = [];
   const p = () => `$${startIdx + params.length}`;
   if (typeof sport === 'string' && sport) {
-    const ph = p();
+    // @> (not = ANY) so courts_sport_types_idx (GIN) can serve it.
+    clauses.push(`${alias}.sport_types @> ARRAY[${p()}]::text[]`);
     params.push(sport);
-    const like = p();
-    params.push(`%${escapeLike(sport)}%`);
-    // shortcut: the ILIKE matches rows with corrupted sport_types ('{"Tennis,Pickleball"}'); drop it once migration 009 has run.
-    clauses.push(`(${alias}.sport_type = ${ph} OR ${ph} = ANY(${alias}.sport_types) OR ${alias}.sport_types::text ILIKE ${like})`);
   }
   if (typeof searchTerm === 'string') {
     const words = searchTerm.slice(0, 200).trim().split(/\s+/).filter(Boolean).slice(0, 10);
@@ -57,11 +54,11 @@ function buildCourtFilters({ sport, searchTerm }, startIdx = 1, alias = 'c') {
   return { clauses, params };
 }
 
-// Whitelisted ORDER BY for GET /api/courts?sort=; unknown values fall back to name.
+// Whitelisted ORDER BY for GET /api/courts?sort= (s = stats from db/courts.js); unknown values fall back to name.
 const COURT_SORTS = {
   name: 'c.name, c.id',
-  rating: 'r.average_rating DESC NULLS LAST, r.review_count DESC, c.name, c.id',
-  reviews: 'r.review_count DESC, c.name, c.id',
+  rating: 's.average_rating DESC, s.review_count DESC, c.name, c.id',
+  reviews: 's.review_count DESC, c.name, c.id',
 };
 const courtOrderBy = (sort) => (typeof sort === 'string' && Object.hasOwn(COURT_SORTS, sort) ? COURT_SORTS[sort] : COURT_SORTS.name);
 

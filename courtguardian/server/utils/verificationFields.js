@@ -29,7 +29,7 @@ function parseHours(raw) {
   return { weekday_text: raw.split(/[,;\n]/).map(s => s.trim()).filter(Boolean) };
 }
 
-// Canonical text stored in court_verifications.proposed_value, or { error }.
+// Canonical text stored in court_verifications.new_value, or { error }.
 function sanitizeProposed(field, raw) {
   switch (field) {
     case 'sport_types': {
@@ -78,8 +78,7 @@ function courtUpdate(field, proposed) {
   if (clean.error) return clean;
   const { value } = clean;
   if (field === 'sport_types') {
-    const sports = value.split(',');
-    return { set: 'sport_types = $1::text[], sport_type = $2', values: [sports, sports[0]] };
+    return { set: 'sport_types = $1::text[]', values: [value.split(',')] };
   }
   const typed = field === 'court_count' ? Number(value) : field === 'lighting' ? value === 'true' : value;
   return { set: `${COLUMNS[field]} = $1`, values: [typed] };
