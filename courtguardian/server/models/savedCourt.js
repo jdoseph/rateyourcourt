@@ -1,4 +1,5 @@
 const pool = require('../db');
+const { httpError } = require('./user');
 
 // Get all saved courts for a user with court details and average ratings
 async function getUserSavedCourts(userId) {
@@ -37,11 +38,11 @@ async function saveCourtForUser(userId, courtId) {
     );
     return result.rows[0];
   } catch (error) {
-    if (error.code === '23505') { // Unique constraint violation
-      throw new Error('Court is already saved');
+    if (error.code === '23505') {
+      throw httpError(409, 'Court is already saved');
     }
-    if (error.code === '23503') { // Foreign key constraint violation
-      throw new Error('Court not found');
+    if (error.code === '23503') {
+      throw httpError(404, 'Court not found');
     }
     throw error;
   }

@@ -1,51 +1,37 @@
+require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const pool = require('./db');
 
+// Runs one migration file in a transaction so a failure leaves no partial schema change.
 async function runMigration(migrationFile) {
+  const sql = fs.readFileSync(path.join(__dirname, 'migrations', path.basename(migrationFile)), 'utf8');
+  const client = await pool.connect();
   try {
-    console.log(`Running migration: ${migrationFile}`);
-    
-    // Read the migration file
-    const migrationPath = path.join(__dirname, 'migrations', migrationFile);
-    const migrationSQL = fs.readFileSync(migrationPath, 'utf8');
-    
-    // Execute the migration
-    await pool.query(migrationSQL);
-    
-    console.log(`✅ Migration ${migrationFile} completed successfully`);
+    await client.query('BEGIN');
+    await client.query(sql);
+    await client.query('COMMIT');
+    console.log(`Migration ${migrationFile} completed`);
   } catch (error) {
-    console.error(`❌ Migration ${migrationFile} failed:`, error.message);
+    await client.query('ROLLBACK');
     throw error;
+  } finally {
+    client.release();
   }
 }
 
-async function main() {
-  try {
-    // Get migration file from command line argument
-    const migrationFile = process.argv[2];
-    
-    if (!migrationFile) {
-      console.error('❌ Please specify a migration file');
-      console.log('Usage: node run-migration.js <migration-file>');
-      console.log('Example: node run-migration.js 004_enhance_courts_for_discovery.sql');
-      process.exit(1);
-    }
-
-    // Run the specified migration
-    await runMigration(migrationFile);
-    
-    console.log('🎉 Migration completed successfully!');
-    process.exit(0);
-  } catch (error) {
-    console.error('💥 Migration failed:', error);
+if (require.main === module) {
+  const migrationFile = process.argv[2];
+  if (!migrationFile) {
+    console.error('Usage: node run-migration.js <migration-file>');
     process.exit(1);
   }
-}
-
-// Run if called directly
-if (require.main === module) {
-  main();
+  runMigration(migrationFile)
+    .then(() => process.exit(0))
+    .catch((error) => {
+      console.error(`Migration ${migrationFile} failed:`, error.message);
+      process.exit(1);
+    });
 }
 
 module.exports = { runMigration };

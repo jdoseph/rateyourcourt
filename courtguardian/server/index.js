@@ -1,48 +1,46 @@
 require('dotenv').config();
+
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is not set');
+}
+
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const { authLimiter } = require('./middleware/rateLimit');
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.set('trust proxy', 1); // behind Railway's proxy; needed for per-IP rate limits
 
-// Serve static files for uploaded images
-app.use('/uploads', express.static('uploads'));
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',').map((o) => o.trim());
+// Uploaded images are loaded by the client from another origin.
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(cors({ origin: allowedOrigins }));
+app.use(express.json({ limit: '100kb' }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { dotfiles: 'deny' }));
 
-const pool = require('./db');
+app.use('/api/auth', authLimiter, require('./routes/auth'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/courts', require('./routes/courts'));
+app.use('/api/discovery', require('./routes/discovery'));
+app.use('/api/verifications', require('./routes/verifications'));
+app.use('/api/admin/jobs', require('./routes/admin/jobs'));
+app.use('/api', require('./routes/photos'));
 
-const authRoutes = require('./routes/auth');
-const usersRoutes = require('./routes/users');
-app.use('/api/auth', authRoutes);
-app.use('/api/users', usersRoutes);
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
-const authenticateToken = require('./middleware/auth');
-
-app.get('/api/protected', authenticateToken, (req, res) => {
-  res.json({
-    message: 'Protected content',
-    user: req.user,
-  });
+// Express 5 forwards rejected async handlers here. Never send err.message for 5xx.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.code === '22P02') return res.status(400).json({ error: 'Invalid id' }); // pg: malformed uuid/number
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) {
+    console.error(`${req.method} ${req.originalUrl}:`, err);
+    return res.status(status).json({ error: 'Server error' });
+  }
+  res.status(status).json({ error: err.expose ? err.message : 'Bad request' });
 });
-
-const courtsRoutes = require('./routes/courts');
-const reviewsRoutes = require('./routes/reviews');
-const discoveryRoutes = require('./routes/discovery');
-const verificationsRoutes = require('./routes/verifications');
-// const testApiRoutes = require('./routes/test-api'); // Disabled for production
-const debugDiscoveryRoutes = require('./routes/debug-discovery');
-const adminJobsRoutes = require('./routes/admin/jobs');
-const photosRoutes = require('./routes/photos');
-
-app.use('/api/courts', courtsRoutes);
-app.use('/api/discovery', discoveryRoutes);
-app.use('/api/verifications', verificationsRoutes);
-// Reviews route with different pattern to avoid conflicts:
-app.use('/api/reviews', reviewsRoutes);
-// app.use('/api/test', testApiRoutes); // Disabled for production
-app.use('/api/debug', debugDiscoveryRoutes);
-app.use('/api/admin/jobs', adminJobsRoutes);
-app.use('/api', photosRoutes);
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -2,84 +2,91 @@ const pool = require('../db');
 const bcrypt = require('bcryptjs');
 
 const SALT_ROUNDS = 10;
+const PUBLIC_COLUMNS = 'id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at';
+
+const httpError = (status, message) => Object.assign(new Error(message), { status, expose: true });
 
 async function createUser(username, email, password) {
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
   const result = await pool.query(
-    'INSERT INTO users (username, email, password) VALUES ($1, $2, $3) RETURNING id, username, email, avatar_colors, notification_settings, privacy_settings, created_at',
+    `INSERT INTO users (username, email, password) VALUES ($1, $2, $3) RETURNING ${PUBLIC_COLUMNS}`,
     [username, email, hashedPassword]
   );
   return result.rows[0];
 }
 
+// Case-insensitive: rows created before emails were lowercased may be mixed case.
 async function findUserByEmail(email) {
-  const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+  const result = await pool.query(
+    'SELECT * FROM users WHERE LOWER(email) = LOWER($1) ORDER BY (email = $1) DESC LIMIT 1',
+    [email]
+  );
+  return result.rows[0];
+}
+
+async function findUserByGoogleId(googleId) {
+  const result = await pool.query('SELECT * FROM users WHERE google_id = $1', [googleId]);
   return result.rows[0];
 }
 
 async function findUserById(id) {
-  const result = await pool.query('SELECT id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at FROM users WHERE id = $1', [id]);
+  const result = await pool.query(`SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = $1`, [id]);
   return result.rows[0];
 }
 
 async function validatePassword(email, password) {
   const user = await findUserByEmail(email);
-  if (!user) return null;
+  if (!user || !user.password) return null; // Google-only accounts have no password
   const isValid = await bcrypt.compare(password, user.password);
-  if (!isValid) return null;
-  return user;
+  return isValid ? user : null;
 }
 
-async function updateUserAvatarColors(userId, avatarColors) {
+async function updateUser(userId, column, value) {
   const result = await pool.query(
-    'UPDATE users SET avatar_colors = $1 WHERE id = $2 RETURNING id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at',
-    [JSON.stringify(avatarColors), userId]
+    `UPDATE users SET ${column} = $1 WHERE id = $2 RETURNING ${PUBLIC_COLUMNS}`,
+    [value, userId]
   );
   return result.rows[0];
 }
 
+const updateUserAvatarColors = (userId, avatarColors) => updateUser(userId, 'avatar_colors', JSON.stringify(avatarColors));
+const updateUserNotificationSettings = (userId, settings) => updateUser(userId, 'notification_settings', JSON.stringify(settings));
+const updateUserPrivacySettings = (userId, settings) => updateUser(userId, 'privacy_settings', JSON.stringify(settings));
+const updateUsername = (userId, username) => updateUser(userId, 'username', username);
+
+// Bumps token_version so every previously issued JWT stops working.
 async function updateUserPassword(userId, currentPassword, newPassword) {
-  // First, get the user to verify current password
-  const user = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
-  if (!user.rows[0]) return null;
-  
-  // Verify current password
-  const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.rows[0].password);
-  if (!isCurrentPasswordValid) {
-    throw new Error('Current password is incorrect');
+  const { rows } = await pool.query('SELECT password FROM users WHERE id = $1', [userId]);
+  if (!rows[0]) return null;
+  if (!rows[0].password) throw httpError(400, 'This account uses Google sign-in and has no password');
+  if (!(await bcrypt.compare(currentPassword, rows[0].password))) {
+    throw httpError(400, 'Current password is incorrect');
   }
-  
-  // Hash new password and update
-  const hashedNewPassword = await bcrypt.hash(newPassword, SALT_ROUNDS);
-  const result = await pool.query(
-    'UPDATE users SET password = $1 WHERE id = $2 RETURNING id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at',
-    [hashedNewPassword, userId]
-  );
-  return result.rows[0];
-}
 
-async function updateUserNotificationSettings(userId, settings) {
-  const result = await pool.query(
-    'UPDATE users SET notification_settings = $1 WHERE id = $2 RETURNING id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at',
-    [JSON.stringify(settings), userId]
-  );
-  return result.rows[0];
-}
-
-async function updateUserPrivacySettings(userId, settings) {
-  const result = await pool.query(
-    'UPDATE users SET privacy_settings = $1 WHERE id = $2 RETURNING id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at',
-    [JSON.stringify(settings), userId]
-  );
-  return result.rows[0];
+  const hashed = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  try {
+    const result = await pool.query(
+      `UPDATE users SET password = $1, token_version = COALESCE(token_version, 0) + 1 WHERE id = $2
+       RETURNING ${PUBLIC_COLUMNS}, token_version`,
+      [hashed, userId]
+    );
+    return result.rows[0];
+  } catch (err) {
+    if (err.code !== '42703') throw err; // migration 008 not applied yet
+    return updateUser(userId, 'password', hashed);
+  }
 }
 
 async function createGoogleUser({ email, username, googleId, avatar }) {
   const result = await pool.query(
-    'INSERT INTO users (username, email, google_id, avatar_url) VALUES ($1, $2, $3, $4) RETURNING id, username, email, avatar_colors, notification_settings, privacy_settings, created_at',
+    `INSERT INTO users (username, email, google_id, avatar_url) VALUES ($1, $2, $3, $4) RETURNING ${PUBLIC_COLUMNS}`,
     [username, email, googleId, avatar]
   );
   return result.rows[0];
+}
+
+async function linkGoogleId(userId, googleId) {
+  await pool.query('UPDATE users SET google_id = $1 WHERE id = $2 AND google_id IS NULL', [googleId, userId]);
 }
 
 async function deleteUser(userId) {
@@ -90,12 +97,16 @@ async function deleteUser(userId) {
 module.exports = {
   createUser,
   findUserByEmail,
+  findUserByGoogleId,
   findUserById,
   validatePassword,
   createGoogleUser,
+  linkGoogleId,
   updateUserAvatarColors,
   updateUserPassword,
   updateUserNotificationSettings,
   updateUserPrivacySettings,
+  updateUsername,
   deleteUser,
+  httpError,
 };

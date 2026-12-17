@@ -14,19 +14,6 @@ async function getUserReviews(userId) {
   return result.rows;
 }
 
-// Get a specific review by ID and user ID (for authorization)
-async function getReviewByIdAndUser(reviewId, userId) {
-  const result = await pool.query(
-    `SELECT r.id, r.rating, r.comment, r.created_at, r.court_id,
-            c.name as court_name, c.sport_types
-     FROM reviews r 
-     JOIN courts c ON r.court_id = c.id
-     WHERE r.id = $1 AND r.user_id = $2`,
-    [reviewId, userId]
-  );
-  return result.rows[0];
-}
-
 // Update a review
 async function updateReview(reviewId, userId, { rating, comment }) {
   const result = await pool.query(
@@ -52,7 +39,6 @@ async function deleteReview(reviewId, userId) {
 
 module.exports = {
   getUserReviews,
-  getReviewByIdAndUser,
   updateReview,
   deleteReview,
 };
