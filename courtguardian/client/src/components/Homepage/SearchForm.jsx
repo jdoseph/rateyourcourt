@@ -40,8 +40,7 @@ export default function SearchForm({ initialQuery = '', initialSport = '' }) {
         onChange={(e) => setQ(e.target.value)}
       />
 
-      <button type="submit" className="ryc-btn ryc-btn--primary court-search__submit">
-        <i className="bi bi-search" aria-hidden="true" />
+      <button type="submit" className="ryc-btn court-search__submit">
         Search
       </button>
     </form>

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import SearchForm from './SearchForm';
 import { searchPath } from './searchFilters';
 
-const QUICK_SEARCHES = ['Tennis Park', 'Pickleball Courts', 'Beach Volleyball'];
+const QUICK_SPORTS = ['Tennis', 'Pickleball', 'Basketball'];
 
 export default function HeroSection() {
   const navigate = useNavigate();
@@ -34,32 +34,21 @@ export default function HeroSection() {
 
   return (
     <section className="home-hero" aria-labelledby="home-hero-title">
-      <div className="home-hero__inner">
-        <img className="home-hero__logo" src="/single-line-logo.svg" alt="RYC - Rate Your Courts" />
-        <h1 id="home-hero-title" className="home-hero__title">Find a court worth playing on</h1>
-        <p className="home-hero__subtitle">Discover and review sports courts in your community</p>
-
-        <SearchForm />
-
-        <div className="home-hero__actions">
-          <button
-            type="button"
-            className="ryc-btn ryc-btn--secondary"
-            onClick={findNearMe}
-            disabled={locating}
-          >
-            <i className="bi bi-geo-alt" aria-hidden="true" />
-            {locating ? 'Finding you…' : 'Near me'}
-          </button>
-          <div className="home-hero__quick" role="group" aria-label="Quick searches">
-            {QUICK_SEARCHES.map((q) => (
-              <button key={q} type="button" className="ryc-chip" onClick={() => navigate(searchPath({ q }))}>
-                {q}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="home-hero__text">
+        <h1 id="home-hero-title">Find a court worth playing on.</h1>
+        <p className="home-hero__lede">Ratings and notes from people who play there.</p>
       </div>
+
+      <SearchForm />
+
+      <nav className="home-hero__quick" aria-label="Quick searches">
+        <button type="button" className="home-hero__link" onClick={findNearMe} disabled={locating}>
+          {locating ? 'Finding you…' : 'Near me'}
+        </button>
+        {QUICK_SPORTS.map((sport) => (
+          <Link key={sport} to={searchPath({ sport })} className="home-hero__link">{sport}</Link>
+        ))}
+      </nav>
     </section>
   );
 }

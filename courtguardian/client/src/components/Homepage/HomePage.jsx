@@ -1,15 +1,37 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../../api';
+import CourtCard from '../Court/CourtCard';
 import { StateBlock } from '../ui';
 import HeroSection from './HeroSection';
-import CourtCarousel from './CourtCarousel';
-import InfoSection from './InfoSection';
-import CallToActionSection from './CallToActionSection';
 import DiscoverySection from './DiscoverySection';
 import { searchPath } from './searchFilters';
 import './Homepage.css';
 
-const ROW_SIZE = 10;
+const LIST_SIZE = 5;
+
+function RankedList({ title, courts, loading, seeAllTo }) {
+  const titleId = `home-list-${title.replace(/\s+/g, '-').toLowerCase()}`;
+  let body;
+  if (loading) body = <StateBlock variant="loading" />;
+  else if (!courts.length) body = <StateBlock title="No courts yet" message="Be the first to add and review a court." headingLevel={3} />;
+  else {
+    body = (
+      <ol className="ryc-list">
+        {courts.map((court, i) => <li key={court.id}><CourtCard court={court} rank={i + 1} /></li>)}
+      </ol>
+    );
+  }
+  return (
+    <section className="home-list" aria-labelledby={titleId} aria-busy={loading || undefined}>
+      <div className="home-list__head">
+        <h2 id={titleId}>{title}</h2>
+        <Link to={seeAllTo} className="home-list__all" aria-label={`See all ${title.toLowerCase()} courts`}>See all →</Link>
+      </div>
+      {body}
+    </section>
+  );
+}
 
 export default function HomePage({ onSignUp }) {
   const [rows, setRows] = useState({ topRated: [], mostReviewed: [] });
@@ -18,8 +40,8 @@ export default function HomePage({ onSignUp }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const load = (sort) => apiFetch(`/courts?sort=${sort}&limit=${ROW_SIZE}`, { auth: false, signal: controller.signal })
-      .then((data) => (Array.isArray(data) ? data : []));
+    const load = (sort) => apiFetch(`/courts?sort=${sort}&limit=${LIST_SIZE}`, { auth: false, signal: controller.signal })
+      .then((data) => (Array.isArray(data) ? data.slice(0, LIST_SIZE) : []));
     setStatus('loading');
     Promise.all([load('rating'), load('reviews')])
       .then(([topRated, mostReviewed]) => {
@@ -32,32 +54,27 @@ export default function HomePage({ onSignUp }) {
     return () => controller.abort();
   }, [attempt]);
 
-  const { topRated, mostReviewed } = rows;
   const loading = status === 'loading';
 
   return (
-    <div className="home">
+    <div className="ryc-page home">
       <HeroSection />
 
-      <div className="ryc-page home__content">
-        {status === 'error' ? (
-          <StateBlock
-            variant="error"
-            title="Couldn't load courts"
-            message="Check your connection and try again."
-            action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={() => setAttempt((n) => n + 1)}>Retry</button>}
-          />
-        ) : (
-          <>
-            <CourtCarousel title="Top Rated Courts" courts={topRated} loading={loading} seeAllTo={searchPath({ sort: 'rating' })} />
-            <CourtCarousel title="Most Reviewed Courts" courts={mostReviewed} loading={loading} variant="reviews" seeAllTo={searchPath({ sort: 'reviews' })} />
-          </>
-        )}
+      {status === 'error' ? (
+        <StateBlock
+          variant="error"
+          title="Couldn't load courts"
+          message="Check your connection and try again."
+          action={<button type="button" className="ryc-btn" onClick={() => setAttempt((n) => n + 1)}>Retry</button>}
+        />
+      ) : (
+        <div className="home__lists">
+          <RankedList title="Top rated" courts={rows.topRated} loading={loading} seeAllTo={searchPath({ sort: 'rating' })} />
+          <RankedList title="Most reviewed" courts={rows.mostReviewed} loading={loading} seeAllTo={searchPath({ sort: 'reviews' })} />
+        </div>
+      )}
 
-        <DiscoverySection onSignUp={onSignUp} />
-        <InfoSection />
-        <CallToActionSection />
-      </div>
+      <DiscoverySection onSignUp={onSignUp} />
     </div>
   );
 }

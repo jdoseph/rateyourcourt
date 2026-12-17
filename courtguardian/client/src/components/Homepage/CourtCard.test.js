@@ -19,5 +19,5 @@ test('court text is rendered as text, never as HTML', () => {
 test('unreviewed court shows New, distance in miles', () => {
   render(<CourtCard court={{ id: 2, name: 'Park', review_count: 0, average_rating: 0, distance: 1609.34 }} />);
   expect(screen.getByRole('img', { name: 'No reviews yet' }).textContent).toBe('New');
-  expect(screen.getByText('1.0 mi away')).toBeTruthy();
+  expect(screen.getByText((_, el) => el.textContent === '1.0 mi away' && el.classList.contains('ryc-meta'))).toBeTruthy();
 });

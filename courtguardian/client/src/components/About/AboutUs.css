@@ -1,52 +1,16 @@
-.about { max-width: 820px; margin-inline: auto; }
-.about__back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ryc-space-1);
-  margin-bottom: var(--ryc-space-4);
-  color: var(--ryc-blue-700);
-  font-weight: 600;
-  text-decoration: none;
-}
-.about__back:hover { text-decoration: underline; }
-.about__title { margin: 0 0 var(--ryc-space-6); font-size: var(--ryc-fs-3xl); }
-
-.about__section { margin-bottom: var(--ryc-space-6); }
-.about__section:last-child { margin-bottom: 0; }
-.about__section h2 { margin: 0 0 var(--ryc-space-3); font-size: var(--ryc-fs-xl); }
-.about__section p { margin: 0; color: var(--ryc-text-muted); }
-.about__section a,
-.about__link-button { color: var(--ryc-blue-700); font-weight: 600; }
-
+/* Plain text page: one 65ch column. */
+.about { display: flex; flex-direction: column; gap: 48px; }
+.about > * { max-width: 65ch; }
+.about__section { display: flex; flex-direction: column; gap: 12px; }
+.about__section p { margin: 0; }
 .about__link-button {
   padding: 0;
   border: 0;
   background: none;
+  color: var(--fg);
   font: inherit;
-  font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
-
-.about__offers { display: grid; gap: var(--ryc-space-3); }
-.about__offer {
-  padding: var(--ryc-space-4);
-  border: 1px solid var(--ryc-border);
-  border-radius: var(--ryc-radius-md);
-  background: var(--ryc-surface-2);
-}
-.about__offer h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--ryc-space-2);
-  margin: 0 0 var(--ryc-space-2);
-  font-size: var(--ryc-fs-lg);
-}
-.about__offer h3 .bi { color: var(--ryc-blue-700); }
-
-.about__steps { margin: 0; padding-left: var(--ryc-space-5); color: var(--ryc-text-muted); }
-.about__steps li + li { margin-top: var(--ryc-space-2); }
-.about__steps strong { color: var(--ryc-text); }
-
-.about__sports { display: flex; flex-wrap: wrap; gap: var(--ryc-space-2); margin: 0; padding: 0; list-style: none; }
-.about__sports .ryc-chip { padding: var(--ryc-space-2) var(--ryc-space-4); font-size: var(--ryc-fs-sm); }
+.about__link-button:hover { color: var(--accent); }

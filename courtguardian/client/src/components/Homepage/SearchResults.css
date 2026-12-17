@@ -1,43 +1,15 @@
-.search-page { display: flex; flex-direction: column; gap: var(--ryc-space-4); }
-.search-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ryc-space-1);
-  align-self: flex-start;
-  color: var(--ryc-blue-700);
-  font-weight: 600;
-  text-decoration: none;
-}
-.search-page__back:hover { text-decoration: underline; }
-.search-page__title { margin: 0; font-size: var(--ryc-fs-2xl); }
-.search-page__note { margin: 0; color: var(--ryc-text-muted); font-size: var(--ryc-fs-sm); }
+.search-page { display: flex; flex-direction: column; gap: 24px; }
+.search-page__head { display: flex; flex-direction: column; gap: 4px; }
+.search-page__title { font-size: 32px; }
+.search-page__title:focus { outline: none; }
+.search-page__note { margin: 0; color: var(--muted); }
+.search-page__more { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 
-.search-page__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--ryc-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.search-page__more { display: flex; flex-direction: column; align-items: center; gap: var(--ryc-space-2); padding-block: var(--ryc-space-4); }
-
-.search-filters { display: flex; flex-direction: column; gap: var(--ryc-space-2); }
-.search-filters__row { display: flex; flex-wrap: wrap; gap: var(--ryc-space-2); }
-.search-filters__row .ryc-chip { min-height: 32px; font-size: var(--ryc-fs-sm); }
-.search-filters__chip { padding-right: var(--ryc-space-1); }
-.search-filters__remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ryc-radius-pill);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.search-filters__remove:hover { background: var(--ryc-blue-100); }
-.search-filters__count { color: var(--ryc-text-muted); font-weight: 500; }
+.search-filters { display: flex; flex-direction: column; gap: 8px; }
+.search-filters__count { font-size: 13px; color: var(--faint); }
+.search-filters__active { display: flex; flex-wrap: wrap; gap: 8px; margin-inline: -4px; }
+.search-filters__active .ryc-btn { color: var(--muted); font-weight: 400; }
+.search-page__more p { margin: 0; }
+/* Sport tabs scroll sideways instead of wrapping onto a second ruled line. */
+.search-filters .ryc-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.search-filters .ryc-tabs button { flex: none; }

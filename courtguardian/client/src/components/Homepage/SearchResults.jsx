@@ -1,16 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ALLOWED_SPORTS } from '../../constants';
 import { pluralize } from '../../utils/courtFormat';
 import CourtCard from '../Court/CourtCard';
-import { SkeletonCard, StateBlock } from '../ui';
+import { StateBlock } from '../ui';
 import SearchForm from './SearchForm';
 import SearchFilterBar from './SearchFilterBar';
 import useCourtSearch from './useCourtSearch';
 import { SORT_LABELS, refineCourts, searchPath, sportCounts } from './searchFilters';
 import './SearchResults.css';
 
-const SKELETONS = 6;
 const toNumber = (value) => (value ? Number(value) : NaN);
 
 export default function SearchResults() {
@@ -25,7 +24,8 @@ export default function SearchResults() {
 
   const search = useCourtSearch({ q, sport, sort: SORT_LABELS[sort] ? sort : undefined, lat, lng, active });
   const visible = useMemo(() => refineCourts(search.courts, { q, sort }), [search.courts, q, sort]);
-  const counts = useMemo(() => (sport ? [] : sportCounts(visible)), [sport, visible]);
+  const counts = useMemo(() => sportCounts(visible), [visible]);
+  const headingRef = useRef(null);
 
   const updateParams = (change) => {
     const next = new URLSearchParams(searchParams);
@@ -34,15 +34,20 @@ export default function SearchResults() {
     if (![...next.keys()].length) next.set('show', 'all');
     setSearchParams(next);
   };
-  const remove = (...keys) => updateParams((next) => keys.forEach((key) => next.delete(key)));
-  const pickSport = (name) => updateParams((next) => next.set('sport', name));
+  // The button the user pressed may unmount, so focus goes to the stable results heading.
+  const remove = (...keys) => {
+    updateParams((next) => keys.forEach((key) => next.delete(key)));
+    headingRef.current?.focus();
+  };
+  const pickSport = (name) => updateParams((next) => (name ? next.set('sport', name) : next.delete('sport')));
   const hasFilters = Boolean(q || sport || search.near || sort);
 
   let heading = 'Search courts';
   if (search.status === 'loading') heading = 'Searching courts…';
   else if (search.status === 'ready') {
-    heading = `${pluralize(visible.length, 'court')}${q ? ` for “${q}”` : ''}${search.near ? ' near you' : ''}`;
+    heading = pluralize(visible.length, 'court');
   }
+  const echo = [q && `for “${q}”`, sport].filter(Boolean).join(' · ');
 
   let body;
   if (!active) {
@@ -50,22 +55,18 @@ export default function SearchResults() {
       <StateBlock
         title="Search for courts"
         message="Search by court name, state or sport."
-        action={<Link to={searchPath()} className="ryc-btn ryc-btn--primary">Browse all courts</Link>}
+        action={<Link to={searchPath()} className="ryc-btn">Browse all courts</Link>}
       />
     );
   } else if (search.status === 'loading') {
-    body = (
-      <ul className="search-page__grid" aria-hidden="true">
-        {Array.from({ length: SKELETONS }, (_, i) => <li key={i}><SkeletonCard /></li>)}
-      </ul>
-    );
+    body = <StateBlock variant="loading" />;
   } else if (search.status === 'error') {
     body = (
       <StateBlock
         variant="error"
         title="Couldn't load courts"
         message="Check your connection and try again."
-        action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={search.retry}>Retry</button>}
+        action={<button type="button" className="ryc-btn" onClick={search.retry}>Retry</button>}
       />
     );
   } else if (!visible.length) {
@@ -75,8 +76,8 @@ export default function SearchResults() {
         message="Try different words or remove a filter."
         action={(
           <>
-            {hasFilters && <Link to={searchPath()} className="ryc-btn ryc-btn--primary">Clear filters</Link>}
-            <Link to="/" className="ryc-btn ryc-btn--secondary">Back to home</Link>
+            {hasFilters && <Link to={searchPath()} className="ryc-btn">Clear filters</Link>}
+            <Link to="/" className="ryc-btn ryc-btn--text">Back to home</Link>
           </>
         )}
       />
@@ -84,17 +85,17 @@ export default function SearchResults() {
   } else {
     body = (
       <>
-        <ul className="search-page__grid">
+        <ul className="ryc-list">
           {visible.map((court) => (
             <li key={court.id}><CourtCard court={court} query={q} showFlags /></li>
           ))}
         </ul>
         {search.hasMore && (
           <div className="search-page__more">
-            <p className="search-page__note">Loaded {search.courts.length} of {search.total} matches</p>
-            <button type="button" className="ryc-btn ryc-btn--secondary" onClick={search.loadMore} disabled={search.loadingMore}>
+            <button type="button" className="ryc-btn ryc-btn--ghost" onClick={search.loadMore} disabled={search.loadingMore}>
               {search.loadingMore ? 'Loading…' : 'Load more courts'}
             </button>
+            <p className="ryc-meta ryc-num">{search.courts.length} of {search.total}</p>
           </div>
         )}
       </>
@@ -103,11 +104,14 @@ export default function SearchResults() {
 
   return (
     <div className="ryc-page search-page">
-      <Link to="/" className="search-page__back">
-        <i className="bi bi-arrow-left" aria-hidden="true" /> Back to Home
-      </Link>
-      <h1 className="search-page__title"><span role="status">{heading}</span></h1>
-      {search.near && search.status === 'ready' && <p className="search-page__note">Sorted by distance, within 31 miles</p>}
+      <div className="search-page__head">
+        <h1 className="search-page__title" ref={headingRef} tabIndex={-1}><span role="status">{heading}</span></h1>
+        {(echo || search.near) && search.status === 'ready' && (
+          <p className="search-page__note">
+            {echo}{search.near && <>{echo && ' · '}near you, by distance, within <span className="ryc-num">31</span> mi</>}
+          </p>
+        )}
+      </div>
 
       <SearchForm key={`${q}|${sport}`} initialQuery={q} initialSport={sport} />
 
@@ -117,6 +121,7 @@ export default function SearchResults() {
         near={search.near}
         sort={sort}
         sportCounts={search.status === 'ready' ? counts : []}
+        total={visible.length}
         remove={remove}
         pickSport={pickSport}
       />
