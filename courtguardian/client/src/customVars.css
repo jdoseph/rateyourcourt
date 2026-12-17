@@ -1,17 +1,80 @@
-/* Error: Can't find stylesheet to import.
- *   ,
- * 5 | @use "bootstrap/scss/bootstrap" as *;
- *   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
- *   '
- *   src/customVars.scss 5:1  root stylesheet */
+/* Design tokens (design-spec §1): hard-court blue brand, optic-yellow highlight, slate neutrals. */
+:root {
+  --ryc-blue-50: #eef4ff;
+  --ryc-blue-100: #dbe7fe;
+  --ryc-blue-500: #3b74e8;
+  --ryc-blue-600: #2563eb; /* white text 5.2:1 */
+  --ryc-blue-700: #1d4ed8; /* 6.7:1 */
+  --ryc-optic: #dcef3a; /* fill only, always with --ryc-ink text */
 
-body::before {
-  font-family: "Source Code Pro", "SF Mono", Monaco, Inconsolata, "Fira Mono",
-      "Droid Sans Mono", monospace, monospace;
-  white-space: pre;
-  display: block;
-  padding: 1em;
-  margin-bottom: 1em;
-  border-bottom: 2px solid black;
-  content: "Error: Can't find stylesheet to import.\a   \2577 \a 5 \2502  @use \"bootstrap/scss/bootstrap\" as *;\a   \2502  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\a   \2575 \a   src/customVars.scss 5:1  root stylesheet";
+  --ryc-ink: #0f172a;
+  --ryc-text: #1e293b;
+  --ryc-text-muted: #475569; /* 7.6:1 */
+  --ryc-text-subtle: #64748b; /* 4.8:1, minimum for any text */
+  --ryc-bg: #f6f8fb;
+  --ryc-surface: #ffffff;
+  --ryc-surface-2: #f1f5f9;
+  --ryc-border: #e2e8f0;
+  --ryc-border-strong: #cbd5e1;
+
+  --ryc-good: #15803d; --ryc-good-bg: #dcfce7; --ryc-good-fg: #166534;
+  --ryc-warn: #b45309; --ryc-warn-bg: #fef3c7; --ryc-warn-fg: #92400e;
+  --ryc-bad: #b91c1c; --ryc-bad-bg: #fee2e2; --ryc-bad-fg: #991b1b;
+  --ryc-star: #f59e0b; /* decorative glyph only; numeric value always shown beside it */
+  --ryc-focus: #2563eb;
+  --ryc-highlight-bg: #fff7b3;
+
+  --ryc-font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ryc-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ryc-fs-xs: .75rem; --ryc-fs-sm: .875rem; --ryc-fs-md: 1rem; --ryc-fs-lg: 1.125rem;
+  --ryc-fs-xl: 1.375rem; --ryc-fs-2xl: 1.75rem; --ryc-fs-3xl: clamp(1.75rem, 4vw, 2.5rem);
+  --ryc-lh-tight: 1.2; --ryc-lh-body: 1.55;
+
+  --ryc-space-1: .25rem; --ryc-space-2: .5rem; --ryc-space-3: .75rem; --ryc-space-4: 1rem;
+  --ryc-space-5: 1.5rem; --ryc-space-6: 2rem; --ryc-space-7: 3rem;
+  --ryc-gutter: max(16px, env(safe-area-inset-left, 0px));
+
+  --ryc-radius-sm: 6px; --ryc-radius-md: 10px; --ryc-radius-lg: 16px; --ryc-radius-pill: 999px;
+
+  --ryc-shadow-1: 0 1px 2px rgb(15 23 42 / .06), 0 1px 3px rgb(15 23 42 / .08);
+  --ryc-shadow-2: 0 6px 16px rgb(15 23 42 / .10);
+  --ryc-shadow-overlay: 0 20px 48px rgb(15 23 42 / .22);
+  --ryc-ease: cubic-bezier(.2, .7, .2, 1);
+  --ryc-dur: 160ms;
+
+  /* Bootstrap 5.3 reads these, so .form-control, links and body follow the tokens. */
+  --bs-primary: var(--ryc-blue-600);
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-body-font-family: var(--ryc-font-body);
+  --bs-body-color: var(--ryc-text);
+  --bs-body-bg: var(--ryc-bg);
+  --bs-border-color: var(--ryc-border);
+  --bs-link-color: var(--ryc-blue-700);
+  --bs-link-color-rgb: 29, 78, 216;
+  --bs-border-radius: var(--ryc-radius-md);
+}
+
+/* Dark values are listed twice: once for the OS preference, once for an explicit choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ryc-ink: #f8fafc; --ryc-text: #e2e8f0; --ryc-text-muted: #cbd5e1; --ryc-text-subtle: #94a3b8;
+    --ryc-bg: #0b1220; --ryc-surface: #111a2e; --ryc-surface-2: #17223a;
+    --ryc-border: #24314d; --ryc-border-strong: #33456b;
+    --ryc-blue-50: #13213f; --ryc-blue-100: #1a2c55; --ryc-blue-600: #3b82f6; --ryc-blue-700: #60a5fa;
+    --ryc-good-bg: #052e1a; --ryc-good-fg: #86efac; --ryc-warn-bg: #3a2306; --ryc-warn-fg: #fcd34d;
+    --ryc-bad-bg: #3b0d0d; --ryc-bad-fg: #fca5a5; --ryc-highlight-bg: #4a4410; --ryc-focus: #93c5fd;
+    --bs-body-color: var(--ryc-text); --bs-body-bg: var(--ryc-bg); --bs-link-color-rgb: 96, 165, 250;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ryc-ink: #f8fafc; --ryc-text: #e2e8f0; --ryc-text-muted: #cbd5e1; --ryc-text-subtle: #94a3b8;
+  --ryc-bg: #0b1220; --ryc-surface: #111a2e; --ryc-surface-2: #17223a;
+  --ryc-border: #24314d; --ryc-border-strong: #33456b;
+  --ryc-blue-50: #13213f; --ryc-blue-100: #1a2c55; --ryc-blue-600: #3b82f6; --ryc-blue-700: #60a5fa;
+  --ryc-good-bg: #052e1a; --ryc-good-fg: #86efac; --ryc-warn-bg: #3a2306; --ryc-warn-fg: #fcd34d;
+  --ryc-bad-bg: #3b0d0d; --ryc-bad-fg: #fca5a5; --ryc-highlight-bg: #4a4410; --ryc-focus: #93c5fd;
+  --bs-body-color: var(--ryc-text); --bs-body-bg: var(--ryc-bg); --bs-link-color-rgb: 96, 165, 250;
+  color-scheme: dark;
 }
