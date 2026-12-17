@@ -1,0 +1,88 @@
+/* App shell: header, main, footer (MINIMAL.md). */
+.ryc-skip-link {
+  position: absolute;
+  z-index: 1100;
+  top: 8px;
+  left: var(--gutter-l);
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 500;
+  transform: translateY(-200%);
+}
+.ryc-skip-link:focus { transform: none; color: var(--bg); }
+
+.ryc-nav { border-bottom: 1px solid var(--line); background: var(--bg); }
+.ryc-nav__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--col);
+  min-height: 60px;
+  margin-inline: auto;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+  box-sizing: content-box;
+}
+.ryc-nav__brand { padding-block: 8px; color: var(--fg); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ryc-nav__brand:hover { color: var(--fg); }
+.ryc-nav__links { display: flex; align-items: center; gap: 16px; }
+
+.ryc-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ryc-nav__link:hover, .ryc-nav__link.active { color: var(--accent); }
+.ryc-nav__wide { display: inline-flex; }
+.ryc-nav__wide.ryc-btn { padding-inline: 14px; }
+.ryc-nav__status { display: inline-block; width: 44px; }
+
+.ryc-nav__menu { display: none; }
+.ryc-nav__menu-toggle.btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  color: var(--fg);
+  font-size: 22px;
+}
+.ryc-nav__menu-toggle.btn::after { display: none; }
+
+@media (max-width: 640px) {
+  .ryc-nav__wide { display: none; }
+  .ryc-nav__menu { display: block; }
+  .ryc-nav__links { gap: 12px; }
+}
+
+.ryc-main { min-height: 60vh; }
+.ryc-main:focus { outline: none; }
+
+.ryc-footer {
+  max-width: var(--col);
+  margin: 72px auto 0;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+  box-sizing: content-box;
+}
+.ryc-footer__line {
+  margin: 0;
+  padding-block: 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.ryc-footer__line a { color: var(--muted); }
+.ryc-footer__line a:hover { color: var(--accent); }

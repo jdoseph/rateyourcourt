@@ -1,0 +1,95 @@
+/* Auth modal (login / register): flat, modal chrome comes from base.css */
+.auth-modal .modal-dialog { max-width: 420px; }
+.auth-modal .modal-title { margin: 0; }
+
+.auth-error {
+  margin-bottom: 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--bad);
+  color: var(--bad);
+  font-size: 13px;
+}
+
+.auth-submit { width: 100%; margin-top: 8px; }
+
+.auth-password { position: relative; }
+.auth-password .ryc-input { padding-right: 48px; }
+.auth-password__toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.auth-password__toggle:hover:not(:disabled) { color: var(--fg); }
+.auth-password__toggle:disabled { cursor: not-allowed; opacity: .6; }
+
+.auth-google { display: flex; flex-direction: column; align-items: flex-start; }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 24px 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.auth-switch { margin: 24px 0 0; color: var(--muted); font-size: 13px; }
+.auth-switch__link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.auth-switch__link:hover { color: var(--accent); }
+
+/* Header user menu */
+.ryc-user-toggle.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
+}
+.ryc-user-toggle.btn::after { display: none; }
+.ryc-user-toggle.btn:hover, .ryc-user-toggle.btn.show { color: var(--accent); }
+.ryc-user-toggle__name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ryc-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  flex: none;
+}
+.ryc-user-menu { min-width: 14rem; }
+.ryc-user-menu__logout.dropdown-item { color: var(--bad); }
+
+@media (max-width: 640px) {
+  .ryc-user-toggle__name { display: none; }
+}

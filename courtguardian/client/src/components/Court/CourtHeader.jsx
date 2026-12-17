@@ -1,0 +1,88 @@
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { RatingChip } from '../ui';
+import { useToast } from '../../context/ToastContext';
+import { pluralize } from '../../utils/courtFormat';
+
+function directionsUrl(court) {
+  const hasCoords = court.latitude != null && court.longitude != null;
+  const query = court.address || (hasCoords ? `${court.latitude},${court.longitude}` : '');
+  return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : null;
+}
+
+export default function CourtHeader({ court, canSave, isSaved, saving, onToggleSave }) {
+  const { showSuccess, showError } = useToast();
+  const navigate = useNavigate();
+  const mapsUrl = directionsUrl(court);
+  const reviewCount = Number(court.review_count) || 0;
+
+  const copy = async (text, successMessage) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showSuccess(successMessage);
+    } catch {
+      showError('Could not copy. Please copy it manually.');
+    }
+  };
+
+  const share = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: court.name, text: court.address || court.name, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return; // user closed the share sheet
+      }
+    }
+    copy(url, 'Link copied to clipboard');
+  };
+
+  // Go back to the results the user came from (keeps their query); fall back to /search on a direct visit.
+  const back = (e) => {
+    if (window.history.state?.idx > 0) {
+      e.preventDefault();
+      navigate(-1);
+    }
+  };
+
+  return (
+    <header className="court-header">
+      <Link className="court-header__back ryc-meta" to="/search" onClick={back}>← Search</Link>
+      <div className="court-header__top">
+        <div className="court-header__info">
+          <h1 className="court-header__title">{court.name}</h1>
+          {court.address && <p className="court-header__address">{court.address}</p>}
+        </div>
+        <p className="court-header__rating">
+          <RatingChip average={court.average_rating} count={court.review_count} size="lg" />
+          {reviewCount > 0 && <span className="ryc-meta ryc-num">{pluralize(reviewCount, 'review')}</span>}
+        </p>
+      </div>
+
+      <div className="court-header__actions">
+        {mapsUrl && (
+          <a className="ryc-btn ryc-btn--text" href={mapsUrl} target="_blank" rel="noopener noreferrer">
+            Directions<span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        )}
+        {court.address && (
+          <button type="button" className="ryc-btn ryc-btn--text" onClick={() => copy(court.address, 'Address copied')}>Copy address</button>
+        )}
+        <button type="button" className="ryc-btn ryc-btn--text" onClick={share}>Share</button>
+        {canSave && (
+          <button
+            type="button"
+            className="ryc-btn ryc-btn--text"
+            aria-pressed={isSaved}
+            aria-busy={saving}
+            disabled={saving}
+            onClick={onToggleSave}
+          >
+            {isSaved ? 'Saved' : 'Save'}
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}

@@ -1,291 +1,145 @@
 const express = require('express');
-const { 
-  findUserById, 
-  updateUserAvatarColors, 
-  updateUserPassword, 
-  updateUserNotificationSettings, 
-  updateUserPrivacySettings, 
-  deleteUser 
+const {
+  findUserById,
+  updateUserAvatarColors,
+  updateUserPassword,
+  updateUserNotificationSettings,
+  updateUserPrivacySettings,
+  updateUsername,
+  deleteUser,
 } = require('../models/user');
-const { 
-  getUserReviews, 
-  getReviewByIdAndUser, 
-  updateReview, 
-  deleteReview 
-} = require('../models/review');
-const { 
-  getUserSavedCourts, 
-  saveCourtForUser, 
-  removeSavedCourt, 
-  isCourtSavedByUser 
-} = require('../models/savedCourt');
+const { getUserReviews, updateReview, deleteReviewWithPhotos } = require('../models/review');
+const { getUserSavedCourts, saveCourtForUser, removeSavedCourt, isCourtSavedByUser } = require('../models/savedCourt');
+const { validateUsername, validatePasswordStrength } = require('../models/userValidation');
 const authenticateToken = require('../middleware/auth');
+const { signToken } = authenticateToken;
 
 const router = express.Router();
+router.use(authenticateToken);
 
-// Get current user profile
-router.get('/profile', authenticateToken, async (req, res) => {
+const NOT_FOUND = { error: 'User not found' };
+const HEX_COLOR = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
+const NOTIFICATION_KEYS = ['emailNotifications', 'pushNotifications', 'reviewReminders', 'newCourtAlerts'];
+const PROFILE_VISIBILITY = ['public', 'private', 'friends'];
+const MAX_COMMENT_LENGTH = 2000;
+
+router.get('/profile', async (req, res) => {
+  const user = await findUserById(req.user.id);
+  if (!user) return res.status(404).json(NOT_FOUND);
+  res.json({ user });
+});
+
+router.put('/profile', async (req, res) => {
+  const username = req.body?.username;
+  const invalid = validateUsername(username);
+  if (invalid) return res.status(400).json({ error: invalid });
   try {
-    const user = await findUserById(req.user.id);
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
+    const user = await updateUsername(req.user.id, username);
+    if (!user) return res.status(404).json(NOT_FOUND);
     res.json({ user });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    if (err.code === '23505') return res.status(409).json({ error: 'Username already taken' });
+    throw err;
   }
 });
 
-// Update user avatar colors
-router.put('/avatar-colors', authenticateToken, async (req, res) => {
-  try {
-    const { start, end } = req.body;
-    
-    // Validate color format (basic hex color validation)
-    const hexColorRegex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
-    if (!start || !end || !hexColorRegex.test(start) || !hexColorRegex.test(end)) {
-      return res.status(400).json({ error: 'Invalid color format. Please provide valid hex colors.' });
-    }
-
-    const avatarColors = { start, end };
-    const updatedUser = await updateUserAvatarColors(req.user.id, avatarColors);
-    
-    if (!updatedUser) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({ 
-      message: 'Avatar colors updated successfully',
-      user: updatedUser 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+router.put('/avatar-colors', async (req, res) => {
+  const { start, end } = req.body ?? {};
+  if (!HEX_COLOR.test(start) || !HEX_COLOR.test(end)) {
+    return res.status(400).json({ error: 'Invalid color format. Please provide valid hex colors.' });
   }
+  const user = await updateUserAvatarColors(req.user.id, { start, end });
+  if (!user) return res.status(404).json(NOT_FOUND);
+  res.json({ message: 'Avatar colors updated successfully', user });
 });
 
-// Update user password
-router.put('/password', authenticateToken, async (req, res) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
-    
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ error: 'Current password and new password are required' });
-    }
-    
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'New password must be at least 6 characters long' });
-    }
-
-    const updatedUser = await updateUserPassword(req.user.id, currentPassword, newPassword);
-    
-    if (!updatedUser) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({ 
-      message: 'Password updated successfully',
-      user: updatedUser 
-    });
-  } catch (err) {
-    if (err.message === 'Current password is incorrect') {
-      return res.status(400).json({ error: err.message });
-    }
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+// Returns a fresh token because the change revokes every token issued before it.
+router.put('/password', async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (typeof currentPassword !== 'string' || !currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current password and new password are required' });
   }
+  const invalid = validatePasswordStrength(newPassword);
+  if (invalid) return res.status(400).json({ error: invalid });
+
+  const updated = await updateUserPassword(req.user.id, currentPassword, newPassword);
+  if (!updated) return res.status(404).json(NOT_FOUND);
+  const { token_version, ...user } = updated;
+  res.json({ message: 'Password updated successfully', user, token: signToken({ ...user, token_version }) });
 });
 
-// Update notification settings
-router.put('/notification-settings', authenticateToken, async (req, res) => {
-  try {
-    const settings = req.body;
-    
-    const updatedUser = await updateUserNotificationSettings(req.user.id, settings);
-    
-    if (!updatedUser) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({ 
-      message: 'Notification settings updated successfully',
-      user: updatedUser 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
+router.put('/notification-settings', async (req, res) => {
+  const body = req.body ?? {};
+  const settings = Object.fromEntries(NOTIFICATION_KEYS.filter((k) => k in body).map((k) => [k, body[k] === true]));
+  const user = await updateUserNotificationSettings(req.user.id, settings);
+  if (!user) return res.status(404).json(NOT_FOUND);
+  res.json({ message: 'Notification settings updated successfully', user });
 });
 
-// Update privacy settings
-router.put('/privacy-settings', authenticateToken, async (req, res) => {
-  try {
-    const settings = req.body;
-    
-    const updatedUser = await updateUserPrivacySettings(req.user.id, settings);
-    
-    if (!updatedUser) {
-      return res.status(404).json({ error: 'User not found' });
+// privacy_settings is read by reviews/photos to hide usernames, so only store known keys and types.
+router.put('/privacy-settings', async (req, res) => {
+  const body = req.body ?? {};
+  const settings = {};
+  if ('profileVisibility' in body) {
+    if (!PROFILE_VISIBILITY.includes(body.profileVisibility)) {
+      return res.status(400).json({ error: 'Invalid profile visibility' });
     }
-
-    res.json({ 
-      message: 'Privacy settings updated successfully',
-      user: updatedUser 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    settings.profileVisibility = body.profileVisibility;
   }
+  if ('showReviews' in body) settings.showReviews = body.showReviews === true;
+  const user = await updateUserPrivacySettings(req.user.id, settings);
+  if (!user) return res.status(404).json(NOT_FOUND);
+  res.json({ message: 'Privacy settings updated successfully', user });
 });
 
-// Delete user account
-router.delete('/account', authenticateToken, async (req, res) => {
-  try {
-    const deletedUser = await deleteUser(req.user.id);
-    
-    if (!deletedUser) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({ 
-      message: 'Account deleted successfully' 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
+router.delete('/account', async (req, res) => {
+  if (!(await deleteUser(req.user.id))) return res.status(404).json(NOT_FOUND);
+  res.json({ message: 'Account deleted successfully' });
 });
 
-// Get user's reviews
-router.get('/reviews', authenticateToken, async (req, res) => {
-  try {
-    const reviews = await getUserReviews(req.user.id);
-    res.json({ reviews });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
+router.get('/reviews', async (req, res) => {
+  res.json({ reviews: await getUserReviews(req.user.id) });
 });
 
-// Update a review
-router.put('/reviews/:reviewId', authenticateToken, async (req, res) => {
-  try {
-    const { rating, comment } = req.body;
-    const reviewId = req.params.reviewId;
-    
-    if (!rating || rating < 1 || rating > 5) {
-      return res.status(400).json({ error: 'Rating must be between 1 and 5' });
-    }
-    
-    // First check if review exists and belongs to user
-    const existingReview = await getReviewByIdAndUser(reviewId, req.user.id);
-    if (!existingReview) {
-      return res.status(404).json({ error: 'Review not found or not authorized' });
-    }
-    
-    const updatedReview = await updateReview(reviewId, req.user.id, { rating, comment });
-    
-    if (!updatedReview) {
-      return res.status(404).json({ error: 'Review not found or not authorized' });
-    }
-    
-    res.json({ 
-      message: 'Review updated successfully',
-      review: updatedReview 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+router.put('/reviews/:reviewId', async (req, res) => {
+  const { comment } = req.body ?? {};
+  const rating = Number(req.body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return res.status(400).json({ error: 'Rating must be between 1 and 5' });
   }
+  if (comment != null && (typeof comment !== 'string' || comment.length > MAX_COMMENT_LENGTH)) {
+    return res.status(400).json({ error: `Comment must be ${MAX_COMMENT_LENGTH} characters or less` });
+  }
+  const review = await updateReview(req.params.reviewId, req.user.id, { rating, comment });
+  if (!review) return res.status(404).json({ error: 'Review not found or not authorized' });
+  res.json({ message: 'Review updated successfully', review });
 });
 
-// Delete a review
-router.delete('/reviews/:reviewId', authenticateToken, async (req, res) => {
-  try {
-    const reviewId = req.params.reviewId;
-    
-    const deletedReview = await deleteReview(reviewId, req.user.id);
-    
-    if (!deletedReview) {
-      return res.status(404).json({ error: 'Review not found or not authorized' });
-    }
-    
-    res.json({ 
-      message: 'Review deleted successfully' 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+router.delete('/reviews/:reviewId', async (req, res) => {
+  if (!(await deleteReviewWithPhotos(req.params.reviewId, req.user.id))) {
+    return res.status(404).json({ error: 'Review not found or not authorized' });
   }
+  res.json({ message: 'Review deleted successfully' });
 });
 
-// Get user's saved courts
-router.get('/saved-courts', authenticateToken, async (req, res) => {
-  try {
-    const savedCourts = await getUserSavedCourts(req.user.id);
-    res.json({ savedCourts });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
+router.get('/saved-courts', async (req, res) => {
+  res.json({ savedCourts: await getUserSavedCourts(req.user.id) });
 });
 
-// Save a court
-router.post('/saved-courts/:courtId', authenticateToken, async (req, res) => {
-  try {
-    const courtId = req.params.courtId;
-    
-    const savedCourt = await saveCourtForUser(req.user.id, courtId);
-    
-    res.status(201).json({ 
-      message: 'Court saved successfully',
-      savedCourt 
-    });
-  } catch (err) {
-    if (err.message === 'Court is already saved') {
-      return res.status(400).json({ error: err.message });
-    }
-    if (err.message === 'Court not found') {
-      return res.status(404).json({ error: err.message });
-    }
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
+router.post('/saved-courts/:courtId', async (req, res) => {
+  const savedCourt = await saveCourtForUser(req.user.id, req.params.courtId);
+  res.status(201).json({ message: 'Court saved successfully', savedCourt });
 });
 
-// Remove a saved court
-router.delete('/saved-courts/:courtId', authenticateToken, async (req, res) => {
-  try {
-    const courtId = req.params.courtId;
-    
-    const removedCourt = await removeSavedCourt(req.user.id, courtId);
-    
-    if (!removedCourt) {
-      return res.status(404).json({ error: 'Saved court not found' });
-    }
-    
-    res.json({ 
-      message: 'Court removed from saved list successfully' 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+router.delete('/saved-courts/:courtId', async (req, res) => {
+  if (!(await removeSavedCourt(req.user.id, req.params.courtId))) {
+    return res.status(404).json({ error: 'Saved court not found' });
   }
+  res.json({ message: 'Court removed from saved list successfully' });
 });
 
-// Check if a court is saved by user
-router.get('/saved-courts/:courtId/status', authenticateToken, async (req, res) => {
-  try {
-    const courtId = req.params.courtId;
-    
-    const isSaved = await isCourtSavedByUser(req.user.id, courtId);
-    
-    res.json({ isSaved });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
+router.get('/saved-courts/:courtId/status', async (req, res) => {
+  res.json({ isSaved: await isCourtSavedByUser(req.user.id, req.params.courtId) });
 });
 
 module.exports = router;

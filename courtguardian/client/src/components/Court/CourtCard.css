@@ -1,0 +1,9 @@
+/* Court list row: name, details, address left; rating, reviews, distance right (mono). */
+.court-row--ranked { grid-template-columns: 2ch minmax(0, 1fr) auto; }
+.court-row__rank { color: var(--faint); font-size: 13px; }
+.court-row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.court-row__name { font-size: 15px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
+.court-row__details { margin: 0; font-size: 13px; color: var(--fg); }
+.court-row__flag { color: var(--warn); }
+.court-row__address { margin: 0; overflow-wrap: anywhere; }
+.court-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; white-space: nowrap; }

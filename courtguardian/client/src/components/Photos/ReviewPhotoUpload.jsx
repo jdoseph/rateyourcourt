@@ -1,147 +1,92 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
+import './Photos.css';
 
+const MAX_BYTES = 5 * 1024 * 1024;
+const fileKey = (file) => `${file.name}-${file.size}-${file.lastModified}`;
+
+// Uncontrolled: the parent remounts it (via `key`) to clear the selection.
 export default function ReviewPhotoUpload({ onPhotosSelected, maxPhotos = 3 }) {
-  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [items, setItems] = useState([]); // [{ file, url }]
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
-  const onDrop = useCallback((acceptedFiles) => {
-    if (!acceptedFiles || acceptedFiles.length === 0) return;
+  useEffect(() => () => itemsRef.current.forEach((item) => URL.revokeObjectURL(item.url)), []);
 
-    // Limit to maxPhotos
-    const filesToAdd = acceptedFiles.slice(0, maxPhotos - selectedFiles.length);
-    const newFiles = [...selectedFiles, ...filesToAdd].slice(0, maxPhotos);
-    
-    setSelectedFiles(newFiles);
-    onPhotosSelected?.(newFiles);
-  }, [selectedFiles, maxPhotos, onPhotosSelected]);
+  const update = useCallback((next) => {
+    setItems(next);
+    onPhotosSelected?.(next.map((item) => item.file));
+  }, [onPhotosSelected]);
 
-  const removeFile = (indexToRemove) => {
-    const newFiles = selectedFiles.filter((_, index) => index !== indexToRemove);
-    setSelectedFiles(newFiles);
-    onPhotosSelected?.(newFiles);
+  const onDrop = useCallback((accepted) => {
+    const room = maxPhotos - itemsRef.current.length;
+    if (!accepted?.length || room <= 0) return;
+    const added = accepted.slice(0, room).map((file) => ({ file, url: URL.createObjectURL(file) }));
+    update([...itemsRef.current, ...added]);
+  }, [maxPhotos, update]);
+
+  const remove = (target) => {
+    URL.revokeObjectURL(target.url);
+    update(items.filter((item) => item !== target));
   };
 
-  const clearFiles = () => {
-    setSelectedFiles([]);
-    onPhotosSelected?.([]);
+  const clear = () => {
+    items.forEach((item) => URL.revokeObjectURL(item.url));
+    update([]);
   };
 
-  const {
-    getRootProps,
-    getInputProps,
-    isDragActive,
-    isDragAccept,
-    isDragReject,
-    fileRejections
-  } = useDropzone({
+  const full = items.length >= maxPhotos;
+  const { getRootProps, getInputProps, isDragActive, isDragReject, fileRejections } = useDropzone({
     onDrop,
-    accept: {
-      'image/*': ['.jpeg', '.jpg', '.png', '.webp']
-    },
+    accept: { 'image/*': ['.jpeg', '.jpg', '.png', '.webp'] },
     maxFiles: maxPhotos,
-    maxSize: 5 * 1024 * 1024, // 5MB for reviews
-    disabled: selectedFiles.length >= maxPhotos
+    maxSize: MAX_BYTES,
+    disabled: full,
   });
 
-  const getDropzoneClassName = () => {
-    let className = 'review-photo-dropzone';
-    
-    if (isDragActive) className += ' review-photo-dropzone-active';
-    if (isDragAccept) className += ' review-photo-dropzone-accept';
-    if (isDragReject) className += ' review-photo-dropzone-reject';
-    if (selectedFiles.length >= maxPhotos) className += ' review-photo-dropzone-disabled';
-    
-    return className;
-  };
-
   return (
-    <div className="review-photo-upload">
-      {/* Dropzone */}
-      {selectedFiles.length < maxPhotos && (
-        <div {...getRootProps({ className: getDropzoneClassName() })}>
+    <div className="review-upload">
+      {!full && (
+        <div
+          {...getRootProps({
+            className: `review-upload__drop${isDragActive ? ' is-active' : ''}${isDragReject ? ' is-reject' : ''}`,
+            role: 'button',
+            'aria-label': `Add up to ${maxPhotos} photos`,
+          })}
+        >
           <input {...getInputProps()} />
-          
-          <div className="review-photo-dropzone-content">
-            <div className="review-photo-dropzone-icon">📷</div>
-            <div className="review-photo-dropzone-text">
-              {isDragActive ? (
-                isDragAccept ? (
-                  <p><strong>Drop photos here...</strong></p>
-                ) : (
-                  <p><strong>Some files are not supported</strong></p>
-                )
-              ) : (
-                <>
-                  <p><strong>Add photos to your review</strong></p>
-                  <small>Up to {maxPhotos} photos • JPEG, PNG, WebP • Max 5MB each</small>
-                  <small style={{ display: 'block', marginTop: '0.25rem', color: '#6b7280' }}>
-                    📝 Please only upload photos related to this court
-                  </small>
-                </>
-              )}
-            </div>
-          </div>
+          <strong>{isDragActive ? (isDragReject ? 'Some files are not supported' : 'Drop photos here') : 'Add photos'}</strong>
+          <small className="ryc-meta">Up to {maxPhotos} · JPEG, PNG or WebP · 5 MB each · photos of this court only</small>
         </div>
       )}
 
-      {/* Selected Files Preview */}
-      {selectedFiles.length > 0 && (
-        <div className="review-photo-preview">
-          <div className="review-photo-preview-header">
-            <span className="review-photo-count">
-              {selectedFiles.length} photo{selectedFiles.length !== 1 ? 's' : ''} selected
-            </span>
-            <button
-              type="button"
-              onClick={clearFiles}
-              className="review-photo-clear"
-            >
-              Clear all
-            </button>
+      {items.length > 0 && (
+        <div className="review-upload__preview">
+          <div className="review-upload__preview-head">
+            <span>{items.length} of {maxPhotos} selected</span>
+            <button type="button" className="ryc-btn ryc-btn--text" onClick={clear}>Clear all</button>
           </div>
-          
-          <div className="review-photo-preview-grid">
-            {selectedFiles.map((file, index) => (
-              <div key={index} className="review-photo-preview-item">
-                <img
-                  src={URL.createObjectURL(file)}
-                  alt={`Preview ${index + 1}`}
-                  className="review-photo-preview-image"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeFile(index)}
-                  className="review-photo-remove"
-                >
-                  ✕
+          <ul className="review-upload__grid">
+            {items.map((item, i) => (
+              <li key={fileKey(item.file)} className="review-upload__item">
+                <img src={item.url} alt={`Selected upload ${i + 1}`} />
+                <button type="button" className="ryc-btn ryc-btn--text" onClick={() => remove(item)}>
+                  Remove<span className="visually-hidden"> selected photo {i + 1}</span>
                 </button>
-                <div className="review-photo-preview-info">
-                  <span className="review-photo-size">
-                    {(file.size / 1024 / 1024).toFixed(1)} MB
-                  </span>
-                </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* Rejected Files */}
       {fileRejections.length > 0 && (
-        <div className="review-photo-errors">
-          <h6>Some files could not be added:</h6>
-          {fileRejections.map(({ file, errors }) => (
-            <div key={file.name} className="review-photo-error-item">
-              <span className="review-photo-error-name">{file.name}</span>
-              <ul className="review-photo-error-list">
-                {errors.map(error => (
-                  <li key={error.code} className="review-photo-error-message">
-                    {error.message}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <div className="ryc-field__error review-upload__errors" role="alert">
+          <p>Some files could not be added:</p>
+          <ul>
+            {fileRejections.map(({ file, errors }) => (
+              <li key={fileKey(file)}>{file.name}: {errors.map((e) => e.message).join(', ')}</li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

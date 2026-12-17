@@ -1,281 +1,175 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUserSavedCourts, removeSavedCourt } from '../../api';
 import ConfirmationModal from './ConfirmationModal';
-import Toast from '../Toast/Toast';
-import '../../App.css';
+import { RatingChip, StateBlock } from '../ui';
+import { apiFetch } from '../../api';
+import { useToast } from '../../context/ToastContext';
+import {
+  formatCourtCount, formatSportTypes, formatSurface, isMissingValue, parseSportTypes, pluralize,
+} from '../../utils/courtFormat';
+import { formatDate } from './formatDate';
+import './Profile.css';
 
-export default function SavedCourts({ user }) {
-  const [savedCourts, setSavedCourts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState('date'); // date, name, rating, sport
-  const [message, setMessage] = useState(null);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
+// The saved-courts query only returns these verifiable fields.
+const CHECKED_FIELDS = ['surface_type', 'court_count', 'lighting'];
+
+const SORTERS = {
+  date: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+  name: (a, b) => a.name.localeCompare(b.name),
+  rating: (a, b) => Number(b.average_rating) - Number(a.average_rating),
+  sport: (a, b) => formatSportTypes(a.sport_types).localeCompare(formatSportTypes(b.sport_types)),
+};
+
+export default function SavedCourts() {
+  const { showSuccess, showError } = useToast();
+  const [courts, setCourts] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [sortBy, setSortBy] = useState('date');
+  const [sport, setSport] = useState('');
   const [courtToRemove, setCourtToRemove] = useState(null);
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+  const [removingId, setRemovingId] = useState(null);
 
-  // Fetch user's saved courts from API
-  useEffect(() => {
-    const fetchSavedCourts = async () => {
-      setLoading(true);
-      try {
-        const data = await getUserSavedCourts();
-        
-        if (data.error) {
-          console.error('Failed to fetch saved courts:', data.error);
-          setSavedCourts([]);
-          return;
-        }
-        
-        // Transform API data to match component expectations
-        const transformedCourts = data.savedCourts.map(court => ({
-          id: court.id,
-          name: court.name,
-          sportType: court.sport_types || 'Not specified',
-          address: court.address || 'Address not available',
-          averageRating: parseFloat(court.average_rating) || 0,
-          reviewCount: parseInt(court.review_count) || 0,
-          surface: court.surface_type || 'Unknown',
-          courtCount: court.court_count || 1,
-          savedDate: court.created_at.split('T')[0], // Format date
-          description: `${court.sport_types || 'Not specified'} court with ${court.surface_type || 'Unknown'} surface.`,
-          lighting: court.lighting
-        }));
-        
-        setSavedCourts(transformedCourts);
-      } catch (error) {
-        console.error('Failed to fetch saved courts:', error);
-        setSavedCourts([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSavedCourts();
+  const load = useCallback(async (signal) => {
+    setStatus('loading');
+    try {
+      const data = await apiFetch('/users/saved-courts', { signal });
+      setCourts(data?.savedCourts || []);
+      setStatus('ready');
+    } catch (err) {
+      if (err.name !== 'AbortError') setStatus('error');
+    }
   }, []);
 
-  const sortedCourts = [...savedCourts].sort((a, b) => {
-    switch (sortBy) {
-      case 'name':
-        return a.name.localeCompare(b.name);
-      case 'rating':
-        return b.averageRating - a.averageRating;
-      case 'sport':
-        return a.sportType.localeCompare(b.sportType);
-      case 'date':
-      default:
-        return new Date(b.savedDate) - new Date(a.savedDate);
-    }
-  });
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
-  const getRatingClass = (rating) => {
-    const numRating = Number(rating);
-    if (numRating >= 4) return 'rating-badge-high';
-    if (numRating >= 3) return 'rating-badge-medium';
-    return 'rating-badge-low';
-  };
+  const sports = useMemo(
+    () => [...new Set(courts.flatMap((c) => parseSportTypes(c.sport_types)))].sort(),
+    [courts]
+  );
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
+  const visible = useMemo(
+    () => courts
+      .filter((c) => !sport || parseSportTypes(c.sport_types).includes(sport))
+      .sort(SORTERS[sortBy]),
+    [courts, sport, sortBy]
+  );
 
-  const handleRemoveFromSaved = async (courtId) => {
-    setLoading(true);
-    setMessage(null);
-
+  const handleRemove = async (court) => {
+    setRemovingId(court.id);
     try {
-      const result = await removeSavedCourt(courtId);
-
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-
-      // Remove the court from local state
-      setSavedCourts(savedCourts.filter(court => court.id !== courtId));
-      setToast({ show: true, message: 'Court removed from saved list successfully!', type: 'success' });
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to remove court. Please try again.' });
+      await apiFetch(`/users/saved-courts/${court.id}`, { method: 'DELETE' });
+      setCourts((list) => list.filter((c) => c.id !== court.id));
+      showSuccess(`Removed "${court.name}" from saved courts.`);
+    } catch {
+      showError('Could not remove the court. Please try again.');
     } finally {
-      setLoading(false);
+      setRemovingId(null);
     }
   };
 
-  const showRemoveConfirmation = (court) => {
-    setCourtToRemove(court);
-    setShowConfirmModal(true);
-  };
-
-  if (loading) {
-    return (
-      <div>
-        <h2 className="profile-section-title">Saved Courts</h2>
-        <div className="loading-container">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const findCourts = <Link className="ryc-btn" to="/search?show=all">Browse courts</Link>;
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h2 className="profile-section-title" style={{ marginBottom: 0 }}>Saved Courts</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <label className="form-label" style={{ marginBottom: 0 }}>Sort by:</label>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="form-input"
-            style={{ width: 'auto', padding: '0.5rem' }}
-          >
-            <option value="date">Date Saved</option>
-            <option value="name">Court Name</option>
-            <option value="rating">Rating</option>
-            <option value="sport">Sport Type</option>
-          </select>
-        </div>
+      <div className="pf-section-head">
+        <h2 className="pf-section-title">Saved courts</h2>
+        {status === 'ready' && courts.length > 1 && (
+          <div className="pf-inline-sort">
+            <label className="ryc-meta" htmlFor="saved-sort">Sort by</label>
+            <select id="saved-sort" className="ryc-input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="date">Date saved</option>
+              <option value="name">Court name</option>
+              <option value="rating">Rating</option>
+              <option value="sport">Sport</option>
+            </select>
+          </div>
+        )}
       </div>
 
-      {message && message.type === 'error' && (
-        <div className={`alert-${message.type}`} style={{ marginBottom: '1.5rem' }}>
-          {message.text}
-        </div>
+      {status === 'loading' && <StateBlock variant="loading" />}
+      {status === 'error' && (
+        <StateBlock
+          variant="error"
+          title="Couldn't load your saved courts"
+          message="Check your connection and try again."
+          action={<button type="button" className="ryc-btn" onClick={() => load()}>Retry</button>}
+        />
+      )}
+      {status === 'ready' && courts.length === 0 && (
+        <StateBlock
+          title="No saved courts yet"
+          message="Save courts you like to find them quickly later."
+          action={findCourts}
+        />
       )}
 
-      {sortedCourts.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">🔖</div>
-          <h3 className="empty-state-title">No Saved Courts</h3>
-          <p className="empty-state-text">
-            You haven't saved any courts yet. Save courts you're interested in to easily find them later!
+      {status === 'ready' && courts.length > 0 && (
+        <>
+          {sports.length > 1 && (
+            <ul className="ryc-tabs pf-filters" aria-label="Filter by sport">
+              <li><button type="button" aria-pressed={!sport} onClick={() => setSport('')}>All</button></li>
+              {sports.map((s) => (
+                <li key={s}><button type="button" aria-pressed={sport === s} onClick={() => setSport(s)}>{s}</button></li>
+              ))}
+            </ul>
+          )}
+
+          <ul className="ryc-list">
+            {visible.map((court) => {
+              const missing = CHECKED_FIELDS.filter((f) => isMissingValue(court[f])).length;
+              const facts = [
+                formatSportTypes(court.sport_types, ''),
+                formatSurface(court.surface_type, ''),
+                !isMissingValue(court.court_count) && formatCourtCount(court.court_count),
+              ].filter(Boolean);
+              return (
+                <li key={court.id} className="ryc-row pf-item">
+                  <div className="pf-item__main">
+                    <h3 className="pf-item__title"><Link to={`/courts/${court.id}`}>{court.name}</Link></h3>
+                    {facts.length > 0 && <p className="ryc-meta pf-item__meta">{facts.join(' · ')}</p>}
+                    {court.address && <p className="ryc-meta pf-item__meta">{court.address}</p>}
+                    <p className="ryc-meta pf-item__meta">
+                      Saved {formatDate(court.created_at)}
+                      {missing > 0 && <> · {pluralize(missing, 'missing detail')}</>}
+                    </p>
+                  </div>
+                  <div className="pf-item__side">
+                    <RatingChip average={court.average_rating} count={Number(court.review_count)} />
+                    {Number(court.review_count) > 0 && (
+                      <span className="ryc-meta ryc-num">{pluralize(Number(court.review_count), 'review')}</span>
+                    )}
+                    <button
+                      type="button"
+                      className="ryc-btn ryc-btn--text"
+                      onClick={() => setCourtToRemove(court)}
+                      disabled={removingId === court.id}
+                      aria-label={`Remove ${court.name}`}
+                    >
+                      {removingId === court.id ? 'Removing…' : 'Remove'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="ryc-meta pf-count" role="status">
+            {sport ? `${pluralize(visible.length, 'court')} for ${sport} · ` : ''}{pluralize(courts.length, 'saved court')}
           </p>
-        </div>
-      ) : (
-        <div className="profile-list">
-          {sortedCourts.map((court) => (
-            <div key={court.id} className="profile-list-item">
-              <div className="profile-list-header">
-                <div style={{ flex: 1 }}>
-                  <Link 
-                    to={`/courts/${court.id}`}
-                    className="profile-list-title"
-                    style={{ textDecoration: 'none', color: '#1f2937' }}
-                  >
-                    {court.name}
-                  </Link>
-                  {(() => {
-                    const missingFields = [
-                      court.surface,
-                      court.courtCount,
-                      court.lighting,
-                      // Note: phone_number, website_url, opening_hours not in this data structure
-                    ].filter(field => field === null || field === undefined || field === '' || field === '?' || field === 'Unknown').length;
-                    
-                    return missingFields > 0 && (
-                      <span style={{
-                        marginLeft: '0.5rem',
-                        backgroundColor: '#fef3c7',
-                        color: '#92400e',
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '6px',
-                        fontSize: '0.7rem',
-                        fontWeight: '600',
-                        border: '1px solid #f59e0b'
-                      }}>
-                        ⚠️ {missingFields} missing
-                      </span>
-                    );
-                  })()}
-                  <div className="profile-list-meta">
-                    {court.sportType} • Saved on {formatDate(court.savedDate)}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div className={`rating-badge ${getRatingClass(court.averageRating)}`}>
-                    {court.averageRating.toFixed(1)}
-                  </div>
-                </div>
-              </div>
-              
-              <div className="profile-list-content">
-                <p style={{ margin: '0 0 0.75rem 0' }}>{court.description}</p>
-                <div style={{ 
-                  display: 'grid', 
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
-                  gap: '0.5rem',
-                  fontSize: '0.875rem',
-                  color: '#6b7280'
-                }}>
-                  <div><strong>Address:</strong> {court.address}</div>
-                  <div><strong>Surface:</strong> {court.surface}</div>
-                  <div><strong>Courts:</strong> {court.courtCount}</div>
-                  <div><strong>Reviews:</strong> {court.reviewCount}</div>
-                </div>
-              </div>
-              
-              <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <Link 
-                    to={`/courts/${court.id}`}
-                    className="form-button"
-                    style={{ 
-                      width: 'auto', 
-                      padding: '0.5rem 1rem',
-                      fontSize: '0.875rem',
-                      textDecoration: 'none',
-                      display: 'inline-block',
-                      background: '#4285f4'
-                    }}
-                  >
-                    View Details
-                  </Link>
-                </div>
-                <button 
-                  className="form-button"
-                  style={{ 
-                    width: 'auto', 
-                    padding: '0.5rem 1rem',
-                    fontSize: '0.875rem',
-                    background: '#dc2626'
-                  }}
-                  onClick={() => showRemoveConfirmation(court)}
-                >
-                  Remove from Saved
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {sortedCourts.length > 0 && (
-        <div style={{ textAlign: 'center', marginTop: '2rem', color: '#6b7280' }}>
-          <p>You have {sortedCourts.length} saved court{sortedCourts.length !== 1 ? 's' : ''}</p>
-        </div>
+        </>
       )}
 
       <ConfirmationModal
-        show={showConfirmModal}
-        onHide={() => setShowConfirmModal(false)}
-        onConfirm={() => handleRemoveFromSaved(courtToRemove.id)}
-        title="Remove Saved Court"
-        message={`Are you sure you want to remove "${courtToRemove?.name}" from your saved courts?`}
+        show={Boolean(courtToRemove)}
+        onHide={() => setCourtToRemove(null)}
+        onConfirm={() => handleRemove(courtToRemove)}
+        title="Remove saved court"
+        message={`Remove "${courtToRemove?.name}" from your saved courts?`}
         confirmText="Remove"
         type="danger"
-      />
-
-      <Toast
-        show={toast.show}
-        message={toast.message}
-        type={toast.type}
-        onHide={() => setToast({ ...toast, show: false })}
       />
     </div>
   );

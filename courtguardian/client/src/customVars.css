@@ -1,17 +1,53 @@
-/* Error: Can't find stylesheet to import.
- *   ,
- * 5 | @use "bootstrap/scss/bootstrap" as *;
- *   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
- *   '
- *   src/customVars.scss 5:1  root stylesheet */
+/* Layout: single 1040px left-aligned column; lists with hairlines, no cards */
+:root {
+  --bg: #ffffff; --bg-subtle: #f6f7f6; --fg: #111312; --muted: #5f6662; --faint: #8a918d;
+  --line: #e6e8e6; --line-strong: #cfd3d0; --accent: #1d6b4f; --accent-fg: #ffffff;
+  --good: #1d6b4f; --warn: #8a5a00; --bad: #b42318;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 6px; --col: 1040px;
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px)); --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  --section: 72px; --dur: 120ms;
+  --bs-body-font-family: var(--font-sans); --bs-body-bg: var(--bg); --bs-body-color: var(--fg);
+  --bs-border-color: var(--line); --bs-primary: var(--fg); --bs-link-color: var(--fg); --bs-border-radius: var(--radius);
+  --bs-link-hover-color: var(--accent); --bs-emphasis-color: var(--fg); --bs-secondary-color: var(--muted);
+  --bs-body-font-size: 15px;
+  color-scheme: light;
 
-body::before {
-  font-family: "Source Code Pro", "SF Mono", Monaco, Inconsolata, "Fira Mono",
-      "Droid Sans Mono", monospace, monospace;
-  white-space: pre;
-  display: block;
-  padding: 1em;
-  margin-bottom: 1em;
-  border-bottom: 2px solid black;
-  content: "Error: Can't find stylesheet to import.\a   \2577 \a 5 \2502  @use \"bootstrap/scss/bootstrap\" as *;\a   \2502  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\a   \2575 \a   src/customVars.scss 5:1  root stylesheet";
+  /* Legacy --ryc-* names: aliases onto the tokens above until every screen is restyled. */
+  --ryc-blue-50: var(--bg-subtle); --ryc-blue-100: var(--bg-subtle); --ryc-blue-500: var(--fg);
+  --ryc-blue-600: var(--fg); --ryc-blue-700: var(--fg); --ryc-optic: var(--bg-subtle);
+  --ryc-ink: var(--fg); --ryc-text: var(--fg); --ryc-text-muted: var(--muted); --ryc-text-subtle: var(--faint);
+  --ryc-bg: var(--bg); --ryc-surface: var(--bg); --ryc-surface-2: var(--bg-subtle);
+  --ryc-border: var(--line); --ryc-border-strong: var(--line-strong);
+  --ryc-good: var(--good); --ryc-good-bg: transparent; --ryc-good-fg: var(--good);
+  --ryc-warn: var(--warn); --ryc-warn-bg: transparent; --ryc-warn-fg: var(--warn);
+  --ryc-bad: var(--bad); --ryc-bad-bg: transparent; --ryc-bad-fg: var(--bad);
+  --ryc-star: var(--fg); --ryc-focus: var(--accent); --ryc-highlight-bg: transparent;
+  --ryc-font-display: var(--font-sans); --ryc-font-body: var(--font-sans);
+  --ryc-fs-xs: 12px; --ryc-fs-sm: 13px; --ryc-fs-md: 15px; --ryc-fs-lg: 17px;
+  --ryc-fs-xl: 22px; --ryc-fs-2xl: 22px; --ryc-fs-3xl: 32px;
+  --ryc-lh-tight: 1.2; --ryc-lh-body: 1.55;
+  --ryc-space-1: 4px; --ryc-space-2: 8px; --ryc-space-3: 12px; --ryc-space-4: 16px;
+  --ryc-space-5: 24px; --ryc-space-6: 32px; --ryc-space-7: 48px;
+  --ryc-gutter: var(--gutter-l);
+  --ryc-radius-sm: var(--radius); --ryc-radius-md: var(--radius); --ryc-radius-lg: 0; --ryc-radius-pill: var(--radius);
+  --ryc-shadow-1: none; --ryc-shadow-2: none; --ryc-shadow-overlay: none;
+  --ryc-ease: ease; --ryc-dur: var(--dur);
+}
+
+@media (max-width: 640px) { :root { --section: 48px; } }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e100f; --bg-subtle: #161917; --fg: #ecefed; --muted: #a3aaa6; --faint: #7b827e;
+    --line: #262a28; --line-strong: #3a3f3c; --accent: #5cc79b; --accent-fg: #0e100f;
+    --good: #5cc79b; --warn: #e3b341; --bad: #f97066; color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e100f; --bg-subtle: #161917; --fg: #ecefed; --muted: #a3aaa6; --faint: #7b827e;
+  --line: #262a28; --line-strong: #3a3f3c; --accent: #5cc79b; --accent-fg: #0e100f;
+  --good: #5cc79b; --warn: #e3b341; --bad: #f97066; color-scheme: dark;
 }

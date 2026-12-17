@@ -1,0 +1,51 @@
+import React from 'react';
+import Modal from 'react-bootstrap/Modal';
+import { resolveMediaUrl } from '../../api';
+import './Photos.css';
+
+// Controlled lightbox: index === null means closed. Modal supplies the focus trap, Esc and scroll lock.
+export default function PhotoLightbox({ photos, index, onIndexChange, onClose, label = 'Court photo' }) {
+  const open = index !== null && index >= 0 && index < photos.length;
+  const photo = open ? photos[index] : null;
+  const hasPrev = open && index > 0;
+  const hasNext = open && index < photos.length - 1;
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowLeft' && hasPrev) onIndexChange(index - 1);
+    if (e.key === 'ArrowRight' && hasNext) onIndexChange(index + 1);
+  };
+
+  return (
+    <Modal show={open} onHide={onClose} fullscreen centered contentClassName="photo-lightbox" aria-labelledby="photo-lightbox-title" onKeyDown={onKeyDown}>
+      {photo && (
+        <>
+          <div className="photo-lightbox__bar">
+            <h2 id="photo-lightbox-title" className="photo-lightbox__count" aria-live="polite">
+              {label} {index + 1} of {photos.length}
+            </h2>
+            <button type="button" className="photo-lightbox__btn" onClick={onClose} aria-label="Close photo viewer">
+              <i className="bi bi-x-lg" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="photo-lightbox__stage">
+            {photos.length > 1 && (
+              <button type="button" className="photo-lightbox__btn photo-lightbox__nav photo-lightbox__nav--prev" onClick={() => onIndexChange(index - 1)} disabled={!hasPrev} aria-label="Previous photo">
+                <i className="bi bi-chevron-left" aria-hidden="true" />
+              </button>
+            )}
+            <img className="photo-lightbox__img" src={resolveMediaUrl(photo.photo_url)} alt={`Upload ${index + 1} of ${photos.length}${photo.username ? ` by ${photo.username}` : ''}`} />
+            {photos.length > 1 && (
+              <button type="button" className="photo-lightbox__btn photo-lightbox__nav photo-lightbox__nav--next" onClick={() => onIndexChange(index + 1)} disabled={!hasNext} aria-label="Next photo">
+                <i className="bi bi-chevron-right" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <p className="photo-lightbox__meta">
+            {photo.created_at && <span>{new Date(photo.created_at).toLocaleDateString()}</span>}
+            {photo.username && <span>by {photo.username}</span>}
+          </p>
+        </>
+      )}
+    </Modal>
+  );
+}

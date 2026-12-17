@@ -1,138 +1,46 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import '../../App.css';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import './Toast.css';
 
-export default function Toast({ 
-  show, 
-  onHide, 
-  message, 
-  type = 'success', // 'success', 'error', 'warning', 'info'
-  duration = 4000,
-  position = 'bottom-right' // 'top-right', 'top-left', 'bottom-right', 'bottom-left'
-}) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isExiting, setIsExiting] = useState(false);
+const EXIT_MS = 200;
 
-  const handleClose = useCallback(() => {
-    setIsExiting(true);
-    setTimeout(() => {
-      setIsVisible(false);
-      setIsExiting(false);
-      onHide();
-    }, 300); // Match animation duration
-  }, [onHide]);
+// position: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'static' (inside ToastProvider's live regions).
+export default function Toast({ show = true, onHide, message, type = 'success', duration = 4000, position = 'bottom-right' }) {
+  const [exiting, setExiting] = useState(false);
+  const onHideRef = useRef(onHide);
+  const exitTimer = useRef(null);
 
   useEffect(() => {
-    if (show) {
-      setIsVisible(true);
-      setIsExiting(false);
-      
-      const timer = setTimeout(() => {
-        handleClose();
-      }, duration);
+    onHideRef.current = onHide;
+  }, [onHide]);
 
-      return () => {
-        clearTimeout(timer);
-      };
-    }
-  }, [show, duration, message, type, handleClose]);
+  const close = useCallback(() => {
+    if (exitTimer.current) return;
+    setExiting(true);
+    exitTimer.current = setTimeout(() => {
+      exitTimer.current = null;
+      setExiting(false);
+      onHideRef.current?.();
+    }, EXIT_MS);
+  }, []);
 
-  if (!show && !isVisible) return null;
+  useEffect(() => {
+    if (!show || !duration) return undefined;
+    const timer = setTimeout(close, duration);
+    return () => clearTimeout(timer);
+  }, [show, duration, message, close]);
 
-  const getToastStyles = () => {
-    const baseStyles = {
-      position: 'fixed',
-      zIndex: 9999,
-      padding: '1rem 1.25rem',
-      borderRadius: '8px',
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-      fontSize: '0.875rem',
-      fontWeight: '500',
-      maxWidth: '400px',
-      minWidth: '300px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '0.75rem',
-      transition: 'all 0.3s ease',
-      transform: isExiting ? 'translateY(-10px)' : 'translateY(0)',
-      opacity: isExiting ? 0 : 1
-    };
+  useEffect(() => () => clearTimeout(exitTimer.current), []);
 
-    // Position styles
-    const positionStyles = {
-      'top-right': { top: '1rem', right: '1rem' },
-      'top-left': { top: '1rem', left: '1rem' },
-      'bottom-right': { bottom: '1rem', right: '1rem' },
-      'bottom-left': { bottom: '1rem', left: '1rem' }
-    };
+  if (!show) return null;
 
-    // Type-based styles
-    const typeStyles = {
-      success: {
-        backgroundColor: '#10b981',
-        color: 'white',
-        border: '1px solid #059669'
-      },
-      error: {
-        backgroundColor: '#ef4444',
-        color: 'white',
-        border: '1px solid #dc2626'
-      },
-      warning: {
-        backgroundColor: '#f59e0b',
-        color: 'white',
-        border: '1px solid #d97706'
-      },
-      info: {
-        backgroundColor: '#3b82f6',
-        color: 'white',
-        border: '1px solid #2563eb'
-      }
-    };
-
-    return {
-      ...baseStyles,
-      ...positionStyles[position],
-      ...typeStyles[type]
-    };
-  };
-
-  const getIcon = () => {
-    switch (type) {
-      case 'success':
-        return '✓';
-      case 'error':
-        return '✕';
-      case 'warning':
-        return '⚠';
-      case 'info':
-        return 'ℹ';
-      default:
-        return '✓';
-    }
-  };
-
+  const isError = type === 'error';
+  // A static toast sits inside ToastProvider's persistent live regions, so it carries no role itself.
+  const live = position === 'static' ? {} : { role: isError ? 'alert' : 'status', 'aria-atomic': true };
   return (
-    <div style={getToastStyles()}>
-      <span style={{ fontSize: '1rem', fontWeight: 'bold' }}>
-        {getIcon()}
-      </span>
-      <span style={{ flex: 1 }}>{message}</span>
-      <button
-        onClick={handleClose}
-        style={{
-          background: 'none',
-          border: 'none',
-          color: 'inherit',
-          fontSize: '1.25rem',
-          cursor: 'pointer',
-          padding: '0',
-          lineHeight: 1,
-          opacity: 0.7
-        }}
-        onMouseEnter={(e) => e.target.style.opacity = 1}
-        onMouseLeave={(e) => e.target.style.opacity = 0.7}
-      >
-        ×
+    <div className={`ryc-toast ryc-toast--${type} ryc-toast--${position}${exiting ? ' is-exiting' : ''}`} {...live}>
+      <span className="ryc-toast__message">{message}</span>
+      <button type="button" className="ryc-toast__close" onClick={close} aria-label="Dismiss notification">
+        <span aria-hidden="true">×</span>
       </button>
     </div>
   );

@@ -1,0 +1,6 @@
+/* Missing details / correction form. Section layout comes from CourtDetails.css. */
+.verify__intro { display: flex; flex-direction: column; gap: 8px; }
+.verify__intro p { max-width: 65ch; margin: 0; }
+.verify__open { align-self: flex-start; }
+.verify__form { max-width: 480px; }
+.verify__buttons { display: flex; flex-wrap: wrap; gap: 16px; }

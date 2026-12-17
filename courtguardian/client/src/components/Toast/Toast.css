@@ -1,0 +1,57 @@
+/* Bottom-left dock: toasts above, PWA bars (portalled into #ryc-dock-slot) below, so they never overlap. */
+.ryc-dock {
+  position: fixed;
+  z-index: 1090;
+  left: var(--gutter-l);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100vw - var(--gutter-l) - var(--gutter-r));
+  pointer-events: none;
+}
+.ryc-dock > *, .ryc-dock__slot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ryc-dock .ryc-toast, .ryc-dock .ryc-pwa-banner { pointer-events: auto; }
+
+.ryc-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, 100%);
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 4px 0 16px;
+  border-radius: var(--radius);
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity var(--dur) ease;
+}
+.ryc-toast.is-exiting { opacity: 0; }
+
+.ryc-toast--top-right, .ryc-toast--top-left, .ryc-toast--bottom-right, .ryc-toast--bottom-left { position: fixed; z-index: 1090; }
+.ryc-toast--top-right { top: 16px; right: var(--gutter-r); }
+.ryc-toast--top-left { top: 16px; left: var(--gutter-l); }
+.ryc-toast--bottom-right { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: var(--gutter-r); }
+.ryc-toast--bottom-left { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: var(--gutter-l); }
+
+.ryc-toast__message { flex: 1; min-width: 0; padding-block: 12px; line-height: 1.4; }
+.ryc-toast__close {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  opacity: .7;
+  cursor: pointer;
+}
+.ryc-toast__close:hover, .ryc-toast__close:focus-visible { opacity: 1; }
+.ryc-toast__close:focus-visible { outline-color: var(--bg); outline-offset: -4px; }

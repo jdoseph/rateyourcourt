@@ -1,168 +1,161 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import LoginModal from './components/Login/LoginModal';
-import RegisterModal from './components/Login/RegisterModal';
-import CourtDetails from './components/Court/CourtDetails';
-import HomePage from './components/Homepage/HomePage';
-import SearchResults from './components/Homepage/SearchResults';
-import AppUserProfile from './components/Profile/AppUserProfile';
-import UserProfile from './components/Profile/UserProfile';
-import AboutUs from './components/About/AboutUs';
+import { createPortal } from 'react-dom';
+import Dropdown from 'react-bootstrap/Dropdown';
+import AuthModal from './components/Login/AuthModal';
+import UserMenu from './components/Login/UserMenu';
+import { GOOGLE_CLIENT_ID } from './components/Login/GoogleSignIn';
 import PWAInstallBanner from './components/PWA/PWAInstallBanner';
 import OfflineIndicator from './components/PWA/OfflineIndicator';
-import { getToken, logout as logoutHelper, getUserProfile } from './api';
-import { initializePWA } from './utils/pwa';
+import UpdatePrompt from './components/PWA/UpdatePrompt';
+import { StateBlock } from './components/ui';
+import { useAuth } from './context/AuthContext';
+import { useTheme } from './context/ThemeContext';
+import './AppShell.css';
 
-function App() {
-  const [user, setUser] = useState(null);
-  const [courts, setCourts] = useState([]);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showRegisterModal, setShowRegisterModal] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
+const HomePage = lazy(() => import('./components/Homepage/HomePage'));
+const SearchResults = lazy(() => import('./components/Homepage/SearchResults'));
+const CourtDetails = lazy(() => import('./components/Court/CourtDetails'));
+const UserProfile = lazy(() => import('./components/Profile/UserProfile'));
+const AboutUs = lazy(() => import('./components/About/AboutUs'));
 
-  const handleLogout = () => {
-    logoutHelper();
-    setUser(null);
-    setAuthLoading(false); // Ensure we're not stuck in loading state
-  };
+function CourtDetailsRoute() {
+  const { id } = useParams();
+  return <CourtDetails courtId={id} />;
+}
 
-  const handleUserUpdate = (updatedUser) => {
-    setUser(updatedUser);
-  };
-
-  // Load user profile on app start if token exists
-  useEffect(() => {
-    const loadUserProfile = async () => {
-      try {
-        const token = getToken();
-        if (token) {
-          try {
-            const data = await getUserProfile();
-            if (!data.error && data.user) {
-              setUser(data.user);
-            } else {
-              // Token might be expired or invalid, remove it
-              console.warn('Failed to load user profile, removing token');
-              localStorage.removeItem('token');
-            }
-          } catch (error) {
-            console.error('Error loading user profile:', error);
-            // Remove potentially invalid token
-            localStorage.removeItem('token');
-          }
-        }
-
-        // Initialize PWA features
-        initializePWA();
-
-      } catch (error) {
-        console.error('Critical error during app initialization:', error);
-      } finally {
-        // Always set loading to false after attempting to load
-        setAuthLoading(false);
-      }
-    };
-
-    loadUserProfile();
-  }, []); // Remove user dependency to prevent re-runs
-
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  const next = theme === 'dark' ? 'light' : 'dark';
   return (
-    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
-      <Router>
-        <div>
-          <nav
-            className="app-nav py-3 rounded-4 d-flex align-items-center justify-content-between flex-nowrap"
-          >
-            <Link className="icon-logo-navbar flex-shrink-0" to="/">
-              <img src="/icon-logo.svg" alt="RYC logo" className="app-logo" />
-            </Link>
-
-            <div className="buttons-navbar d-flex align-items-center flex-shrink-0">
-              {authLoading ? (
-                <div className="d-flex align-items-center">
-                  <div className="spinner-border spinner-border-sm text-primary" role="status">
-                    <span className="visually-hidden">Loading...</span>
-                  </div>
-                </div>
-              ) : user ? (
-                <div className='d-flex gap-2'>
-                  <AppUserProfile user={user} onLogout={handleLogout} />
-                </div>
-              ) : (
-                <div className="d-flex align-items-center gap-2">
-                  <button
-                    className="btn login-button"
-                    onClick={() => setShowLoginModal(true)}
-                  >
-                    Login
-                  </button>
-                  <button
-                    className="btn register-button"
-                    onClick={() => setShowRegisterModal(true)}
-                  >
-                    Register
-                  </button>
-                </div>
-              )}
-            </div>
-          </nav>
-
-          <Routes>
-            <Route path="/" element={<HomePage courts={courts} />} />
-            <Route path="/search" element={<SearchResults />} />
-            <Route path="/courts/:id" element={<CourtDetailsWrapper user={user} />} />
-            <Route path="/profile" element={<UserProfile user={user} onLogout={handleLogout} onUserUpdate={handleUserUpdate} />} />
-            <Route path="/about" element={<AboutUs />} />
-            <Route path="/courtlist" />
-            <Route path="*" element={<Navigate to="/" />} />
-          </Routes>
-
-          <LoginModal
-            show={showLoginModal}
-            onHide={() => setShowLoginModal(false)}
-            onLogin={(userData) => {
-              setUser(userData);
-              setShowLoginModal(false);
-              setAuthLoading(false); // Ensure loading state is reset
-            }}
-          />
-
-          <RegisterModal show={showRegisterModal}
-            onHide={() => setShowRegisterModal(false)}
-            onRegister={(userData) => {
-              setUser(userData);
-              setShowRegisterModal(false);
-              setAuthLoading(false); // Ensure loading state is reset
-            }}
-          />
-
-          <footer
-            style={{
-              textAlign: 'center',
-              padding: '1rem',
-              backgroundColor: '#f9fafb',
-              color: '#6b7280',
-              fontSize: '0.9rem',
-            }}
-          >
-            Developed by <a href="https://instagram.com/jdoseph">Joseph Do</a>  © 2025
-          </footer>
-
-          {/* PWA Components */}
-          <OfflineIndicator />
-          <PWAInstallBanner />
-
-        </div>
-      </Router>
-    </GoogleOAuthProvider>
+    <button
+      type="button"
+      className="ryc-btn ryc-btn--icon"
+      onClick={toggleTheme}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+    >
+      <i className={`bi ${theme === 'dark' ? 'bi-sun' : 'bi-moon'}`} aria-hidden="true" />
+    </button>
   );
 }
 
-function CourtDetailsWrapper({ user }) {
-  const { id } = useParams();
-  if (!id || id.trim().length === 0) return <p>Invalid court ID.</p>;
-  return <CourtDetails courtId={id} user={user} />;
+// Mobile only: About, theme and (logged out) auth actions behind one menu.
+function MobileMenu({ user, onAuth }) {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <Dropdown align="end" className="ryc-nav__menu">
+      <Dropdown.Toggle variant="link" className="ryc-nav__menu-toggle" aria-label="Menu">
+        <i className="bi bi-list" aria-hidden="true" />
+      </Dropdown.Toggle>
+      <Dropdown.Menu>
+        <Dropdown.Item as={Link} to="/about">About</Dropdown.Item>
+        <Dropdown.Item as="button" onClick={toggleTheme}>
+          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        </Dropdown.Item>
+        {!user && (
+          <>
+            <Dropdown.Divider />
+            <Dropdown.Item as="button" onClick={() => onAuth('login')}>Log in</Dropdown.Item>
+            <Dropdown.Item as="button" onClick={() => onAuth('register')}>Sign up</Dropdown.Item>
+          </>
+        )}
+      </Dropdown.Menu>
+    </Dropdown>
+  );
 }
 
-export default App;
+// PWA bars render into ToastProvider's bottom-left dock so toasts stack above them instead of over them.
+function DockPortal({ children }) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => setSlot(document.getElementById('ryc-dock-slot')), []);
+  return slot ? createPortal(children, slot) : null;
+}
+
+function AppShell() {
+  const { user, loading } = useAuth();
+  const [authModal, setAuthModal] = useState({ show: false, mode: 'login' });
+  const openAuth = (mode) => setAuthModal({ show: true, mode });
+
+  // Any component can open the modal: window.dispatchEvent(new CustomEvent('auth:open', { detail: 'register' })).
+  useEffect(() => {
+    const onOpen = (e) => setAuthModal({ show: true, mode: e.detail === 'register' ? 'register' : 'login' });
+    window.addEventListener('auth:open', onOpen);
+    return () => window.removeEventListener('auth:open', onOpen);
+  }, []);
+
+  return (
+    <>
+      <a className="ryc-skip-link" href="#main">Skip to content</a>
+      <header className="ryc-nav">
+        <nav className="ryc-nav__inner" aria-label="Main">
+          <Link to="/" className="ryc-nav__brand">Rate Your Court</Link>
+          <div className="ryc-nav__links">
+            <NavLink to="/search?show=all" className="ryc-nav__link">Search</NavLink>
+            <NavLink to="/about" className="ryc-nav__link ryc-nav__wide">About</NavLink>
+            <span className="ryc-nav__wide"><ThemeToggle /></span>
+            {loading ? (
+              <span className="ryc-nav__status" role="status">
+                <span className="visually-hidden">Checking sign-in…</span>
+              </span>
+            ) : user ? (
+              <UserMenu />
+            ) : (
+              <>
+                <button type="button" className="ryc-nav__link ryc-nav__wide" onClick={() => openAuth('login')}>
+                  Log in
+                </button>
+                <button type="button" className="ryc-btn ryc-nav__wide" onClick={() => openAuth('register')}>
+                  Sign up
+                </button>
+              </>
+            )}
+            <MobileMenu user={user} onAuth={openAuth} />
+          </div>
+        </nav>
+      </header>
+      <OfflineIndicator />
+
+      <main id="main" className="ryc-main" tabIndex={-1}>
+        <Suspense fallback={<div className="ryc-page"><StateBlock variant="loading" /></div>}>
+          <Routes>
+            <Route path="/" element={<HomePage onSignUp={() => openAuth('register')} />} />
+            <Route path="/search" element={<SearchResults />} />
+            <Route path="/courts/:id" element={<CourtDetailsRoute />} />
+            <Route path="/profile" element={<UserProfile />} />
+            <Route path="/about" element={<AboutUs onSignUp={() => openAuth('register')} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </main>
+
+      <footer className="ryc-footer">
+        <p className="ryc-footer__line">
+          Rate Your Court · <Link to="/search?show=all">Search</Link> · <Link to="/about">About</Link> · © {new Date().getFullYear()}
+        </p>
+      </footer>
+
+      <AuthModal
+        show={authModal.show}
+        mode={authModal.mode}
+        onModeChange={openAuth}
+        onHide={() => setAuthModal((m) => ({ ...m, show: false }))}
+      />
+
+      <DockPortal>
+        <UpdatePrompt />
+        <PWAInstallBanner />
+      </DockPortal>
+    </>
+  );
+}
+
+export default function App() {
+  const app = (
+    <Router>
+      <AppShell />
+    </Router>
+  );
+  return GOOGLE_CLIENT_ID ? <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>{app}</GoogleOAuthProvider> : app;
+}

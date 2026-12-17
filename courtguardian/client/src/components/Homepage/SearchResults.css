@@ -1,0 +1,14 @@
+.search-page { display: flex; flex-direction: column; gap: 24px; }
+.search-page__head { display: flex; flex-direction: column; gap: 4px; }
+.search-page__title { font-size: 32px; }
+.search-page__title:focus { outline: none; }
+.search-page__note { margin: 0; color: var(--muted); }
+.search-page__more { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+
+.search-filters { display: flex; flex-direction: column; gap: 8px; }
+.search-filters__count { font-size: 13px; color: var(--faint); }
+.search-filters__active { display: flex; flex-wrap: wrap; gap: 8px; margin-inline: -4px; }
+.search-filters__active .ryc-btn { color: var(--muted); font-weight: 400; }
+.search-page__more p { margin: 0; }
+/* Sport tabs scroll sideways instead of wrapping onto a second ruled line. */
+.search-filters .ryc-tabs { column-gap: 20px; row-gap: 0; }

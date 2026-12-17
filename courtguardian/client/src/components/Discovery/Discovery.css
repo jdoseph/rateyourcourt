@@ -1,0 +1,27 @@
+/* Search by location + admin discovery: flat form over hairline result rows (MINIMAL.md) */
+.disc-panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.disc-modes [aria-pressed="true"] { border-bottom-color: var(--fg); color: var(--fg); }
+.disc { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+
+.disc-form { display: grid; max-width: 640px; }
+.disc-form > .ryc-btn { justify-self: start; }
+.disc-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.disc-form legend { grid-column: 1 / -1; margin-bottom: 8px; }
+
+.disc-address-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.disc-address-row .ryc-input { flex: 1 1 16rem; min-width: 0; }
+.disc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); column-gap: 16px; }
+
+.disc-note { margin: 0; font-size: 13px; color: var(--warn); }
+
+.disc-results { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
+.disc-results > .ryc-list { align-self: stretch; }
+.disc-results__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+.disc-results p { margin: 0; }
+.disc-stats { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; }
+.disc-stats > div { display: flex; gap: 6px; }
+.disc-stats dd { margin: 0; color: var(--fg); }
+
+.disc-row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.disc-row__name { font-weight: 500; overflow-wrap: anywhere; }
+.disc-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }

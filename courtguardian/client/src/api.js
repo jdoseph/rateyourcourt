@@ -1,233 +1,150 @@
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+export const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
 
-export async function register({ username, email, password }) {
-  const res = await fetch(`${API_BASE}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, email, password }),
-  });
-  return res.json();
+const TOKEN_KEY = 'token';
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
 }
 
-export async function login({ email, password }) {
-  const res = await fetch(`${API_BASE}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  return res.json();
+function tokenExpired(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false; // not a decodable JWT: let the server decide
+  }
 }
 
-export function saveToken(token) {
-  localStorage.setItem('token', token);
-  
-  // Dispatch a custom login event for components to listen to
-  window.dispatchEvent(new Event('login'));
+function notifyExpired() {
+  // Deferred so listeners never set state while another component renders.
+  setTimeout(() => window.dispatchEvent(new Event('auth:expired')), 0);
 }
 
 export function getToken() {
-  return localStorage.getItem('token');
+  let token;
+  try {
+    token = localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+  if (token && tokenExpired(token)) {
+    clearToken();
+    notifyExpired();
+    return null;
+  }
+  return token;
+}
+
+export function setToken(token) {
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // storage blocked (private mode): the session lasts until reload
+  }
+}
+
+export function clearToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // storage blocked: nothing stored
+  }
+}
+
+const API_ORIGIN = /^https?:\/\//i.test(API_BASE_URL) ? new URL(API_BASE_URL).origin : '';
+
+export function resolveMediaUrl(path) {
+  if (!path) return '';
+  if (/^(https?:|data:|blob:)/i.test(path) || path.startsWith('//')) return path;
+  return `${API_ORIGIN}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
+function isPlainBody(body) {
+  return body !== undefined && body !== null
+    && !(body instanceof FormData) && !(body instanceof Blob)
+    && !(body instanceof URLSearchParams) && typeof body !== 'string';
+}
+
+export async function apiFetch(path, { method = 'GET', body, auth = true, signal, headers } = {}) {
+  const finalHeaders = { ...headers };
+  let payload = body;
+  if (isPlainBody(body)) {
+    finalHeaders['Content-Type'] = 'application/json';
+    payload = JSON.stringify(body);
+  }
+  const token = auth ? getToken() : null;
+  if (token) finalHeaders.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${API_BASE_URL}${path}`, { method, headers: finalHeaders, body: payload, signal });
+
+  if (res.status === 204) return null;
+  const isJson = (res.headers.get('content-type') || '').includes('application/json');
+  const data = isJson ? await res.json().catch(() => null) : null;
+
+  if (!res.ok) {
+    if (res.status === 401 && token) {
+      clearToken();
+      notifyExpired();
+    }
+    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+  }
+  return data;
+}
+
+// Legacy helpers return the server's { error } instead of throwing, as callers expect.
+function legacy(path, options) {
+  return apiFetch(path, options).catch((err) => {
+    if (err instanceof ApiError) return { error: err.message, status: err.status };
+    throw err;
+  });
+}
+
+export function saveToken(token) {
+  setToken(token);
+  window.dispatchEvent(new Event('login'));
 }
 
 export function logout() {
-  localStorage.removeItem('token');
-  
-  // Dispatch a custom logout event for components to listen to
+  clearToken();
   window.dispatchEvent(new Event('logout'));
 }
 
-// Get current user profile
-export async function getUserProfile() {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const register = ({ username, email, password }) =>
+  legacy('/auth/register', { method: 'POST', body: { username, email, password }, auth: false });
 
-  const res = await fetch(`${API_BASE}/users/profile`, {
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
+export const login = ({ email, password }) =>
+  legacy('/auth/login', { method: 'POST', body: { email, password }, auth: false });
 
-// Update user avatar colors
-export async function updateAvatarColors(colors) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const getUserProfile = () => legacy('/users/profile');
 
-  const res = await fetch(`${API_BASE}/users/avatar-colors`, {
-    method: 'PUT',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(colors),
-  });
-  return res.json();
-}
+export const updateAvatarColors = (colors) => legacy('/users/avatar-colors', { method: 'PUT', body: colors });
 
-// Update user password
-export async function updatePassword({ currentPassword, newPassword }) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const updatePassword = ({ currentPassword, newPassword }) =>
+  legacy('/users/password', { method: 'PUT', body: { currentPassword, newPassword } });
 
-  const res = await fetch(`${API_BASE}/users/password`, {
-    method: 'PUT',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ currentPassword, newPassword }),
-  });
-  return res.json();
-}
+export const updateNotificationSettings = (settings) =>
+  legacy('/users/notification-settings', { method: 'PUT', body: settings });
 
-// Update notification settings
-export async function updateNotificationSettings(settings) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const updatePrivacySettings = (settings) =>
+  legacy('/users/privacy-settings', { method: 'PUT', body: settings });
 
-  const res = await fetch(`${API_BASE}/users/notification-settings`, {
-    method: 'PUT',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(settings),
-  });
-  return res.json();
-}
+export const deleteAccount = () => legacy('/users/account', { method: 'DELETE' });
 
-// Update privacy settings
-export async function updatePrivacySettings(settings) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const getUserReviews = () => legacy('/users/reviews');
 
-  const res = await fetch(`${API_BASE}/users/privacy-settings`, {
-    method: 'PUT',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(settings),
-  });
-  return res.json();
-}
+export const updateReview = (reviewId, { rating, comment }) =>
+  legacy(`/users/reviews/${reviewId}`, { method: 'PUT', body: { rating, comment } });
 
-// Delete user account
-export async function deleteAccount() {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const deleteReview = (reviewId) => legacy(`/users/reviews/${reviewId}`, { method: 'DELETE' });
 
-  const res = await fetch(`${API_BASE}/users/account`, {
-    method: 'DELETE',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
+export const getUserSavedCourts = () => legacy('/users/saved-courts');
 
-// Get user's reviews
-export async function getUserReviews() {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
+export const saveCourtForUser = (courtId) => legacy(`/users/saved-courts/${courtId}`, { method: 'POST' });
 
-  const res = await fetch(`${API_BASE}/users/reviews`, {
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
+export const removeSavedCourt = (courtId) => legacy(`/users/saved-courts/${courtId}`, { method: 'DELETE' });
 
-// Update a review
-export async function updateReview(reviewId, { rating, comment }) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
-
-  const res = await fetch(`${API_BASE}/users/reviews/${reviewId}`, {
-    method: 'PUT',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ rating, comment }),
-  });
-  return res.json();
-}
-
-// Delete a review
-export async function deleteReview(reviewId) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
-
-  const res = await fetch(`${API_BASE}/users/reviews/${reviewId}`, {
-    method: 'DELETE',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
-
-// Get user's saved courts
-export async function getUserSavedCourts() {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
-
-  const res = await fetch(`${API_BASE}/users/saved-courts`, {
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
-
-// Save a court
-export async function saveCourtForUser(courtId) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
-
-  const res = await fetch(`${API_BASE}/users/saved-courts/${courtId}`, {
-    method: 'POST',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
-
-// Remove a saved court
-export async function removeSavedCourt(courtId) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
-
-  const res = await fetch(`${API_BASE}/users/saved-courts/${courtId}`, {
-    method: 'DELETE',
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
-
-// Check if a court is saved by user
-export async function isCourtSavedByUser(courtId) {
-  const token = getToken();
-  if (!token) return { error: 'No token found' };
-
-  const res = await fetch(`${API_BASE}/users/saved-courts/${courtId}/status`, {
-    headers: { 
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-  });
-  return res.json();
-}
+export const isCourtSavedByUser = (courtId) => legacy(`/users/saved-courts/${courtId}/status`);

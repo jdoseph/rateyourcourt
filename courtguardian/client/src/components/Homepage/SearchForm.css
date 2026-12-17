@@ -1,0 +1,14 @@
+/* Sport | query | Search, joined into one control row. */
+.court-search { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) auto; width: 100%; }
+.court-search > * { position: relative; }
+.court-search > :focus-visible { z-index: 1; }
+.court-search__sport { border-radius: var(--radius) 0 0 var(--radius); }
+.court-search__input { margin-left: -1px; border-radius: 0; }
+.court-search__submit { margin-left: -1px; border-radius: 0 var(--radius) var(--radius) 0; }
+.court-search__submit:hover:not(:disabled) { opacity: .86; }
+
+@media (max-width: 560px) {
+  .court-search { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .court-search__sport { grid-column: 1 / -1; border-radius: var(--radius); }
+  .court-search__input { margin-left: 0; border-radius: var(--radius) 0 0 var(--radius); }
+}
