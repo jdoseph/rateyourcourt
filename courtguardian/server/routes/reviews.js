@@ -104,7 +104,7 @@ router.post('/', authenticateToken, async (req, res) => {
     const existing = await pool.query('SELECT 1 FROM reviews WHERE court_id = $1 AND user_id = $2', [courtId, req.user.id]);
     if (existing.rows.length > 0) return res.status(409).json({ error: 'You have already reviewed this court' });
 
-    // shortcut: the pre-check still races until migration 009's unique index exists; ON CONFLICT then closes it.
+    // reviews_court_user_key closes the race the pre-check leaves open.
     const result = await pool.query(
       `INSERT INTO reviews (court_id, user_id, rating, comment)
        VALUES ($1, $2, $3, $4)

@@ -51,7 +51,6 @@ function isValidCourt(place) {
 function transformToCourtData(place, sportType) {
   return {
     name: place.name,
-    sport_type: sportType,
     sport_types: [sportType],
     address: place.formatted_address,
     latitude: place.geometry?.location?.lat,
@@ -68,11 +67,6 @@ function transformToCourtData(place, sportType) {
     } : null,
     // Google sends 0 for free places; the courts CHECK only allows 1..4.
     price_level: [1, 2, 3, 4].includes(place.price_level) ? place.price_level : null,
-    photos: place.photos ? place.photos.map(p => ({
-      photo_reference: p.photo_reference,
-      width: p.width,
-      height: p.height,
-    })) : null,
     verification_status: 'pending',
     discovery_source: 'google_places',
     surface_type: '?',
@@ -147,7 +141,7 @@ class GooglePlacesService {
     this.requireKey();
     const data = await this.get('/place/details/json', {
       place_id: placeId,
-      fields: 'place_id,name,formatted_address,geometry,rating,user_ratings_total,formatted_phone_number,website,opening_hours,price_level,photos,types,business_status',
+      fields: 'place_id,name,formatted_address,geometry,rating,user_ratings_total,formatted_phone_number,website,opening_hours,price_level,types,business_status',
     });
     return data.result;
   }

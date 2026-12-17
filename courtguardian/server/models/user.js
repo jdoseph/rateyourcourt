@@ -15,12 +15,9 @@ async function createUser(username, email, password) {
   return result.rows[0];
 }
 
-// Case-insensitive: rows created before emails were lowercased may be mixed case.
+// Case-insensitive: rows created before emails were lowercased may be mixed case (unique on lower(email)).
 async function findUserByEmail(email) {
-  const result = await pool.query(
-    'SELECT * FROM users WHERE LOWER(email) = LOWER($1) ORDER BY (email = $1) DESC LIMIT 1',
-    [email]
-  );
+  const result = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1)', [email]);
   return result.rows[0];
 }
 
@@ -64,17 +61,12 @@ async function updateUserPassword(userId, currentPassword, newPassword) {
   }
 
   const hashed = await bcrypt.hash(newPassword, SALT_ROUNDS);
-  try {
-    const result = await pool.query(
-      `UPDATE users SET password = $1, token_version = COALESCE(token_version, 0) + 1 WHERE id = $2
-       RETURNING ${PUBLIC_COLUMNS}, token_version`,
-      [hashed, userId]
-    );
-    return result.rows[0];
-  } catch (err) {
-    if (err.code !== '42703') throw err; // migration 008 not applied yet
-    return updateUser(userId, 'password', hashed);
-  }
+  const result = await pool.query(
+    `UPDATE users SET password = $1, token_version = token_version + 1 WHERE id = $2
+     RETURNING ${PUBLIC_COLUMNS}, token_version`,
+    [hashed, userId]
+  );
+  return result.rows[0];
 }
 
 async function createGoogleUser({ email, username, googleId, avatar }) {
@@ -88,19 +80,13 @@ async function createGoogleUser({ email, username, googleId, avatar }) {
 // Registration never verifies email, so a password set before linking may belong to someone else:
 // drop it and revoke every old token in the same UPDATE.
 async function linkGoogleId(userId, googleId) {
-  try {
-    const { rows } = await pool.query(
-      `UPDATE users SET google_id = $1, password = NULL, token_version = COALESCE(token_version, 0) + 1
-       WHERE id = $2 AND google_id IS NULL RETURNING ${PUBLIC_COLUMNS}, token_version`,
-      [googleId, userId]
-    );
-    if (!rows[0]) throw httpError(409, 'This email is linked to a different Google account');
-    return rows[0];
-  } catch (err) {
-    // Before migration 008 the password cannot be cleared: refuse to link rather than keep it.
-    if (err.code !== '42703' && err.code !== '23502') throw err;
-    throw httpError(409, 'An account with this email already exists. Log in with your password.');
-  }
+  const { rows } = await pool.query(
+    `UPDATE users SET google_id = $1, password = NULL, token_version = token_version + 1
+     WHERE id = $2 AND google_id IS NULL RETURNING ${PUBLIC_COLUMNS}, token_version`,
+    [googleId, userId]
+  );
+  if (!rows[0]) throw httpError(409, 'This email is linked to a different Google account');
+  return rows[0];
 }
 
 async function deleteUser(userId) {

@@ -12,22 +12,8 @@ function signToken(user) {
   );
 }
 
-// Until migration 008 adds users.token_version, fall back to a query without it (no revocation).
-// Re-probe every minute so applying 008 without a restart turns revocation on.
-const PROBE_MS = 60_000;
-let noTokenVersionSince = 0;
 async function loadUser(id) {
-  if (Date.now() - noTokenVersionSince >= PROBE_MS) {
-    try {
-      const { rows } = await pool.query('SELECT id, username, role, token_version FROM users WHERE id = $1', [id]);
-      noTokenVersionSince = 0;
-      return rows[0];
-    } catch (err) {
-      if (err.code !== '42703') throw err;
-      noTokenVersionSince = Date.now();
-    }
-  }
-  const { rows } = await pool.query('SELECT id, username, role FROM users WHERE id = $1', [id]);
+  const { rows } = await pool.query('SELECT id, username, role, token_version FROM users WHERE id = $1', [id]);
   return rows[0];
 }
 
@@ -43,7 +29,7 @@ async function userFromHeader(header) {
   }
   // Load from the db so deleted users, role changes and password changes take effect immediately.
   const user = await loadUser(payload.id);
-  if (!user || (user.token_version || 0) !== (payload.tv || 0)) return null;
+  if (!user || user.token_version !== (payload.tv || 0)) return null;
   return { id: user.id, username: user.username, role: user.role };
 }
 

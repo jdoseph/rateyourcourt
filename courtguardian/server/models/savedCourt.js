@@ -1,26 +1,15 @@
 const pool = require('../db');
 const { httpError } = require('./user');
+const { COURTS_WITH_STATS } = require('../db/courts');
 
 // Get all saved courts for a user with court details and average ratings
 async function getUserSavedCourts(userId) {
   const result = await pool.query(
-    `SELECT 
-       sc.id as saved_id,
-       sc.created_at,
-       c.id,
-       c.name,
-       c.address,
-       c.sport_types,
-       c.surface_type,
-       c.court_count,
-       c.lighting,
-       COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0) as average_rating,
-       COUNT(r.id) as review_count
+    `SELECT sc.created_at, c.id, c.name, c.address, c.sport_types, c.surface_type, c.court_count, c.lighting,
+            s.average_rating, s.review_count
      FROM saved_courts sc
-     JOIN courts c ON sc.court_id = c.id
-     LEFT JOIN reviews r ON c.id = r.court_id
+     JOIN ${COURTS_WITH_STATS} ON c.id = sc.court_id
      WHERE sc.user_id = $1
-     GROUP BY sc.id, sc.created_at, c.id, c.name, c.address, c.sport_types, c.surface_type, c.court_count, c.lighting
      ORDER BY sc.created_at DESC`,
     [userId]
   );
@@ -33,7 +22,7 @@ async function saveCourtForUser(userId, courtId) {
     const result = await pool.query(
       `INSERT INTO saved_courts (user_id, court_id) 
        VALUES ($1, $2) 
-       RETURNING id, created_at`,
+       RETURNING court_id, created_at`,
       [userId, courtId]
     );
     return result.rows[0];
@@ -53,7 +42,7 @@ async function removeSavedCourt(userId, courtId) {
   const result = await pool.query(
     `DELETE FROM saved_courts 
      WHERE user_id = $1 AND court_id = $2 
-     RETURNING id`,
+     RETURNING court_id`,
     [userId, courtId]
   );
   return result.rows[0];
@@ -62,7 +51,7 @@ async function removeSavedCourt(userId, courtId) {
 // Check if a court is saved by a user
 async function isCourtSavedByUser(userId, courtId) {
   const result = await pool.query(
-    `SELECT id FROM saved_courts 
+    `SELECT 1 FROM saved_courts 
      WHERE user_id = $1 AND court_id = $2`,
     [userId, courtId]
   );
