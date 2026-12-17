@@ -54,4 +54,12 @@ function buildCourtFilters({ sport, searchTerm }, startIdx = 1, alias = 'c') {
   return { clauses, params };
 }
 
-module.exports = { clampInt, clampLimit, clampOffset, parseRating, normalizeSportTypes, escapeLike, buildCourtFilters };
+// Whitelisted ORDER BY for GET /api/courts?sort=; unknown values fall back to name.
+const COURT_SORTS = {
+  name: 'c.name, c.id',
+  rating: 'r.average_rating DESC NULLS LAST, r.review_count DESC, c.name, c.id',
+  reviews: 'r.review_count DESC, c.name, c.id',
+};
+const courtOrderBy = (sort) => (typeof sort === 'string' && Object.hasOwn(COURT_SORTS, sort) ? COURT_SORTS[sort] : COURT_SORTS.name);
+
+module.exports = { courtOrderBy, clampInt, clampLimit, clampOffset, parseRating, normalizeSportTypes, escapeLike, buildCourtFilters };

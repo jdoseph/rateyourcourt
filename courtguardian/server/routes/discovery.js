@@ -4,7 +4,7 @@ const discoveryStore = require('../services/discoveryStore');
 const { parseCoordinates, clampRadius, snapArea, placesErrorResponse, safeErrorSummary, MAX_RADIUS } = require('../services/discoveryHelpers');
 const { ALLOWED_SPORTS } = require('../constants');
 const authenticateToken = require('../middleware/auth');
-const { expensiveLimiter } = require('../middleware/rateLimit');
+const { expensiveLimiter, geocodeLimiter } = require('../middleware/rateLimit');
 const { requireAdmin, requireModerator } = require('../middleware/adminAuth');
 const pool = require('../db');
 
@@ -17,7 +17,8 @@ function sendPlacesError(res, error, fallback) {
   res.status(status).json({ error: message });
 }
 
-router.post('/geocode', authenticateToken, expensiveLimiter, async (req, res) => {
+// Public: the homepage address search runs before sign-in, so a strict per-IP limit guards the quota.
+router.post('/geocode', geocodeLimiter, async (req, res) => {
   const address = typeof req.body?.address === 'string' ? req.body.address.trim() : '';
   if (!address) return res.status(400).json({ error: 'Address is required' });
   if (address.length > 200) return res.status(400).json({ error: 'Address is too long' });
@@ -29,7 +30,7 @@ router.post('/geocode', authenticateToken, expensiveLimiter, async (req, res) =>
   }
 });
 
-router.post('/reverse-geocode', authenticateToken, expensiveLimiter, async (req, res) => {
+router.post('/reverse-geocode', geocodeLimiter, async (req, res) => {
   const coords = parseCoordinates(req.body?.latitude, req.body?.longitude);
   if (!coords) return res.status(400).json({ error: 'Valid latitude and longitude are required' });
 

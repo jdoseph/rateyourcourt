@@ -70,14 +70,14 @@ router.get('/', optionalAuth, async (req, res) => {
 
     res.json(reviewResult.rows.map(review => {
       const isOwnReview = Boolean(currentUserId) && review.user_id === currentUserId;
-      // showReviews controls whether the author's avatar is shown; defaults to visible.
+      // showReviews=false hides the author's name and avatar (same rule as photos.js); defaults to visible.
       const showAvatar = (review.privacy_settings || {}).showReviews !== false || isOwnReview;
       return {
         id: review.id,
         rating: review.rating,
         comment: review.comment,
         created_at: review.created_at,
-        username: review.username,
+        username: showAvatar ? review.username : null,
         avatar_colors: showAvatar ? review.avatar_colors : null,
         show_avatar: showAvatar,
         is_own_review: isOwnReview,

@@ -57,3 +57,13 @@ test('storagePathFromUrl extracts bucket paths and ignores legacy paths', () => 
   assert.equal(storagePathFromUrl('court-photos', '/uploads/court-photos/a.webp'), null);
   assert.equal(storagePathFromUrl('court-photos', null), null);
 });
+
+test('courtOrderBy whitelists sort values and defaults to name', () => {
+  const { courtOrderBy } = require('../utils/validate');
+  assert.equal(courtOrderBy('name'), 'c.name, c.id');
+  assert.match(courtOrderBy('rating'), /^r\.average_rating DESC NULLS LAST, r\.review_count DESC/);
+  assert.match(courtOrderBy('reviews'), /^r\.review_count DESC/);
+  for (const bad of [undefined, '', 'constructor', '__proto__', 'name; DROP TABLE courts', ['rating']]) {
+    assert.equal(courtOrderBy(bad), 'c.name, c.id');
+  }
+});

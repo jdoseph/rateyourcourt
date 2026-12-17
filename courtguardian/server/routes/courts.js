@@ -5,7 +5,7 @@ const authenticateToken = require('../middleware/auth');
 const { requireAdmin } = require('../middleware/adminAuth');
 const { ALLOWED_SPORTS } = require('../constants');
 const { sendError } = require('../utils/http');
-const { clampInt, clampLimit, clampOffset, normalizeSportTypes, buildCourtFilters } = require('../utils/validate');
+const { courtOrderBy, clampInt, clampLimit, clampOffset, normalizeSportTypes, buildCourtFilters } = require('../utils/validate');
 const { deletePhotoFiles } = require('../utils/supabaseStorage');
 
 const ratingsJoin = (alias) => `
@@ -159,7 +159,7 @@ router.get('/count', async (req, res) => {
   }
 });
 
-// GET /api/courts?sport_type&searchTerm&limit(1..100, default 20)&offset
+// GET /api/courts?sport_type&searchTerm&sort(name|rating|reviews)&limit(1..100, default 20)&offset
 router.get('/', async (req, res) => {
   try {
     const { clauses, params } = buildCourtFilters({ sport: req.query.sport_type, searchTerm: req.query.searchTerm });
@@ -169,7 +169,7 @@ router.get('/', async (req, res) => {
       `SELECT c.*, r.average_rating, r.review_count
        FROM courts c ${ratingsJoin('c')}
        ${where}
-       ORDER BY c.name, c.id
+       ORDER BY ${courtOrderBy(req.query.sort)}
        LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params
     );
@@ -216,6 +216,21 @@ router.post('/suggest', authenticateToken, async (req, res) => {
     res.status(201).json({ message: 'Court suggestion submitted successfully', suggestion: result.rows[0] });
   } catch (err) {
     sendError(res, err, 'Failed to submit court suggestion');
+  }
+});
+
+// GET /api/courts/suggestions/my: the caller's own suggestions, newest first.
+router.get('/suggestions/my', authenticateToken, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, address, sport_type, status, admin_notes, created_at, reviewed_at
+       FROM court_suggestions WHERE suggested_by = $1
+       ORDER BY created_at DESC, id DESC`,
+      [req.user.id]
+    );
+    res.json({ suggestions: result.rows });
+  } catch (err) {
+    sendError(res, err, 'Failed to fetch suggestions');
   }
 });
 

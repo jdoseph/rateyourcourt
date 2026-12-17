@@ -14,4 +14,7 @@ const authLimiter = limiter(15 * 60 * 1000, 20);
 // Routes that spend Google API quota.
 const expensiveLimiter = limiter(15 * 60 * 1000, 60);
 
-module.exports = { authLimiter, expensiveLimiter };
+// Public geocode endpoints (anonymous homepage search), per IP.
+const geocodeLimiter = limiter(15 * 60 * 1000, 30);
+
+module.exports = { authLimiter, expensiveLimiter, geocodeLimiter };
