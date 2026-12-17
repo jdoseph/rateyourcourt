@@ -1,12 +1,18 @@
 const cron = require('node-cron');
-const { Pool } = require('pg');
-const { addDiscoveryJob } = require('./courtDiscoveryQueue');
+const pool = require('../db');
+const { addDiscoveryJob, queueEnabled } = require('./courtDiscoveryQueue');
 const { ALLOWED_SPORTS } = require('../constants');
 
-// Initialize PostgreSQL pool
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL
-});
+// Errors inside a cron callback would otherwise be unhandled rejections.
+function safeRun(name, fn) {
+  return async () => {
+    try {
+      await fn();
+    } catch (error) {
+      console.error(`Scheduled ${name} failed:`, error.message);
+    }
+  };
+}
 
 class JobScheduler {
   constructor() {
@@ -15,96 +21,46 @@ class JobScheduler {
   }
 
   start() {
-    if (this.isRunning) {
-      console.log('📅 Job scheduler is already running');
-      return;
-    }
-
-    console.log('🚀 Starting background job scheduler...');
+    if (this.isRunning) return;
     this.isRunning = true;
 
-    // Schedule discovery for popular areas every 6 hours
-    const popularAreasJob = cron.schedule('0 */6 * * *', async () => {
-      console.log('🔍 Running scheduled discovery for popular areas...');
-      await this.discoverPopularAreas();
-    }, {
-      scheduled: false
-    });
+    this.scheduledJobs.set('popularAreas', cron.createTask('0 */6 * * *', safeRun('popularAreas', () => this.discoverPopularAreas())));
+    this.scheduledJobs.set('majorCities', cron.createTask('0 2 * * *', safeRun('majorCities', () => this.discoverMajorCities())));
+    this.scheduledJobs.set('cleanup', cron.createTask('0 3 * * 0', safeRun('cleanup', () => this.cleanupOldData())));
+    this.scheduledJobs.forEach(task => task.start());
 
-    // Schedule discovery for major cities daily at 2 AM
-    const majorCitiesJob = cron.schedule('0 2 * * *', async () => {
-      console.log('🏙️ Running scheduled discovery for major cities...');
-      await this.discoverMajorCities();
-    }, {
-      scheduled: false
-    });
-
-    // Schedule cleanup of old discovery data weekly
-    const cleanupJob = cron.schedule('0 3 * * 0', async () => {
-      console.log('🧹 Running weekly cleanup of old discovery data...');
-      await this.cleanupOldData();
-    }, {
-      scheduled: false
-    });
-
-    // Start all scheduled jobs
-    popularAreasJob.start();
-    majorCitiesJob.start();
-    cleanupJob.start();
-
-    this.scheduledJobs.set('popularAreas', popularAreasJob);
-    this.scheduledJobs.set('majorCities', majorCitiesJob);
-    this.scheduledJobs.set('cleanup', cleanupJob);
-
-    console.log('✅ Job scheduler started successfully');
+    console.log('Job scheduler started');
   }
 
   stop() {
-    if (!this.isRunning) {
-      console.log('📅 Job scheduler is not running');
-      return;
-    }
-
-    console.log('🛑 Stopping job scheduler...');
-    
-    this.scheduledJobs.forEach((job, name) => {
-      job.stop();
-      console.log(`⏹️ Stopped ${name} job`);
-    });
-
+    if (!this.isRunning) return;
+    this.scheduledJobs.forEach(task => task.destroy());
     this.scheduledJobs.clear();
     this.isRunning = false;
-    
-    console.log('✅ Job scheduler stopped');
+    console.log('Job scheduler stopped');
+  }
+
+  async queueJobs(targets, priority) {
+    if (!queueEnabled) {
+      console.warn('Skipping scheduled discovery: job queue unavailable');
+      return;
+    }
+    for (const t of targets) {
+      for (const sport of ALLOWED_SPORTS) {
+        try {
+          await addDiscoveryJob(Number(t.latitude), Number(t.longitude), Number(t.radius) || 10000, sport, priority);
+        } catch (error) {
+          console.error(`Failed to queue ${sport} discovery at ${t.latitude}, ${t.longitude}:`, error.message);
+        }
+      }
+    }
   }
 
   async discoverPopularAreas() {
-    try {
-      const popularAreas = await this.getPopularSearchAreas();
-      console.log(`📊 Found ${popularAreas.length} popular search areas`);
-
-      for (const area of popularAreas) {
-        for (const sport of ALLOWED_SPORTS) {
-          try {
-            await addDiscoveryJob(
-              area.latitude, 
-              area.longitude, 
-              area.avg_radius || 10000,
-              sport,
-              'normal'
-            );
-          } catch (error) {
-            console.error(`❌ Failed to add discovery job for ${sport} at ${area.latitude}, ${area.longitude}:`, error);
-          }
-        }
-      }
-    } catch (error) {
-      console.error('❌ Error in discoverPopularAreas:', error);
-    }
+    await this.queueJobs(await this.getPopularSearchAreas(), 'normal');
   }
 
   async discoverMajorCities() {
-    // Predefined major cities and metropolitan areas
     const majorCities = [
       // US Major Cities
       { name: 'New York, NY', latitude: 40.7128, longitude: -74.0060, radius: 15000 },
@@ -136,80 +92,38 @@ class JobScheduler {
       { name: 'Sydney, Australia', latitude: -33.8688, longitude: 151.2093, radius: 15000 }
     ];
 
-    console.log(`🏙️ Processing ${majorCities.length} major cities`);
-
-    for (const city of majorCities) {
-      // Discover all sports in major cities
-      for (const sport of ALLOWED_SPORTS) {
-        try {
-          await addDiscoveryJob(
-            city.latitude, 
-            city.longitude, 
-            city.radius,
-            sport,
-            'low' // Lower priority for major cities
-          );
-          console.log(`📋 Added discovery job for ${sport} in ${city.name}`);
-        } catch (error) {
-          console.error(`❌ Failed to add discovery job for ${sport} in ${city.name}:`, error);
-        }
-      }
-    }
+    await this.queueJobs(majorCities, 'low');
   }
 
   async getPopularSearchAreas() {
-    const client = await pool.connect();
-    try {
-      // Get areas that have been searched multiple times in the last 30 days
-      const result = await client.query(`
-        SELECT 
-          latitude,
-          longitude,
-          COUNT(*) as search_count,
-          AVG(radius) as avg_radius,
-          MAX(last_discovered) as last_searched
-        FROM discovery_areas 
-        WHERE last_discovered > NOW() - INTERVAL '30 days'
-        GROUP BY latitude, longitude
-        HAVING COUNT(*) >= 1
-        ORDER BY search_count DESC, last_searched DESC
-        LIMIT 20
-      `);
-      
-      return result.rows;
-    } finally {
-      client.release();
-    }
+    // MAX keeps an existing radius; AVG produced new radii that never matched the 7-day skip check.
+    const { rows } = await pool.query(`
+      SELECT latitude, longitude, COUNT(*) AS search_count, MAX(radius)::int AS radius,
+             MAX(last_discovered) AS last_searched
+      FROM discovery_areas
+      WHERE last_discovered > NOW() - INTERVAL '30 days'
+      GROUP BY latitude, longitude
+      HAVING COUNT(*) >= 2
+      ORDER BY search_count DESC, last_searched DESC
+      LIMIT 20
+    `);
+    return rows;
   }
 
   async cleanupOldData() {
-    const client = await pool.connect();
-    try {
-      // Remove discovery area records older than 90 days
-      const result = await client.query(`
-        DELETE FROM discovery_areas 
-        WHERE last_discovered < NOW() - INTERVAL '90 days'
-      `);
-      
-      console.log(`🧹 Cleaned up ${result.rowCount} old discovery area records`);
-      
-      return result.rowCount;
-    } catch (error) {
-      console.error('❌ Error cleaning up old data:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    const result = await pool.query(`DELETE FROM discovery_areas WHERE last_discovered < NOW() - INTERVAL '90 days'`);
+    console.log(`Cleaned up ${result.rowCount} old discovery area records`);
+    return result.rowCount;
   }
 
   getStatus() {
     return {
       running: this.isRunning,
       scheduledJobs: Array.from(this.scheduledJobs.keys()),
-      nextRuns: Array.from(this.scheduledJobs.entries()).map(([name, job]) => ({
+      nextRuns: Array.from(this.scheduledJobs.entries()).map(([name, task]) => ({
         name,
-        nextRun: job.nextDates ? job.nextDates().toString() : 'Unknown'
-      }))
+        nextRun: task.getNextRun()?.toISOString() ?? 'Unknown',
+      })),
     };
   }
 }

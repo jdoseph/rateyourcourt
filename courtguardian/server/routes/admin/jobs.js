@@ -1,326 +1,153 @@
 const express = require('express');
 const authenticateToken = require('../../middleware/auth');
 const { requireAdmin } = require('../../middleware/adminAuth');
-const { courtDiscoveryQueue, addDiscoveryJob } = require('../../jobs/courtDiscoveryQueue');
+const { queueEnabled, getQueue, addDiscoveryJob, withTimeout, QueueUnavailableError } = require('../../jobs/courtDiscoveryQueue');
 const scheduler = require('../../jobs/scheduler');
-const { Pool } = require('pg');
+const { parseCoordinates, clampRadius, distanceSql } = require('../../services/discoveryHelpers');
+const { ALLOWED_SPORTS } = require('../../constants');
+const pool = require('../../db');
 
 const router = express.Router();
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL
-});
+const JOB_STATES = ['completed', 'failed', 'active', 'waiting'];
 
-// All routes require admin authentication
+// Opt-in so only one instance owns the cron schedule.
+if (queueEnabled && process.env.ENABLE_SCHEDULER === 'true') scheduler.start();
+
 router.use(authenticateToken);
 router.use(requireAdmin);
 
-// Get job queue status and statistics
+function formatJob(job, status) {
+  return {
+    id: job.id,
+    status,
+    data: job.data,
+    progress: job.progress(),
+    timestamp: job.timestamp,
+    processedOn: job.processedOn,
+    finishedOn: job.finishedOn,
+    failedReason: job.failedReason,
+    returnvalue: job.returnvalue,
+    attemptsMade: job.attemptsMade,
+  };
+}
+
+function sendQueueError(res, error, fallback) {
+  if (error instanceof QueueUnavailableError || error.name === 'MaxRetriesPerRequestError') {
+    return res.status(503).json({ error: 'Job queue unavailable' });
+  }
+  console.error(`${fallback}:`, error.message);
+  res.status(500).json({ error: fallback });
+}
+
 router.get('/status', async (req, res) => {
-  try {
-    // Add timeout wrapper for Redis queries
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Redis query timeout')), 5000);
-    });
-
-    const getQueueStats = async () => {
-      try {
-        const [waiting, active, completed, failed, delayed] = await Promise.race([
-          Promise.all([
-            courtDiscoveryQueue.getWaiting(),
-            courtDiscoveryQueue.getActive(),
-            courtDiscoveryQueue.getCompleted(),
-            courtDiscoveryQueue.getFailed(),
-            courtDiscoveryQueue.getDelayed()
-          ]),
-          timeoutPromise
-        ]);
-
-        return {
-          waiting: waiting.length,
-          active: active.length,
-          completed: completed.length,
-          failed: failed.length,
-          delayed: delayed.length
-        };
-      } catch (error) {
-        console.warn('Redis queue query failed, returning defaults:', error.message);
-        // Return default values if Redis queries fail
-        return {
-          waiting: 0,
-          active: 0,
-          completed: 0,
-          failed: 0,
-          delayed: 0
-        };
-      }
-    };
-
-    const queueStats = await getQueueStats();
-    const schedulerStatus = scheduler.getStatus();
-
-    res.json({
-      queue: queueStats,
-      scheduler: schedulerStatus,
-      uptime: process.uptime(),
-      memory: process.memoryUsage()
-    });
-  } catch (error) {
-    console.error('Error getting job status:', error);
-    res.status(500).json({ error: 'Failed to get job status' });
+  let queue = { enabled: queueEnabled, waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0 };
+  if (queueEnabled) {
+    try {
+      const counts = await withTimeout(getQueue().getJobCounts());
+      queue = { enabled: true, ...counts };
+    } catch (error) {
+      console.warn('Queue status query failed:', error.message);
+      queue.enabled = false;
+    }
   }
+  res.json({ queue, scheduler: scheduler.getStatus(), uptime: process.uptime() });
 });
 
-// Get recent jobs with details
 router.get('/recent', async (req, res) => {
+  const parsedLimit = parseInt(req.query.limit, 10);
+  const limit = parsedLimit >= 1 ? Math.min(parsedLimit, 100) : 20;
+  const states = JOB_STATES.includes(req.query.status) ? [req.query.status] : JOB_STATES;
+
   try {
-    const { limit = 20, status = 'all' } = req.query;
-
-    // Add timeout wrapper for Redis queries
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Redis query timeout')), 5000);
-    });
-
-    const getRecentJobs = async () => {
-      try {
-        let jobs = [];
-        
-        const queries = [];
-        
-        if (status === 'all' || status === 'completed') {
-          queries.push(courtDiscoveryQueue.getCompleted(0, parseInt(limit)));
-        }
-        if (status === 'all' || status === 'failed') {
-          queries.push(courtDiscoveryQueue.getFailed(0, parseInt(limit)));
-        }
-        if (status === 'all' || status === 'active') {
-          queries.push(courtDiscoveryQueue.getActive(0, parseInt(limit)));
-        }
-        if (status === 'all' || status === 'waiting') {
-          queries.push(courtDiscoveryQueue.getWaiting(0, parseInt(limit)));
-        }
-
-        const results = await Promise.race([
-          Promise.all(queries),
-          timeoutPromise
-        ]);
-
-        // Process results
-        let index = 0;
-        if (status === 'all' || status === 'completed') {
-          jobs.push(...results[index++].map(job => ({ ...job, status: 'completed' })));
-        }
-        if (status === 'all' || status === 'failed') {
-          jobs.push(...results[index++].map(job => ({ ...job, status: 'failed' })));
-        }
-        if (status === 'all' || status === 'active') {
-          jobs.push(...results[index++].map(job => ({ ...job, status: 'active' })));
-        }
-        if (status === 'all' || status === 'waiting') {
-          jobs.push(...results[index++].map(job => ({ ...job, status: 'waiting' })));
-        }
-
-        return jobs;
-      } catch (error) {
-        console.warn('Redis job query failed, returning empty array:', error.message);
-        return [];
-      }
-    };
-
-    let jobs = await getRecentJobs();
-
-    // Sort by timestamp (most recent first)
-    jobs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-    
-    // Limit results
-    jobs = jobs.slice(0, parseInt(limit));
-
-    // Format job data for frontend
-    const formattedJobs = jobs.map(job => ({
-      id: job.id,
-      status: job.status,
-      data: job.data,
-      progress: job.progress || 0,
-      timestamp: job.timestamp,
-      processedOn: job.processedOn,
-      finishedOn: job.finishedOn,
-      failedReason: job.failedReason,
-      returnvalue: job.returnvalue,
-      attemptsMade: job.attemptsMade
-    }));
-
-    res.json({ jobs: formattedJobs });
+    const queue = getQueue();
+    const lists = await withTimeout(Promise.all(states.map(s => queue.getJobs([s], 0, limit - 1))));
+    const jobs = lists
+      .flatMap((list, i) => list.filter(Boolean).map(job => formatJob(job, states[i])))
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, limit);
+    res.json({ jobs });
   } catch (error) {
-    console.error('Error getting recent jobs:', error);
-    res.status(500).json({ error: 'Failed to get recent jobs' });
+    sendQueueError(res, error, 'Failed to get recent jobs');
   }
 });
 
-// Get popular search areas statistics
 router.get('/popular-areas', async (req, res) => {
   try {
-    const client = await pool.connect();
-    
-    try {
-      const result = await client.query(`
-        SELECT 
-          latitude,
-          longitude,
-          total_found,
-          last_discovered,
-          sport_type,
-          ROUND(CAST(6371000 * acos(cos(radians(40.7128)) * cos(radians(latitude)) * 
-                cos(radians(longitude) - radians(-74.0060)) + sin(radians(40.7128)) * 
-                sin(radians(latitude))) AS numeric), 0) as distance_from_nyc
-        FROM discovery_areas 
-        WHERE total_found > 0
-        ORDER BY total_found DESC, last_discovered DESC
-        LIMIT 50
-      `);
-      
-      res.json({ areas: result.rows });
-    } finally {
-      client.release();
-    }
+    const { rows } = await pool.query(`
+      SELECT latitude, longitude, total_found, last_discovered, sport_type,
+             ROUND(${distanceSql('40.7128', '-74.0060')}::numeric, 0) AS distance_from_nyc
+      FROM discovery_areas
+      WHERE total_found > 0
+      ORDER BY total_found DESC, last_discovered DESC
+      LIMIT 50
+    `);
+    res.json({ areas: rows });
   } catch (error) {
-    console.error('Error getting popular areas:', error);
+    console.error('Error getting popular areas:', error.message);
     res.status(500).json({ error: 'Failed to get popular areas' });
   }
 });
 
-// Manually trigger discovery job
 router.post('/trigger-discovery', async (req, res) => {
+  const { sportType = 'Tennis', priority = 'high' } = req.body || {};
+  const coords = parseCoordinates(req.body?.latitude, req.body?.longitude);
+  if (!coords) return res.status(400).json({ error: 'Valid latitude and longitude are required' });
+  if (!ALLOWED_SPORTS.includes(sportType)) return res.status(400).json({ error: 'Valid sport type is required' });
+  if (!['high', 'normal', 'low'].includes(priority)) return res.status(400).json({ error: 'Invalid priority' });
+  const radius = clampRadius(req.body.radius, 10000);
+
   try {
-    const { latitude, longitude, radius = 10000, sportType = 'Tennis', priority = 'high' } = req.body;
-
-    if (!latitude || !longitude) {
-      return res.status(400).json({ error: 'Latitude and longitude are required' });
-    }
-
-    // Add timeout wrapper for job creation
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Job creation timeout')), 10000);
-    });
-
-    const createJob = async () => {
-      return await addDiscoveryJob(
-        parseFloat(latitude),
-        parseFloat(longitude),
-        parseInt(radius),
-        sportType,
-        priority
-      );
-    };
-
-    try {
-      const job = await Promise.race([createJob(), timeoutPromise]);
-      
-      res.json({
-        message: 'Discovery job triggered successfully',
-        jobId: job.id,
-        jobData: job.data
-      });
-    } catch (jobError) {
-      console.warn('Job creation failed, but accepting request:', jobError.message);
-      
-      // Return success even if Redis fails - job system can retry later
-      res.json({
-        message: 'Discovery job request received (may be queued for retry)',
-        jobId: `manual-${Date.now()}`,
-        jobData: { latitude, longitude, radius, sportType, priority },
-        note: 'Job may be processed when Redis connection improves'
-      });
-    }
-    
+    const job = await addDiscoveryJob(coords.latitude, coords.longitude, radius, sportType, priority);
+    res.status(202).json({ message: 'Discovery job queued', jobId: job.id, jobData: job.data });
   } catch (error) {
-    console.error('Error triggering discovery job:', error);
-    res.status(500).json({ error: 'Failed to trigger discovery job' });
+    sendQueueError(res, error, 'Failed to trigger discovery job');
   }
 });
 
-// Control scheduler
-router.post('/scheduler/:action', async (req, res) => {
-  try {
-    const { action } = req.params;
-
-    if (action === 'start') {
-      scheduler.start();
-      res.json({ message: 'Scheduler started successfully' });
-    } else if (action === 'stop') {
-      scheduler.stop();
-      res.json({ message: 'Scheduler stopped successfully' });
-    } else {
-      res.status(400).json({ error: 'Invalid action. Use start or stop.' });
-    }
-  } catch (error) {
-    console.error('Error controlling scheduler:', error);
-    res.status(500).json({ error: 'Failed to control scheduler' });
+router.post('/scheduler/:action', (req, res) => {
+  const { action } = req.params;
+  if (action === 'start') {
+    if (!queueEnabled) return res.status(503).json({ error: 'Job queue unavailable' });
+    scheduler.start();
+    return res.json({ message: 'Scheduler started successfully' });
   }
+  if (action === 'stop') {
+    scheduler.stop();
+    return res.json({ message: 'Scheduler stopped successfully' });
+  }
+  res.status(400).json({ error: 'Invalid action. Use start or stop.' });
 });
 
-// Clean up old jobs
 router.delete('/cleanup', async (req, res) => {
+  const days = Math.max(parseInt(req.query.days, 10) || 30, 1);
+  const grace = days * 24 * 60 * 60 * 1000;
   try {
-    const { days = 30 } = req.query;
-
-    // Clean completed jobs older than specified days
-    await courtDiscoveryQueue.clean(parseInt(days) * 24 * 60 * 60 * 1000, 'completed');
-    
-    // Clean failed jobs older than specified days  
-    await courtDiscoveryQueue.clean(parseInt(days) * 24 * 60 * 60 * 1000, 'failed');
-
-    res.json({ 
-      message: `Cleaned up jobs older than ${days} days`
-    });
+    const queue = getQueue();
+    await withTimeout(Promise.all([queue.clean(grace, 'completed'), queue.clean(grace, 'failed')]));
+    res.json({ message: `Cleaned up jobs older than ${days} days` });
   } catch (error) {
-    console.error('Error cleaning up jobs:', error);
-    res.status(500).json({ error: 'Failed to clean up jobs' });
+    sendQueueError(res, error, 'Failed to clean up jobs');
   }
 });
 
-// Get job details by ID
 router.get('/job/:id', async (req, res) => {
   try {
-    const { id } = req.params;
-    const job = await courtDiscoveryQueue.getJob(id);
-
-    if (!job) {
-      return res.status(404).json({ error: 'Job not found' });
-    }
-
-    res.json({
-      id: job.id,
-      data: job.data,
-      progress: job.progress,
-      timestamp: job.timestamp,
-      processedOn: job.processedOn,
-      finishedOn: job.finishedOn,
-      failedReason: job.failedReason,
-      returnvalue: job.returnvalue,
-      attemptsMade: job.attemptsMade,
-      opts: job.opts
-    });
+    const job = await withTimeout(getQueue().getJob(req.params.id));
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    res.json({ ...formatJob(job, await job.getState()), opts: job.opts });
   } catch (error) {
-    console.error('Error getting job details:', error);
-    res.status(500).json({ error: 'Failed to get job details' });
+    sendQueueError(res, error, 'Failed to get job details');
   }
 });
 
-// Retry failed job
 router.post('/job/:id/retry', async (req, res) => {
   try {
-    const { id } = req.params;
-    const job = await courtDiscoveryQueue.getJob(id);
-
-    if (!job) {
-      return res.status(404).json({ error: 'Job not found' });
-    }
-
+    const job = await withTimeout(getQueue().getJob(req.params.id));
+    if (!job) return res.status(404).json({ error: 'Job not found' });
     await job.retry();
-
     res.json({ message: 'Job queued for retry' });
   } catch (error) {
-    console.error('Error retrying job:', error);
-    res.status(500).json({ error: 'Failed to retry job' });
+    sendQueueError(res, error, 'Failed to retry job');
   }
 });
 
