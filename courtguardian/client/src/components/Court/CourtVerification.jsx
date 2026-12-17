@@ -1,698 +1,221 @@
-import React, { useState, useEffect } from 'react';
-import { getToken } from '../../api';
-import { API_BASE_URL } from '../../constants';
+import React, { useEffect, useState } from 'react';
+import { apiFetch } from '../../api';
+import { ALLOWED_SPORTS } from '../../constants';
+import { useToast } from '../../context/ToastContext';
+import {
+  fieldLabel, formatLighting, formatOpeningHours, formatSportTypes, isMissingValue,
+} from '../../utils/courtFormat';
+import './CourtVerification.css';
 
-const AVAILABLE_SPORTS = ['Tennis', 'Pickleball', 'Basketball', 'Volleyball', 'Badminton', 'Padel'];
+const ALL_FIELDS = ['surface_type', 'court_count', 'lighting', 'phone_number', 'website_url', 'opening_hours', 'address', 'name', 'sport_types'];
+const SURFACES = ['Hard Court', 'Clay', 'Grass', 'Artificial Turf', 'Asphalt', 'Concrete', 'Wood', 'Other'];
+const EMPTY_FORM = { field: '', type: 'addition', value: '', notes: '' };
 
-export default function CourtVerification({ courtId, court, onVerificationSubmitted, onShowToast }) {
-  const [verificationData, setVerificationData] = useState(null);
+function typeOptions(missing) {
+  return missing
+    ? [{ value: 'addition', label: 'Add missing information' }]
+    : [
+      { value: 'confirmation', label: 'Confirm current information is correct' },
+      { value: 'correction', label: 'Correct existing information' },
+    ];
+}
+
+function displayValue(field, value) {
+  if (isMissingValue(value)) return 'None';
+  if (field === 'sport_types') return formatSportTypes(value);
+  if (field === 'lighting') return formatLighting(value);
+  if (field === 'opening_hours') return formatOpeningHours(value).join('; ') || 'None';
+  return String(value);
+}
+
+function ValueInput({ field, value, onChange }) {
+  const common = { id: 'verify-value', className: 'form-control', value, required: true, onChange: (e) => onChange(e.target.value) };
+  switch (field) {
+    case 'lighting':
+      return (
+        <select {...common} className="form-select">
+          <option value="">Select lighting…</option>
+          <option value="true">Available</option>
+          <option value="false">Not available</option>
+        </select>
+      );
+    case 'surface_type':
+      return (
+        <select {...common} className="form-select">
+          <option value="">Select surface…</option>
+          {SURFACES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      );
+    case 'sport_types':
+      return (
+        <select {...common} className="form-select">
+          <option value="">Select sport…</option>
+          {ALLOWED_SPORTS.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      );
+    case 'court_count':
+      return <input {...common} type="number" min="1" max="100" inputMode="numeric" placeholder="Number of courts" />;
+    case 'opening_hours':
+      return <textarea {...common} rows={3} placeholder="e.g. Mon-Fri: 6am-10pm, Sat-Sun: 7am-9pm" />;
+    case 'website_url':
+      return <input {...common} type="url" placeholder="https://example.com" />;
+    case 'phone_number':
+      return <input {...common} type="tel" autoComplete="off" placeholder="(555) 123-4567" />;
+    default:
+      return <input {...common} type="text" placeholder={`Enter ${fieldLabel(field).toLowerCase()}`} />;
+  }
+}
+
+export default function CourtVerification({ courtId, court, loggedIn, onVerificationSubmitted }) {
+  const { showSuccess, showError } = useToast();
+  const [data, setData] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
-  const [showVerificationForm, setShowVerificationForm] = useState(false);
-  const [selectedField, setSelectedField] = useState('');
-  const [formData, setFormData] = useState({
-    newValue: '',
-    verificationType: 'addition',
-    notes: ''
-  });
 
-  // Fetch verification data for this court
   useEffect(() => {
-    async function fetchVerificationData() {
-      try {
-        const response = await fetch(`${API_BASE_URL}/verifications/court/${courtId}`);
-        if (response.ok) {
-          const data = await response.json();
-          setVerificationData(data);
-        } else {
-          console.error('Failed to fetch verification data');
-        }
-      } catch (error) {
-        console.error('Error fetching verification data:', error);
-      }
-    }
-
-    fetchVerificationData();
+    const controller = new AbortController();
+    setData(null);
+    apiFetch(`/verifications/court/${courtId}`, { signal: controller.signal, auth: false })
+      .then(setData)
+      .catch(() => {}); // optional section: hidden when it cannot load
+    return () => controller.abort();
   }, [courtId]);
 
-  // Handle field verification submission
-  const handleVerificationSubmit = async (e) => {
+  if (!data) return null;
+
+  const missingFields = data.missingFields || [];
+  const isMissing = (field) => isMissingValue(court?.[field]);
+  const confirming = form.type === 'confirmation';
+  const close = () => {
+    setOpen(false);
+    setForm(EMPTY_FORM);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    const token = getToken();
-    if (!token) {
-      if (onShowToast) {
-        onShowToast({ show: true, message: 'Please log in to submit verifications', type: 'error' });
-      }
+    if (!loggedIn) {
+      showError('Please log in to submit verifications.');
       return;
     }
-
-    if (!selectedField || (!formData.newValue.trim() && selectedField !== 'sport_types')) {
-      if (onShowToast) {
-        onShowToast({ show: true, message: 'Please select a field and provide a value', type: 'error' });
-      }
+    if (!form.field || (!confirming && !form.value.trim())) {
+      showError('Choose a field and enter a value.');
       return;
     }
-
-    // Special validation for sport_types
-    if (selectedField === 'sport_types') {
-      if (!formData.newValue || formData.newValue.trim() === '') {
-        if (onShowToast) {
-          onShowToast({ show: true, message: 'Please select a sport type', type: 'error' });
-        }
-        return;
-      }
-    }
-
     setSubmitting(true);
-
     try {
-      const response = await fetch(`${API_BASE_URL}/verifications/submit`, {
+      const current = court?.[form.field];
+      await apiFetch('/verifications/submit', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+        body: {
+          courtId,
+          fieldName: form.field,
+          oldValue: current,
+          newValue: confirming ? current : form.value,
+          verificationType: form.type,
+          notes: form.notes,
         },
-        body: JSON.stringify({
-          courtId: courtId,
-          fieldName: selectedField,
-          oldValue: getFieldValue(selectedField),
-          newValue: formData.newValue,
-          verificationType: formData.verificationType,
-          notes: formData.notes
-        })
       });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        
-        // Reset form immediately since we're using parent toast
-        setFormData({ newValue: '', verificationType: 'addition', notes: '' });
-        setSelectedField('');
-        setShowVerificationForm(false);
-        
-        // Refresh verification data
-        const refreshResponse = await fetch(`${API_BASE_URL}/verifications/court/${courtId}`);
-        if (refreshResponse.ok) {
-          const refreshData = await refreshResponse.json();
-          setVerificationData(refreshData);
-        }
-        
-        // Notify parent component
-        if (onVerificationSubmitted) {
-          onVerificationSubmitted();
-        }
-
-        if (onShowToast) {
-          onShowToast({ show: true, message: 'Verification submitted successfully!', type: 'success' });
-        }
-      } else {
-        if (onShowToast) {
-          onShowToast({ show: true, message: result.error || 'Failed to submit verification', type: 'error' });
-        }
-      }
-    } catch (error) {
-      console.error('Error submitting verification :', error);
-      if (onShowToast) {
-        onShowToast({ show: true, message: 'Failed to submit verification. Please try again.', type: 'error' });
-      }
+      close();
+      showSuccess('Thanks! Your verification was sent for review.');
+      apiFetch(`/verifications/court/${courtId}`, { auth: false }).then(setData).catch(() => {});
+      onVerificationSubmitted?.();
+    } catch (err) {
+      showError(err.message || 'Failed to submit verification. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Get current value for a field
-  const getFieldValue = (fieldName) => {
-    switch (fieldName) {
-      case 'surface_type': return court?.surface_type;
-      case 'court_count': return court?.court_count;
-      case 'lighting': return court?.lighting;
-      case 'phone_number': return court?.phone_number;
-      case 'website_url': return court?.website_url;
-      case 'opening_hours': return court?.opening_hours;
-      case 'address': return court?.address;
-      case 'name': return court?.name;
-      case 'sport_types': {
-        const sportTypes = court?.sport_types;
-        
-        if (!sportTypes) return null;
-        
-        // Handle all possible formats recursively
-        const parseSportTypes = (value) => {
-          // If it's already a clean string, return it
-          if (typeof value === 'string' && !value.startsWith('{') && !value.startsWith('[')) {
-            return value;
-          }
-          
-          // If it's an array, get the first element
-          if (Array.isArray(value) && value.length > 0) {
-            return parseSportTypes(value[0]);
-          }
-          
-          // If it's a JSON string, parse it
-          if (typeof value === 'string') {
-            try {
-              const parsed = JSON.parse(value);
-              return parseSportTypes(parsed);
-            } catch (e) {
-              // Remove curly braces manually if JSON parsing failed
-              return value.replace(/^[{\["]*|[}\]"]*$/g, '');
-            }
-          }
-          
-          return String(value);
-        };
-        
-        return parseSportTypes(sportTypes);
-      }
-      default: return null;
-    }
-  };
-
-  // Check if a field is missing or needs verification
-  const isFieldMissing = (fieldName) => {
-    const value = getFieldValue(fieldName);
-    return value === null || value === undefined || value === '' || value === '?';
-  };
-
-  // Format field display name
-  const getFieldDisplayName = (fieldName) => {
-    const names = {
-      'surface_type': 'Surface Type',
-      'court_count': 'Number of Courts',
-      'lighting': 'Lighting',
-      'phone_number': 'Phone Number',
-      'website_url': 'Website',
-      'opening_hours': 'Opening Hours',
-      'address': 'Address',
-      'name': 'Court Name',
-      'sport_types': 'Sport Type'
-    };
-    return names[fieldName] || fieldName;
-  };
-
-  // Get verification type options based on field state
-  const getVerificationTypeOptions = (fieldName) => {
-    const isMissing = isFieldMissing(fieldName);
-    if (isMissing) {
-      return [
-        { value: 'addition', label: 'Add missing information' }
-      ];
-    } else {
-      return [
-        { value: 'confirmation', label: 'Confirm current information is correct' },
-        { value: 'correction', label: 'Correct existing information' }
-      ];
-    }
-  };
-
-  if (!verificationData) {
-    return null;
-  }
-
-  const { missingFields, needsVerification } = verificationData;
-
   return (
-    <div style={{
-      backgroundColor: 'white',
-      borderRadius: '16px',
-      padding: '2rem',
-      marginBottom: '2rem',
-      border: '1px solid #f0f0f0',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+    <section id="verify" className="ryc-card court-section verify" aria-labelledby="verify-title">
+      <div className="court-section__head">
         <div>
-          <h3 style={{
-            margin: 0,
-            fontSize: '1.5rem',
-            fontWeight: '600',
-            color: '#1f2937',
-            marginBottom: '0.5rem'
-          }}>
-            Court Information Verification
-          </h3>
-          <p style={{
-            margin: 0,
-            color: '#6b7280',
-            fontSize: '1rem'
-          }}>
-            Help improve court data accuracy by verifying or adding missing information
-          </p>
+          <h2 id="verify-title" className="court-section__title">Court information</h2>
+          <p className="verify__intro">Help keep this court accurate by confirming details or adding what is missing.</p>
         </div>
-        
-        {needsVerification && (
-          <div style={{
-            backgroundColor: '#fef3c7',
-            color: '#92400e',
-            padding: '0.5rem 1rem',
-            borderRadius: '20px',
-            fontSize: '0.875rem',
-            fontWeight: '600',
-            border: '1px solid #f59e0b'
-          }}>
-            ⚠️ Needs Verification
-          </div>
+        {data.needsVerification && (
+          <span className="ryc-chip ryc-chip--warn"><i className="bi bi-exclamation-triangle" aria-hidden="true" />Needs verification</span>
         )}
       </div>
 
-      {/* Missing Fields Alert */}
       {missingFields.length > 0 && (
-        <div style={{
-          backgroundColor: '#fef3c7',
-          border: '1px solid #f59e0b',
-          borderRadius: '12px',
-          padding: '1rem',
-          marginBottom: '1.5rem'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '1.2rem' }}>📝</span>
-            <h4 style={{ margin: 0, color: '#92400e', fontSize: '1rem', fontWeight: '600' }}>
-              Missing Information
-            </h4>
-          </div>
-          <p style={{ margin: '0 0 1rem 0', color: '#b45309', fontSize: '0.875rem' }}>
-            The following fields are missing data and need community verification:
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            {missingFields.map(field => (
-              <span
-                key={field}
-                style={{
-                  backgroundColor: '#fdba74',
-                  color: '#9a3412',
-                  padding: '0.25rem 0.75rem',
-                  borderRadius: '12px',
-                  fontSize: '0.75rem',
-                  fontWeight: '500'
-                }}
-              >
-                {getFieldDisplayName(field)}
-              </span>
-            ))}
-          </div>
+        <div className="verify__missing">
+          <h3 className="verify__missing-title">Missing information</h3>
+          <ul className="verify__chips">
+            {missingFields.map((field) => <li key={field} className="ryc-chip ryc-chip--warn">{fieldLabel(field)}</li>)}
+          </ul>
         </div>
       )}
 
-      {/* Verification Form */}
-      {!showVerificationForm ? (
-        <div style={{ textAlign: 'center', padding: '1rem' }}>
-          <button
-            onClick={() => setShowVerificationForm(true)}
-            style={{
-              padding: '0.75rem 1.5rem',
-              backgroundColor: '#10b981',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '1rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              transition: 'background-color 0.3s ease',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              margin: '0 auto'
-            }}
-            onMouseEnter={(e) => e.target.style.backgroundColor = '#059669'}
-            onMouseLeave={(e) => e.target.style.backgroundColor = '#10b981'}
-          >
-            ✏️ Help Verify Court Information
-          </button>
-        </div>
+      {!open ? (
+        loggedIn
+          ? <button type="button" className="ryc-btn ryc-btn--primary" onClick={() => setOpen(true)}><i className="bi bi-pencil-square" aria-hidden="true" />Help verify this court</button>
+          : <p className="verify__intro">Log in to suggest corrections or add missing details.</p>
       ) : (
-        <form onSubmit={handleVerificationSubmit} style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'grid', gap: '1rem', marginBottom: '1.5rem' }}>
-            {/* Field Selection */}
-            <div>
-              <label style={{
-                display: 'block',
-                marginBottom: '0.5rem',
-                fontWeight: '600',
-                color: '#1f2937'
-              }}>
-                Field to Verify *
-              </label>
-              <select
-                value={selectedField}
-                onChange={(e) => {
-                  setSelectedField(e.target.value);
-                  setFormData({ ...formData, newValue: '', verificationType: 'addition' });
-                }}
-                required
-                style={{
-                  width: '100%',
-                  padding: '0.75rem',
-                  border: '2px solid #e5e7eb',
-                  borderRadius: '8px',
-                  fontSize: '1rem',
-                  outline: 'none',
-                  transition: 'border-color 0.3s ease'
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-              >
-                <option value="">Select a field...</option>
-                <optgroup label="Missing Information">
-                  {missingFields.map(field => (
-                    <option key={field} value={field}>
-                      {getFieldDisplayName(field)} (Missing)
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Verify Existing Information">
-                  {['surface_type', 'court_count', 'lighting', 'phone_number', 'website_url', 'opening_hours', 'address', 'name', 'sport_types']
-                    .filter(field => !missingFields.includes(field))
-                    .map(field => (
-                      <option key={field} value={field}>
-                        {getFieldDisplayName(field)} (Current: {(() => {
-                          const value = getFieldValue(field);
-                          
-                          // Handle sport_types specifically - it might be stored as JSON string like {"tennis"} or ["tennis"]
-                          if (field === 'sport_types' && typeof value === 'string') {
-                            try {
-                              const parsed = JSON.parse(value);
-                              if (Array.isArray(parsed) && parsed.length > 0) {
-                                return parsed[0];
-                              } else if (typeof parsed === 'string') {
-                                return parsed;
-                              }
-                            } catch (e) {
-                              // If JSON parsing fails, might be a plain string already
-                              return value;
-                            }
-                          }
-                          
-                          if (Array.isArray(value) && value.length > 0) {
-                            return value[0];
-                          } else if (Array.isArray(value)) {
-                            return 'Empty array';
-                          } else if (value === null || value === undefined) {
-                            return 'None';
-                          } else {
-                            return String(value);
-                          }
-                        })()})
-                      </option>
-                    ))}
-                </optgroup>
-              </select>
-            </div>
-
-            {/* Verification Type */}
-            {selectedField && (
-              <div>
-                <label style={{
-                  display: 'block',
-                  marginBottom: '0.5rem',
-                  fontWeight: '600',
-                  color: '#1f2937'
-                }}>
-                  Verification Type *
-                </label>
-                <select
-                  value={formData.verificationType}
-                  onChange={(e) => setFormData({ ...formData, verificationType: e.target.value })}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '2px solid #e5e7eb',
-                    borderRadius: '8px',
-                    fontSize: '1rem',
-                    outline: 'none',
-                    transition: 'border-color 0.3s ease'
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                  onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                >
-                  {getVerificationTypeOptions(selectedField).map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* New Value Input */}
-            {selectedField && formData.verificationType !== 'confirmation' && (
-              <div>
-                <label style={{
-                  display: 'block',
-                  marginBottom: '0.5rem',
-                  fontWeight: '600',
-                  color: '#1f2937'
-                }}>
-                  {isFieldMissing(selectedField) ? 'Add Value' : 'Correct Value'} *
-                </label>
-                {selectedField === 'lighting' ? (
-                  <select
-                    value={formData.newValue}
-                    onChange={(e) => setFormData({ ...formData, newValue: e.target.value })}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      border: '2px solid #e5e7eb',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      outline: 'none',
-                      transition: 'border-color 0.3s ease'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                    onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                  >
-                    <option value="">Select lighting availability...</option>
-                    <option value="true">Available</option>
-                    <option value="false">Not Available</option>
-                  </select>
-                ) : selectedField === 'surface_type' ? (
-                  <select
-                    value={formData.newValue}
-                    onChange={(e) => setFormData({ ...formData, newValue: e.target.value })}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      border: '2px solid #e5e7eb',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      outline: 'none',
-                      transition: 'border-color 0.3s ease'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                    onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                  >
-                    <option value="">Select surface type...</option>
-                    <option value="Hard Court">Hard Court</option>
-                    <option value="Clay">Clay</option>
-                    <option value="Grass">Grass</option>
-                    <option value="Artificial Turf">Artificial Turf</option>
-                    <option value="Asphalt">Asphalt</option>
-                    <option value="Concrete">Concrete</option>
-                    <option value="Wood">Wood</option>
-                    <option value="Other">Other</option>
-                  </select>
-                ) : selectedField === 'court_count' ? (
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={formData.newValue}
-                    onChange={(e) => setFormData({ ...formData, newValue: e.target.value })}
-                    placeholder="Number of courts"
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      border: '2px solid #e5e7eb',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      outline: 'none',
-                      transition: 'border-color 0.3s ease'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                    onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                  />
-                ) : selectedField === 'sport_types' ? (
-                  <select
-                    value={formData.newValue}
-                    onChange={(e) => setFormData({ ...formData, newValue: e.target.value })}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      border: '2px solid #e5e7eb',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      outline: 'none',
-                      transition: 'border-color 0.3s ease'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                    onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                  >
-                    <option value="">Select sport type...</option>
-                    {AVAILABLE_SPORTS.map(sport => (
-                      <option key={sport} value={sport}>{sport}</option>
-                    ))}
-                  </select>
-                ) : selectedField === 'opening_hours' ? (
-                  <textarea
-                    value={formData.newValue}
-                    onChange={(e) => setFormData({ ...formData, newValue: e.target.value })}
-                    placeholder="e.g., Mon-Fri: 6am-10pm, Sat-Sun: 7am-9pm"
-                    required
-                    rows={3}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      border: '2px solid #e5e7eb',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      outline: 'none',
-                      transition: 'border-color 0.3s ease',
-                      resize: 'vertical',
-                      fontFamily: 'inherit'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                    onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                  />
-                ) : (
-                  <input
-                    type={selectedField === 'website_url' ? 'url' : selectedField === 'phone_number' ? 'tel' : 'text'}
-                    value={formData.newValue}
-                    onChange={(e) => setFormData({ ...formData, newValue: e.target.value })}
-                    placeholder={
-                      selectedField === 'phone_number' ? 'e.g., (555) 123-4567' :
-                      selectedField === 'website_url' ? 'e.g., https://example.com' :
-                      `Enter ${getFieldDisplayName(selectedField).toLowerCase()}`
-                    }
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      border: '2px solid #e5e7eb',
-                      borderRadius: '8px',
-                      fontSize: '1rem',
-                      outline: 'none',
-                      transition: 'border-color 0.3s ease'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                    onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Notes */}
-            <div>
-              <label style={{
-                display: 'block',
-                marginBottom: '0.5rem',
-                fontWeight: '600',
-                color: '#1f2937'
-              }}>
-                Additional Notes (optional)
-              </label>
-              <textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Any additional context or source information..."
-                rows={2}
-                style={{
-                  width: '100%',
-                  padding: '0.75rem',
-                  border: '2px solid #e5e7eb',
-                  borderRadius: '8px',
-                  fontSize: '1rem',
-                  outline: 'none',
-                  transition: 'border-color 0.3s ease',
-                  resize: 'vertical',
-                  fontFamily: 'inherit'
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#10b981'}
-                onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
-              />
-            </div>
+        <form className="verify__form" onSubmit={handleSubmit}>
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="verify-field">Field to verify</label>
+            <select
+              id="verify-field"
+              className="form-select"
+              required
+              value={form.field}
+              onChange={(e) => {
+                const field = e.target.value;
+                setForm({ ...form, field, value: '', type: field ? typeOptions(isMissing(field))[0].value : 'addition' });
+              }}
+            >
+              <option value="">Select a field…</option>
+              <optgroup label="Missing information">
+                {missingFields.map((field) => <option key={field} value={field}>{fieldLabel(field)} (missing)</option>)}
+              </optgroup>
+              <optgroup label="Verify existing information">
+                {ALL_FIELDS.filter((field) => !missingFields.includes(field)).map((field) => (
+                  <option key={field} value={field}>{fieldLabel(field)} (current: {displayValue(field, court?.[field])})</option>
+                ))}
+              </optgroup>
+            </select>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              onClick={() => {
-                setShowVerificationForm(false);
-                setSelectedField('');
-                setFormData({ newValue: '', verificationType: 'addition', notes: '' });
-              }}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: '#f3f4f6',
-                color: '#374151',
-                border: '2px solid #d1d5db',
-                borderRadius: '8px',
-                fontSize: '1rem',
-                fontWeight: '500',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.backgroundColor = '#e5e7eb';
-                e.target.style.borderColor = '#9ca3af';
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.backgroundColor = '#f3f4f6';
-                e.target.style.borderColor = '#d1d5db';
-              }}
-            >
-              Cancel
-            </button>
-            
-            <button
-              type="submit"
-              disabled={submitting || !selectedField}
-              style={{
-                padding: '0.75rem 1.5rem',
-                backgroundColor: submitting || !selectedField ? '#9ca3af' : '#10b981',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '1rem',
-                fontWeight: '600',
-                cursor: submitting || !selectedField ? 'not-allowed' : 'pointer',
-                transition: 'background-color 0.3s ease',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem'
-              }}
-              onMouseEnter={(e) => {
-                if (!submitting && selectedField) {
-                  e.target.style.backgroundColor = '#059669';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!submitting && selectedField) {
-                  e.target.style.backgroundColor = '#10b981';
-                }
-              }}
-            >
-              {submitting ? (
-                <>
-                  <div className="spinner-border spinner-border-sm" role="status">
-                    <span className="visually-hidden">Loading...</span>
-                  </div>
-                  Submitting...
-                </>
-              ) : (
-                <>
-                  ✅ Submit Verification
-                </>
-              )}
+          {form.field && (
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="verify-type">What are you doing?</label>
+              <select id="verify-type" className="form-select" required value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+                {typeOptions(isMissing(form.field)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          )}
+
+          {form.field && !confirming && (
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="verify-value">{isMissing(form.field) ? 'Value to add' : 'Correct value'}</label>
+              <ValueInput field={form.field} value={form.value} onChange={(value) => setForm({ ...form, value })} />
+            </div>
+          )}
+
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="verify-notes">Notes (optional)</label>
+            <textarea
+              id="verify-notes"
+              className="form-control"
+              rows={2}
+              maxLength={1000}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              placeholder="Where did you see this? Any context helps moderators."
+            />
+          </div>
+
+          <div className="verify__buttons">
+            <button type="button" className="ryc-btn ryc-btn--secondary" onClick={close} disabled={submitting}>Cancel</button>
+            <button type="submit" className="ryc-btn ryc-btn--primary" disabled={submitting || !form.field} aria-busy={submitting}>
+              {submitting && <span className="spinner-border spinner-border-sm" aria-hidden="true" />}
+              {submitting ? 'Submitting…' : 'Submit verification'}
             </button>
           </div>
         </form>
       )}
-
-    </div>
+    </section>
   );
 }
