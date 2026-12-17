@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const TEST_DB = 'courtguardian_test';
+// TEST_DB_NAME lets parallel runs use separate databases; it must start with courtguardian_test.
+const TEST_DB = process.env.TEST_DB_NAME || 'courtguardian_test';
+if (!/^courtguardian_test\w*$/.test(TEST_DB)) throw new Error('TEST_DB_NAME must start with courtguardian_test');
 const BASE_URL = 'postgresql://localhost:5432';
 // Must be set before anything requires config/database (the pool reads it once). dotenv never overrides these.
 process.env.DATABASE_URL = `${BASE_URL}/${TEST_DB}`;
