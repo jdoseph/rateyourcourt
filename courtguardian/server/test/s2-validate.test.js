@@ -29,9 +29,10 @@ test('normalizeSportTypes repairs corrupted and literal forms', () => {
 
 test('buildCourtFilters numbers placeholders and escapes LIKE wildcards', () => {
   const f = buildCourtFilters({ sport: 'Tennis', searchTerm: ' 50%  off_ ' }, 3);
-  assert.equal(f.clauses[0], '(c.sport_type = $3 OR $3 = ANY(c.sport_types))');
-  assert.equal(f.clauses[1], '(c.name ILIKE $4 OR c.address ILIKE $4)');
-  assert.deepEqual(f.params, ['Tennis', '%50\\%%', '%off\\_%']);
+  assert.equal(f.clauses[0], '(c.sport_type = $3 OR $3 = ANY(c.sport_types) OR c.sport_types::text ILIKE $4)');
+  assert.equal(f.clauses[1], '(c.name ILIKE $5 OR c.address ILIKE $5)');
+  assert.deepEqual(f.params, ['Tennis', '%Tennis%', '%50\\%%', '%off\\_%']);
+  assert.deepEqual(buildCourtFilters({ sport: 'a%' }).params, ['a%', '%a\\%%']);
   assert.deepEqual(buildCourtFilters({ searchTerm: ['x'] }), { clauses: [], params: [] });
 });
 

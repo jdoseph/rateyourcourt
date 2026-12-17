@@ -5,6 +5,7 @@ const optionalAuth = require('../utils/optionalAuth');
 const { isAdmin } = require('../utils/roles');
 const { sendError } = require('../utils/http');
 const { parseRating } = require('../utils/validate');
+const { deleteReviewWithPhotos } = require('../models/review');
 const { deletePhotoFiles } = require('../utils/supabaseStorage');
 
 const router = express.Router({ mergeParams: true }); // courtId comes from the parent route
@@ -43,7 +44,7 @@ async function findEditableReview(req) {
 router.get('/', optionalAuth, async (req, res) => {
   const { courtId } = req.params;
   const currentUserId = req.user ? req.user.id : null;
-  const orderBy = SORTS[req.query.sort] || SORTS.recent;
+  const orderBy = Object.hasOwn(SORTS, req.query.sort) ? SORTS[req.query.sort] : SORTS.recent;
 
   try {
     const reviewResult = await pool.query(
@@ -141,26 +142,15 @@ router.put('/:reviewId', authenticateToken, async (req, res) => {
 
 // DELETE review (author or admin), including its photos in storage
 router.delete('/:reviewId', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
   try {
+    // Ownership check uses pool.query before any client is checked out (no nested connections).
     const review = await findEditableReview(req);
-    if (!review) return res.status(404).json({ error: 'Review not found or permission denied' });
-
-    await client.query('BEGIN');
-    const photos = await client.query(
-      'DELETE FROM review_photos WHERE review_id = $1 RETURNING file_path, thumbnail_path',
-      [review.id]
-    );
-    await client.query('DELETE FROM reviews WHERE id = $1', [review.id]);
-    await client.query('COMMIT');
-
-    await deletePhotoFiles('review-photos', photos.rows);
+    if (!review || !(await deleteReviewWithPhotos(review.id))) {
+      return res.status(404).json({ error: 'Review not found or permission denied' });
+    }
     res.json({ message: 'Review deleted successfully' });
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
     sendError(res, err);
-  } finally {
-    client.release();
   }
 });
 

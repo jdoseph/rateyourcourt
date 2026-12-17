@@ -7,6 +7,9 @@ const pool = new Pool({
   connectionString: process.env.SUPABASE_DB_URL || process.env.DATABASE_URL,
   // shortcut: Supabase cert chain is not pinned (rejectUnauthorized:false), add its CA to verify.
   ssl: useSupabase ? { rejectUnauthorized: false } : undefined,
+  max: 10,
+  // Fail with an error instead of waiting forever when every connection is checked out.
+  connectionTimeoutMillis: 10_000,
 });
 
 // An idle client error would otherwise crash the process.

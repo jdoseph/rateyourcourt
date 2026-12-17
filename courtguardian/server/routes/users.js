@@ -8,7 +8,7 @@ const {
   updateUsername,
   deleteUser,
 } = require('../models/user');
-const { getUserReviews, updateReview, deleteReview } = require('../models/review');
+const { getUserReviews, updateReview, deleteReviewWithPhotos } = require('../models/review');
 const { getUserSavedCourts, saveCourtForUser, removeSavedCourt, isCourtSavedByUser } = require('../models/savedCourt');
 const { validateUsername, validatePasswordStrength } = require('../models/userValidation');
 const authenticateToken = require('../middleware/auth');
@@ -116,7 +116,7 @@ router.put('/reviews/:reviewId', async (req, res) => {
 });
 
 router.delete('/reviews/:reviewId', async (req, res) => {
-  if (!(await deleteReview(req.params.reviewId, req.user.id))) {
+  if (!(await deleteReviewWithPhotos(req.params.reviewId, req.user.id))) {
     return res.status(404).json({ error: 'Review not found or not authorized' });
   }
   res.json({ message: 'Review deleted successfully' });

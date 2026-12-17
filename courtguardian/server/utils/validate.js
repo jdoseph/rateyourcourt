@@ -40,8 +40,11 @@ function buildCourtFilters({ sport, searchTerm }, startIdx = 1, alias = 'c') {
   const p = () => `$${startIdx + params.length}`;
   if (typeof sport === 'string' && sport) {
     const ph = p();
-    clauses.push(`(${alias}.sport_type = ${ph} OR ${ph} = ANY(${alias}.sport_types))`);
     params.push(sport);
+    const like = p();
+    params.push(`%${escapeLike(sport)}%`);
+    // shortcut: the ILIKE matches rows with corrupted sport_types ('{"Tennis,Pickleball"}'); drop it once migration 009 has run.
+    clauses.push(`(${alias}.sport_type = ${ph} OR ${ph} = ANY(${alias}.sport_types) OR ${alias}.sport_types::text ILIKE ${like})`);
   }
   if (typeof searchTerm === 'string') {
     const words = searchTerm.slice(0, 200).trim().split(/\s+/).filter(Boolean).slice(0, 10);

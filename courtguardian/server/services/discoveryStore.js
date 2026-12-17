@@ -33,7 +33,8 @@ async function getCourtsNear(latitude, longitude, radius, sportType) {
     WHERE latitude IS NOT NULL AND longitude IS NOT NULL
       AND verification_status != 'rejected'
       AND ${distance} <= $3
-      AND (sport_type = $4 OR $4 = ANY(sport_types))
+      -- shortcut: ILIKE matches corrupted sport_types rows ($4 is an ALLOWED_SPORTS value); drop it once migration 009 has run.
+      AND (sport_type = $4 OR $4 = ANY(sport_types) OR sport_types::text ILIKE '%' || $4 || '%')
     ORDER BY distance
   `, [latitude, longitude, radius, sportType]);
   return rows;

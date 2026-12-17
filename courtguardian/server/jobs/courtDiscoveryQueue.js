@@ -1,6 +1,6 @@
 const Queue = require('bull');
 const { discoverAndSave, findRecentSearch } = require('../services/discoveryStore');
-const { snapArea } = require('../services/discoveryHelpers');
+const { snapArea, discoveryJobId } = require('../services/discoveryHelpers');
 
 const JOB_NAME = 'discover-popular-area';
 const redisUrl = process.env.REDIS_URL || process.env.REDIS_PUBLIC_URL;
@@ -89,6 +89,7 @@ async function addDiscoveryJob(latitude, longitude, radius = 5000, sportType = '
   const opts = {
     priority: priority === 'high' ? 1 : priority === 'low' ? 10 : 5,
     delay: priority === 'low' ? 60000 : 0,
+    jobId: discoveryJobId(JOB_NAME, latitude, longitude, radius, sportType),
   };
   return withTimeout(getQueue().add(JOB_NAME, data, opts));
 }

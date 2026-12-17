@@ -1,4 +1,5 @@
 const pool = require('../db');
+const { deletePhotoFiles } = require('../utils/supabaseStorage');
 
 // Get all reviews by a user
 async function getUserReviews(userId) {
@@ -26,19 +27,39 @@ async function updateReview(reviewId, userId, { rating, comment }) {
   return result.rows[0];
 }
 
-// Delete a review
-async function deleteReview(reviewId, userId) {
-  const result = await pool.query(
-    `DELETE FROM reviews 
-     WHERE id = $1 AND user_id = $2 
-     RETURNING id`,
-    [reviewId, userId]
-  );
-  return result.rows[0];
+// Deletes a review and its photo rows in one transaction, then removes the photo files from storage.
+// With userId, only that user's review is deleted. Returns false when no review matched.
+async function deleteReviewWithPhotos(reviewId, userId = null) {
+  const owner = userId == null ? '' : ' AND user_id = $2';
+  const params = userId == null ? [reviewId] : [reviewId, userId];
+  const client = await pool.connect();
+  let photos;
+  try {
+    await client.query('BEGIN');
+    // Read the photo paths before the review delete cascades their rows away.
+    photos = (await client.query(
+      'DELETE FROM review_photos WHERE review_id = $1 RETURNING file_path, thumbnail_path',
+      [reviewId]
+    )).rows;
+    const deleted = await client.query(`DELETE FROM reviews WHERE id = $1${owner} RETURNING id`, params);
+    if (deleted.rows.length === 0) {
+      await client.query('ROLLBACK'); // also restores the photo rows of someone else's review
+      return false;
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+  // Storage is an outside HTTP call: run it after the pg client is back in the pool.
+  await deletePhotoFiles('review-photos', photos);
+  return true;
 }
 
 module.exports = {
   getUserReviews,
   updateReview,
-  deleteReview,
+  deleteReviewWithPhotos,
 };

@@ -106,7 +106,7 @@ router.post('/google', async (req, res) => {
     if (user?.google_id && user.google_id !== googleId) {
       return res.status(409).json({ error: 'This email is linked to a different Google account' });
     }
-    if (user && !user.google_id) await linkGoogleId(user.id, googleId);
+    if (user && !user.google_id) user = await linkGoogleId(user.id, googleId);
   }
   if (!user) user = await createGoogleUserWithUniqueName({ email, name, googleId, avatar: picture });
 

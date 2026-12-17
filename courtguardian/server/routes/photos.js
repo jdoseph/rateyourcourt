@@ -18,6 +18,9 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_MIME = /^image\/(jpeg|png|webp)$/;
 const ALLOWED_EXT = /\.(jpe?g|png|webp)$/i;
 const BUCKETS = { court: 'court-photos', review: 'review-photos' };
+// ~96MB RGBA per decode at most; one libvips thread per image keeps parallel uploads from multiplying memory.
+const MAX_INPUT_PIXELS = 24e6;
+sharp.concurrency(1);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -41,11 +44,16 @@ const acceptPhotos = (max) => (req, res, next) =>
 // Decodes and re-encodes to WebP (drops EXIF/GPS and anything that is not a real image),
 // then uploads image + thumbnail. Filenames are server-generated, so no path input from the client.
 async function processAndStore(file, { bucket, folder, prefix, size, quality, thumb, thumbQuality }) {
-  const input = () => sharp(file.buffer, { limitInputPixels: 40e6, failOn: 'error' }).rotate();
-  const [image, thumbnail] = await Promise.all([
-    input().resize(size[0], size[1], { fit: 'inside', withoutEnlargement: true }).webp({ quality }).toBuffer(),
-    input().resize(thumb[0], thumb[1], { fit: 'cover', position: 'center' }).webp({ quality: thumbQuality }).toBuffer(),
-  ]);
+  // Decode the upload once; the thumbnail is cut from the small re-encoded image.
+  const image = await sharp(file.buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' })
+    .rotate()
+    .resize(size[0], size[1], { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality })
+    .toBuffer();
+  const thumbnail = await sharp(image)
+    .resize(thumb[0], thumb[1], { fit: 'cover', position: 'center' })
+    .webp({ quality: thumbQuality })
+    .toBuffer();
 
   const filename = `${prefix}${crypto.randomUUID()}.webp`;
   const imagePath = `${folder}/${filename}`;

@@ -34,7 +34,8 @@ router.get('/court/:courtId', async (req, res) => {
       SELECT
         cv.id, cv.field_name, cv.current_value as old_value, cv.proposed_value as new_value,
         cv.status, cv.evidence as notes, cv.created_at,
-        u.username as contributor_name
+        -- showReviews=false hides the contributor's name (same rule as reviews.js and photos.js).
+        CASE WHEN (u.privacy_settings->>'showReviews') = 'false' THEN NULL ELSE u.username END as contributor_name
       FROM court_verifications cv
       LEFT JOIN users u ON cv.user_id = u.id
       WHERE cv.court_id = $1

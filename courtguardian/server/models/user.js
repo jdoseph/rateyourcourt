@@ -85,8 +85,22 @@ async function createGoogleUser({ email, username, googleId, avatar }) {
   return result.rows[0];
 }
 
+// Registration never verifies email, so a password set before linking may belong to someone else:
+// drop it and revoke every old token in the same UPDATE.
 async function linkGoogleId(userId, googleId) {
-  await pool.query('UPDATE users SET google_id = $1 WHERE id = $2 AND google_id IS NULL', [googleId, userId]);
+  try {
+    const { rows } = await pool.query(
+      `UPDATE users SET google_id = $1, password = NULL, token_version = COALESCE(token_version, 0) + 1
+       WHERE id = $2 AND google_id IS NULL RETURNING ${PUBLIC_COLUMNS}, token_version`,
+      [googleId, userId]
+    );
+    if (!rows[0]) throw httpError(409, 'This email is linked to a different Google account');
+    return rows[0];
+  } catch (err) {
+    // Before migration 008 the password cannot be cleared: refuse to link rather than keep it.
+    if (err.code !== '42703' && err.code !== '23502') throw err;
+    throw httpError(409, 'An account with this email already exists. Log in with your password.');
+  }
 }
 
 async function deleteUser(userId) {

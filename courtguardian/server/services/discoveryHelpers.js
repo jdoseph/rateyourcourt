@@ -74,8 +74,15 @@ function safeErrorSummary(error) {
   return parts.join(' ');
 }
 
+// Same area + sport + UTC day gives the same Bull jobId, so a retried or timed-out add does not queue a duplicate.
+function discoveryJobId(name, latitude, longitude, radius, sportType, now = new Date()) {
+  const a = snapArea(latitude, longitude, radius);
+  return `${name}:${a.latitude}:${a.longitude}:${a.radius}:${sportType}:${now.toISOString().slice(0, 10)}`;
+}
+
 module.exports = {
   MAX_RADIUS,
+  discoveryJobId,
   parseCoordinates,
   clampRadius,
   snapArea,

@@ -66,7 +66,8 @@ function transformToCourtData(place, sportType) {
       periods: place.opening_hours.periods,
       weekday_text: place.opening_hours.weekday_text,
     } : null,
-    price_level: place.price_level,
+    // Google sends 0 for free places; the courts CHECK only allows 1..4.
+    price_level: [1, 2, 3, 4].includes(place.price_level) ? place.price_level : null,
     photos: place.photos ? place.photos.map(p => ({
       photo_reference: p.photo_reference,
       width: p.width,

@@ -62,6 +62,7 @@ router.post('/', authenticateToken, requireAdmin, async (req, res) => {
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   const courtId = req.params.id;
   const client = await pool.connect();
+  let released = false;
 
   try {
     await client.query('BEGIN');
@@ -88,8 +89,10 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
     await client.query('DELETE FROM courts WHERE id = $1', [courtId]);
 
     await client.query('COMMIT');
+    released = true;
+    client.release();
 
-    // Storage cleanup only after the rows are gone for good.
+    // Storage cleanup only after the rows are gone for good, and with the pg client already released.
     await Promise.all([
       deletePhotoFiles('review-photos', reviewPhotos.rows),
       deletePhotoFiles('court-photos', courtPhotos.rows),
@@ -98,10 +101,10 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
     console.log(`Admin ${req.admin.username} deleted court: ${courtName} (${courtId})`);
     res.json({ message: 'Court deleted successfully', deletedCourt: { id: courtId, name: courtName } });
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
+    if (!released) await client.query('ROLLBACK').catch(() => {});
     sendError(res, err, 'Failed to delete court');
   } finally {
-    client.release();
+    if (!released) client.release();
   }
 });
 

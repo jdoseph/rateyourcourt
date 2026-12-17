@@ -11,7 +11,8 @@ BEGIN
 END $$;
 
 -- Old sport_types verifications stored the array literal text, leaving rows like {'{"Tennis"}'}.
--- Split and strip those elements back into plain sport names.
+-- Split and strip those elements, then keep only fragments that match ALLOWED_SPORTS (constants.js),
+-- case-insensitively, stored in its canonical casing. Rows with no valid fragment are left unchanged.
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns
@@ -20,14 +21,15 @@ BEGIN
     SET sport_types = fixed.arr,
         sport_type = COALESCE(c.sport_type, fixed.arr[1])
     FROM (
-      SELECT id, array_agg(DISTINCT part) AS arr
+      SELECT s.id, array_agg(DISTINCT a.sport) AS arr
       FROM (
-        SELECT id, btrim(p, ' {}"') AS part
+        SELECT id, btrim(p, E' {}"\\') AS part
         FROM courts, unnest(sport_types) AS e, regexp_split_to_table(e, ',') AS p
-        WHERE EXISTS (SELECT 1 FROM unnest(courts.sport_types) AS x WHERE x ~ '[{}"]')
+        WHERE EXISTS (SELECT 1 FROM unnest(courts.sport_types) AS x WHERE x ~ '[{}"\\]')
       ) s
-      WHERE part <> ''
-      GROUP BY id
+      JOIN (VALUES ('Pickleball'), ('Tennis'), ('Volleyball'), ('Basketball'), ('Badminton'), ('Padel')) AS a(sport)
+        ON lower(s.part) = lower(a.sport)
+      GROUP BY s.id
     ) fixed
     WHERE c.id = fixed.id;
   END IF;
