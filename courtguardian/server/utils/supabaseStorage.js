@@ -1,76 +1,57 @@
 const { createClient } = require('@supabase/supabase-js');
 
-// Initialize Supabase client for server-side operations
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY // Use service role key for server operations
-);
+let client = null;
 
-/**
- * Upload a file to Supabase Storage
- * @param {Buffer} fileBuffer - The file buffer to upload
- * @param {string} bucket - The storage bucket name
- * @param {string} filePath - The path where the file should be stored
- * @param {string} contentType - The MIME type of the file
- * @returns {Promise<{data, error}>} - Supabase response
- */
+// Created on first use so the server can boot without Supabase env vars.
+function getClient() {
+  if (!client) {
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error('Supabase storage is not configured');
+    }
+    client = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  }
+  return client;
+}
+
 async function uploadFile(fileBuffer, bucket, filePath, contentType) {
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await getClient().storage
       .from(bucket)
-      .upload(filePath, fileBuffer, {
-        contentType,
-        upsert: false // Don't overwrite existing files
-      });
-
-    if (error) {
-      console.error('Supabase upload error:', error);
-      return { data: null, error };
-    }
-
-    return { data, error: null };
+      .upload(filePath, fileBuffer, { contentType, upsert: false });
+    if (error) console.error('Supabase upload error:', error);
+    return { data: error ? null : data, error: error || null };
   } catch (err) {
     console.error('Upload function error:', err);
     return { data: null, error: err };
   }
 }
 
-/**
- * Get the public URL for a file in Supabase Storage
- * @param {string} bucket - The storage bucket name
- * @param {string} filePath - The path of the file
- * @returns {string} - The public URL
- */
 function getPublicUrl(bucket, filePath) {
-  const { data } = supabase.storage
-    .from(bucket)
-    .getPublicUrl(filePath);
-  
-  return data.publicUrl;
+  return getClient().storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
 }
 
-/**
- * Delete a file from Supabase Storage
- * @param {string} bucket - The storage bucket name
- * @param {string} filePath - The path of the file to delete
- * @returns {Promise<{data, error}>} - Supabase response
- */
-async function deleteFile(bucket, filePath) {
-  try {
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .remove([filePath]);
+// Object path inside the bucket for a public URL, or null for legacy /uploads paths.
+function storagePathFromUrl(bucket, url) {
+  if (typeof url !== 'string') return null;
+  const marker = `/object/public/${bucket}/`;
+  const i = url.indexOf(marker);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+}
 
-    return { data, error };
+// Best-effort removal; logs failures, never throws.
+async function deleteFiles(bucket, urls) {
+  const paths = urls.map(u => storagePathFromUrl(bucket, u)).filter(Boolean);
+  if (paths.length === 0) return;
+  try {
+    const { error } = await getClient().storage.from(bucket).remove(paths);
+    if (error) console.error('Supabase delete error:', error);
   } catch (err) {
     console.error('Delete function error:', err);
-    return { data: null, error: err };
   }
 }
 
-module.exports = {
-  uploadFile,
-  getPublicUrl,
-  deleteFile,
-  supabase
-};
+// Removes the image and thumbnail objects of photo rows ({file_path, thumbnail_path}).
+const deletePhotoFiles = (bucket, photos) =>
+  deleteFiles(bucket, photos.flatMap(p => [p.file_path, p.thumbnail_path]));
+
+module.exports = { uploadFile, getPublicUrl, storagePathFromUrl, deleteFiles, deletePhotoFiles };
