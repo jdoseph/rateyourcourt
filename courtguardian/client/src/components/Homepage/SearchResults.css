@@ -11,5 +11,4 @@
 .search-filters__active .ryc-btn { color: var(--muted); font-weight: 400; }
 .search-page__more p { margin: 0; }
 /* Sport tabs scroll sideways instead of wrapping onto a second ruled line. */
-.search-filters .ryc-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.search-filters .ryc-tabs button { flex: none; }
+.search-filters .ryc-tabs { column-gap: 20px; row-gap: 0; }
