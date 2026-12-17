@@ -1,357 +1,212 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getUserReviews, updateReview, deleteReview } from '../../api';
+import Modal from 'react-bootstrap/Modal';
 import ConfirmationModal from './ConfirmationModal';
-import Toast from '../Toast/Toast';
-import '../../App.css';
+import { StateBlock, Stars } from '../ui';
+import { apiFetch } from '../../api';
+import { useToast } from '../../context/ToastContext';
+import { formatSportTypes, pluralize } from '../../utils/courtFormat';
+import { formatDate } from './formatDate';
+import './Profile.css';
 
-export default function YourRatings({ user }) {
-  const [ratings, setRatings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState('date'); // date, rating, court
-  const [editingReview, setEditingReview] = useState(null);
-  const [editForm, setEditForm] = useState({ rating: 1, comment: '' });
-  const [message, setMessage] = useState(null);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [ratingToDelete, setRatingToDelete] = useState(null);
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+const MAX_COMMENT_LENGTH = 2000;
 
-  // Fetch user's reviews from API
-  useEffect(() => {
-    const fetchRatings = async () => {
-      setLoading(true);
-      try {
-        const data = await getUserReviews();
-        
-        if (data.error) {
-          console.error('Failed to fetch reviews:', data.error);
-          setRatings([]);
-          return;
-        }
-        
-        // Transform API data to match component expectations
-        const transformedRatings = data.reviews.map(review => ({
-          id: review.id,
-          courtName: review.court_name,
-          courtId: review.court_id,
-          rating: review.rating,
-          review: review.comment,
-          date: review.created_at.split('T')[0], // Format date
-          sportType: review.sport_types || 'Not specified'
-        }));
-        
-        setRatings(transformedRatings);
-      } catch (error) {
-        console.error('Failed to fetch ratings:', error);
-        setRatings([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+const SORTERS = {
+  date: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+  rating: (a, b) => b.rating - a.rating,
+  court: (a, b) => a.court_name.localeCompare(b.court_name),
+};
 
-    fetchRatings();
+export default function YourRatings() {
+  const { showSuccess, showError } = useToast();
+  const [reviews, setReviews] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [sortBy, setSortBy] = useState('date');
+  const [editing, setEditing] = useState(null);
+  const [editForm, setEditForm] = useState({ rating: 5, comment: '' });
+  const [editError, setEditError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [toDelete, setToDelete] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  const load = useCallback(async (signal) => {
+    setStatus('loading');
+    try {
+      const data = await apiFetch('/users/reviews', { signal });
+      setReviews(data?.reviews || []);
+      setStatus('ready');
+    } catch (err) {
+      if (err.name !== 'AbortError') setStatus('error');
+    }
   }, []);
 
-  const sortedRatings = [...ratings].sort((a, b) => {
-    switch (sortBy) {
-      case 'rating':
-        return b.rating - a.rating;
-      case 'court':
-        return a.courtName.localeCompare(b.courtName);
-      case 'date':
-      default:
-        return new Date(b.date) - new Date(a.date);
-    }
-  });
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
-  const renderStars = (rating) => {
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
-    const emptyStars = 5 - Math.ceil(rating);
+  const sorted = useMemo(() => [...reviews].sort(SORTERS[sortBy]), [reviews, sortBy]);
 
-    return (
-      <span className="rating-stars">
-        {'★'.repeat(fullStars)}
-        {hasHalfStar && '☆'}
-        {'☆'.repeat(emptyStars)}
-      </span>
-    );
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  const handleEditClick = (rating) => {
-    setEditingReview(rating);
-    setEditForm({ rating: rating.rating, comment: rating.review });
-    setMessage(null);
-  };
-
-  const handleEditCancel = () => {
-    setEditingReview(null);
-    setEditForm({ rating: 1, comment: '' });
-    setMessage(null);
+  const openEdit = (review) => {
+    setEditing(review);
+    setEditForm({ rating: review.rating, comment: review.comment || '' });
+    setEditError(null);
   };
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setMessage(null);
-
+    setSaving(true);
+    setEditError(null);
     try {
-      const result = await updateReview(editingReview.id, {
-        rating: editForm.rating,
-        comment: editForm.comment
-      });
-
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-
-      // Update the rating in the local state
-      setRatings(ratings.map(r => 
-        r.id === editingReview.id 
-          ? { ...r, rating: editForm.rating, review: editForm.comment }
-          : r
-      ));
-
-      setToast({ show: true, message: 'Review updated successfully!', type: 'success' });
-      setEditingReview(null);
-      setEditForm({ rating: 1, comment: '' });
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to update review. Please try again.' });
+      const result = await apiFetch(`/users/reviews/${editing.id}`, { method: 'PUT', body: editForm });
+      const updated = result?.review || editForm;
+      setReviews((list) => list.map((r) => (r.id === editing.id
+        ? { ...r, rating: updated.rating, comment: updated.comment }
+        : r)));
+      setEditing(null);
+      showSuccess('Review updated.');
+    } catch (err) {
+      setEditError(err.status === 400 ? err.message : 'Could not update the review. Please try again.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleDeleteClick = async (ratingId) => {
-    setLoading(true);
-    setMessage(null);
-
+  const handleDelete = async (review) => {
+    setDeletingId(review.id);
     try {
-      const result = await deleteReview(ratingId);
-
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-
-      // Remove the rating from local state
-      setRatings(ratings.filter(r => r.id !== ratingId));
-      setToast({ show: true, message: 'Review deleted successfully!', type: 'success' });
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to delete review. Please try again.' });
+      await apiFetch(`/users/reviews/${review.id}`, { method: 'DELETE' });
+      setReviews((list) => list.filter((r) => r.id !== review.id));
+      showSuccess('Review deleted.');
+    } catch {
+      showError('Could not delete the review. Please try again.');
     } finally {
-      setLoading(false);
+      setDeletingId(null);
     }
   };
-
-  const showDeleteConfirmation = (rating) => {
-    setRatingToDelete(rating);
-    setShowDeleteModal(true);
-  };
-
-  if (loading) {
-    return (
-      <div>
-        <h2 className="profile-section-title">Your Ratings</h2>
-        <div className="loading-container">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h2 className="profile-section-title" style={{ marginBottom: 0 }}>Your Ratings</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <label className="form-label" style={{ marginBottom: 0 }}>Sort by:</label>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="form-input"
-            style={{ width: 'auto', padding: '0.5rem' }}
-          >
-            <option value="date">Date</option>
-            <option value="rating">Rating</option>
-            <option value="court">Court Name</option>
-          </select>
-        </div>
+      <div className="pf-section-head">
+        <h2 className="pf-section-title">Your ratings</h2>
+        {status === 'ready' && reviews.length > 1 && (
+          <div className="pf-inline-sort">
+            <label className="ryc-label" htmlFor="ratings-sort">Sort by</label>
+            <select id="ratings-sort" className="ryc-input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="date">Date</option>
+              <option value="rating">Rating</option>
+              <option value="court">Court name</option>
+            </select>
+          </div>
+        )}
       </div>
 
-      {message && message.type === 'error' && (
-        <div className={`alert-${message.type}`} style={{ marginBottom: '1.5rem' }}>
-          {message.text}
-        </div>
+      {status === 'loading' && <StateBlock variant="loading" />}
+      {status === 'error' && (
+        <StateBlock
+          variant="error"
+          title="Couldn't load your ratings"
+          message="Check your connection and try again."
+          action={<button type="button" className="ryc-btn ryc-btn--primary" onClick={() => load()}>Retry</button>}
+        />
+      )}
+      {status === 'ready' && reviews.length === 0 && (
+        <StateBlock
+          title="No ratings yet"
+          message="Rate a court you've played on to help other players."
+          action={<Link className="ryc-btn ryc-btn--primary" to="/search?show=all">Find a court</Link>}
+        />
       )}
 
-      {sortedRatings.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">⭐</div>
-          <h3 className="empty-state-title">No Ratings Yet</h3>
-          <p className="empty-state-text">
-            You haven't rated any courts yet. Start exploring and share your experience with others!
-          </p>
-        </div>
-      ) : (
-        <div className="profile-list">
-          {sortedRatings.map((rating) => (
-            <div key={rating.id} className="profile-list-item">
-              <div className="profile-list-header">
-                <div>
-                  <Link 
-                    to={`/courts/${rating.courtId}`}
-                    className="profile-list-title"
-                    style={{ textDecoration: 'none', color: '#1f2937' }}
-                  >
-                    {rating.courtName}
-                  </Link>
-                  <div className="profile-list-meta">
-                    {rating.sportType} • Rated on {formatDate(rating.date)}
+      {status === 'ready' && reviews.length > 0 && (
+        <>
+          <ul className="pf-list">
+            {sorted.map((review) => (
+              <li key={review.id} className="ryc-card pf-item">
+                <div className="pf-item__head">
+                  <div>
+                    <h3 className="pf-item__title"><Link to={`/courts/${review.court_id}`}>{review.court_name}</Link></h3>
+                    <p className="pf-item__meta">
+                      {formatSportTypes(review.sport_types)} · Rated {formatDate(review.created_at)}
+                    </p>
+                  </div>
+                  <div className="pf-item__rating">
+                    <Stars value={review.rating} />
+                    <strong aria-hidden="true">{review.rating}</strong>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  {renderStars(rating.rating)}
-                  <span style={{ fontWeight: 'bold', color: '#1f2937' }}>
-                    {rating.rating.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-              <div className="profile-list-content">
-                {rating.review}
-              </div>
-              <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-                <button 
-                  className="form-button"
-                  style={{ 
-                    width: 'auto', 
-                    padding: '0.5rem 1rem',
-                    fontSize: '0.875rem',
-                    background: '#6b7280'
-                  }}
-                  onClick={() => handleEditClick(rating)}
-                >
-                  Edit
-                </button>
-                <button 
-                  className="form-button"
-                  style={{ 
-                    width: 'auto', 
-                    padding: '0.5rem 1rem',
-                    fontSize: '0.875rem',
-                    background: '#dc2626'
-                  }}
-                  onClick={() => showDeleteConfirmation(rating)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {sortedRatings.length > 0 && (
-        <div style={{ textAlign: 'center', marginTop: '2rem', color: '#6b7280' }}>
-          <p>You have rated {sortedRatings.length} court{sortedRatings.length !== 1 ? 's' : ''}</p>
-        </div>
-      )}
-
-      {/* Edit Review Modal */}
-      {editingReview && (
-        <div className="modal-overlay" onClick={(e) => {
-          if (e.target === e.currentTarget) handleEditCancel();
-        }}>
-          <div className="modal-container">
-            <div className="modal-header">
-              <h2 className="modal-title">Edit Review</h2>
-              <button className="modal-close-btn" onClick={handleEditCancel}>
-                ×
-              </button>
-            </div>
-            <div className="modal-body">
-              <form onSubmit={handleEditSubmit}>
-                <div className="form-group">
-                  <label className="form-label">Court: {editingReview.courtName}</label>
-                </div>
-                
-                <div className="form-group">
-                  <label className="form-label">Rating</label>
-                  <select
-                    className="form-input"
-                    value={editForm.rating}
-                    onChange={(e) => setEditForm({ ...editForm, rating: parseInt(e.target.value) })}
-                    required
-                  >
-                    <option value={1}>⭐ (1)</option>
-                    <option value={2}>⭐⭐ (2)</option>
-                    <option value={3}>⭐⭐⭐ (3)</option>
-                    <option value={4}>⭐⭐⭐⭐ (4)</option>
-                    <option value={5}>⭐⭐⭐⭐⭐ (5)</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Review</label>
-                  <textarea
-                    className="form-input"
-                    value={editForm.comment}
-                    onChange={(e) => setEditForm({ ...editForm, comment: e.target.value })}
-                    placeholder="Share your experience..."
-                    rows={4}
-                    required
-                  />
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                {review.comment && <p className="pf-item__body">{review.comment}</p>}
+                <div className="pf-item__actions">
                   <button
                     type="button"
-                    onClick={handleEditCancel}
-                    className="form-button"
-                    style={{ background: '#6b7280' }}
+                    className="ryc-btn ryc-btn--secondary"
+                    onClick={() => setToDelete(review)}
+                    disabled={deletingId === review.id}
                   >
-                    Cancel
+                    {deletingId === review.id ? 'Deleting…' : 'Delete'}
                   </button>
-                  <button
-                    type="submit"
-                    className="form-button"
-                    disabled={loading}
-                  >
-                    {loading ? 'Updating...' : 'Update Review'}
+                  <button type="button" className="ryc-btn ryc-btn--primary" onClick={() => openEdit(review)}>
+                    Edit
                   </button>
                 </div>
-              </form>
-            </div>
-          </div>
-        </div>
+              </li>
+            ))}
+          </ul>
+          <p className="pf-count">You have rated {pluralize(reviews.length, 'court')}.</p>
+        </>
       )}
 
+      <Modal show={Boolean(editing)} onHide={() => !saving && setEditing(null)} centered aria-labelledby="edit-review-title">
+        <form onSubmit={handleEditSubmit}>
+          <Modal.Header closeButton>
+            <Modal.Title id="edit-review-title" as="h2" className="h5">Edit review: {editing?.court_name}</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {editError && <p className="pf-alert" role="alert">{editError}</p>}
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="edit-review-rating">Rating</label>
+              <select
+                id="edit-review-rating"
+                className="ryc-input"
+                value={editForm.rating}
+                onChange={(e) => setEditForm((f) => ({ ...f, rating: Number(e.target.value) }))}
+              >
+                {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{pluralize(n, 'star')}</option>)}
+              </select>
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="edit-review-comment">Review</label>
+              <textarea
+                id="edit-review-comment"
+                className="ryc-input"
+                rows={4}
+                maxLength={MAX_COMMENT_LENGTH}
+                value={editForm.comment}
+                onChange={(e) => setEditForm((f) => ({ ...f, comment: e.target.value }))}
+                placeholder="Share your experience…"
+              />
+            </div>
+          </Modal.Body>
+          <Modal.Footer>
+            <button type="button" className="ryc-btn ryc-btn--secondary" onClick={() => setEditing(null)} disabled={saving}>
+              Cancel
+            </button>
+            <button type="submit" className="ryc-btn ryc-btn--primary" disabled={saving}>
+              {saving ? 'Saving…' : 'Save review'}
+            </button>
+          </Modal.Footer>
+        </form>
+      </Modal>
+
       <ConfirmationModal
-        show={showDeleteModal}
-        onHide={() => setShowDeleteModal(false)}
-        onConfirm={() => handleDeleteClick(ratingToDelete.id)}
-        title="Delete Review"
-        message={`Are you sure you want to delete your review for "${ratingToDelete?.courtName}"? This action cannot be undone.`}
+        show={Boolean(toDelete)}
+        onHide={() => setToDelete(null)}
+        onConfirm={() => handleDelete(toDelete)}
+        title="Delete review"
+        message={`Delete your review of "${toDelete?.court_name}"? This can't be undone.`}
         confirmText="Delete"
         type="danger"
-      />
-
-      <Toast
-        show={toast.show}
-        message={toast.message}
-        type={toast.type}
-        onHide={() => setToast({ ...toast, show: false })}
       />
     </div>
   );

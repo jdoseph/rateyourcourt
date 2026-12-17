@@ -1,242 +1,122 @@
 import React, { useState } from 'react';
 import AvatarColorPicker from './AvatarColorPicker';
-import Toast from '../Toast/Toast';
-import { updateAvatarColors } from '../../api';
-import '../../App.css';
+import { apiFetch } from '../../api';
+import { useToast } from '../../context/ToastContext';
+import './Profile.css';
 
 export default function Profile({ user, onUserUpdate }) {
-  const [formData, setFormData] = useState({
-    username: user?.username || '',
-    email: user?.email || '',
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    phone: user?.phone || '',
-    bio: user?.bio || ''
-  });
+  const { showSuccess, showError } = useToast();
   const [isEditing, setIsEditing] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+  const [username, setUsername] = useState(user.username);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
 
+  const startEditing = () => {
+    setUsername(user.username);
+    setError(null);
+    setIsEditing(true);
+  };
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+  const handleCancel = () => {
+    setIsEditing(false);
+    setError(null);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setMessage(null);
-
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+    const next = username.trim();
+    if (next === user.username) {
       setIsEditing(false);
-      setToast({
-        show: true,
-        message: 'Basic Information was saved successfully.',
-        type: 'success'
-      });
-
-    } catch (error) {
-      setToast({
-        show: true,
-        message: 'Failed to update profile. Please try again.',
-        type: 'danger'
-      });
-      
-    } finally {
-      setLoading(false);
+      return;
     }
-  };
-
-  const handleCancel = () => {
-    setFormData({
-      username: user?.username || '',
-      email: user?.email || '',
-      firstName: user?.firstName || '',
-      lastName: user?.lastName || '',
-      phone: user?.phone || '',
-      bio: user?.bio || ''
-    });
-    setIsEditing(false);
-    setMessage(null);
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await apiFetch('/users/profile', { method: 'PUT', body: { username: next } });
+      onUserUpdate(result.user);
+      setIsEditing(false);
+      showSuccess('Username updated.');
+    } catch (err) {
+      // 400 (invalid) and 409 (taken) carry a message meant for the user.
+      if (err.status === 400 || err.status === 409) setError(err.message);
+      else showError('Could not save your profile. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAvatarColorChange = async (colors) => {
     try {
-      const result = await updateAvatarColors(colors);
-
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-      if (onUserUpdate && result.user) {
-        onUserUpdate(result.user);
-        setToast({
-          show: true,
-          message: 'Avatar color saved successfully!',
-          type: 'success'
-        });
-      }
-    } catch (error) {
-      setToast({
-        show: true,
-        message: 'Failed to update avatar colors. Please try again.',
-        type: 'danger'
-      });
+      const result = await apiFetch('/users/avatar-colors', { method: 'PUT', body: colors });
+      onUserUpdate(result.user);
+      showSuccess('Avatar colours saved.');
+      return true;
+    } catch (err) {
+      showError(err.status === 400 ? err.message : 'Could not save avatar colours. Please try again.');
+      return false;
     }
   };
 
   return (
     <div>
-      <h2 className="profile-section-title">Account Settings</h2>
-      {message && (
-        <div className={`alert-${message.type}`}>
-          {message.text}
-        </div>
-      )}
+      <div className="pf-section-head">
+        <h2 className="pf-section-title">Profile</h2>
+      </div>
 
-      <form onSubmit={handleSubmit} className="settings-form">
-        <div className="settings-section">
-          <h3 className="settings-section-title">Avatar Customization</h3>
+      <section className="pf-subsection" aria-labelledby="pf-avatar-title">
+        <h3 id="pf-avatar-title" className="pf-subsection__title">Avatar</h3>
+        <AvatarColorPicker user={user} onColorChange={handleAvatarColorChange} />
+      </section>
 
-          <AvatarColorPicker
-            user={user}
-            onColorChange={handleAvatarColorChange}
-          />
-        </div>
-
-        <div className="settings-section">
-          <h3 className="settings-section-title">Basic Information</h3>
-
-          <div className="settings-row">
-            <div className="form-group">
-              <label className="form-label">Username</label>
+      <section className="pf-subsection" aria-labelledby="pf-basic-title">
+        <h3 id="pf-basic-title" className="pf-subsection__title">Basic information</h3>
+        <form className="pf-form" onSubmit={handleSubmit}>
+          <div className="pf-row">
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="profile-username">Username</label>
               <input
-                type="text"
-                name="username"
-                className="form-input"
-                value={formData.username}
-                onChange={handleChange}
-                disabled={!isEditing}
+                id="profile-username"
+                className="ryc-input pf-input"
+                value={isEditing ? username : user.username}
+                onChange={(e) => setUsername(e.target.value)}
+                readOnly={!isEditing}
                 required
+                minLength={3}
+                maxLength={50}
+                pattern="[A-Za-z0-9_\-]+"
+                autoComplete="username"
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? 'profile-username-error' : 'profile-username-help'}
               />
+              {error
+                ? <span id="profile-username-error" className="ryc-field__error" role="alert">{error}</span>
+                : <span id="profile-username-help" className="ryc-field__help">3-50 letters, numbers, underscores or hyphens.</span>}
             </div>
-            <div className="form-group">
-              <label className="form-label">Email</label>
-              <input
-                type="email"
-                name="email"
-                className="form-input"
-                value={formData.email}
-                onChange={handleChange}
-                disabled={!isEditing}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="settings-row">
-            <div className="form-group">
-              <label className="form-label">First Name</label>
-              <input
-                type="text"
-                name="firstName"
-                className="form-input"
-                value={formData.firstName}
-                onChange={handleChange}
-                disabled={!isEditing}
-                placeholder="Enter your first name"
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Last Name</label>
-              <input
-                type="text"
-                name="lastName"
-                className="form-input"
-                value={formData.lastName}
-                onChange={handleChange}
-                disabled={!isEditing}
-                placeholder="Enter your last name"
-              />
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="profile-email">Email</label>
+              <input id="profile-email" type="email" className="ryc-input pf-input" value={user.email || ''} readOnly />
+              <span className="ryc-field__help">Email can't be changed here.</span>
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Phone Number</label>
-            <input
-              type="tel"
-              name="phone"
-              className="form-input"
-              value={formData.phone}
-              onChange={handleChange}
-              disabled={!isEditing}
-              placeholder="Enter your phone number"
-            />
+          <div className="pf-actions">
+            {isEditing ? (
+              <>
+                <button type="button" className="ryc-btn ryc-btn--secondary" onClick={handleCancel} disabled={saving}>
+                  Cancel
+                </button>
+                <button type="submit" className="ryc-btn ryc-btn--primary" disabled={saving}>
+                  {saving ? 'Saving…' : 'Save'}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="ryc-btn ryc-btn--primary" onClick={startEditing}>
+                Edit profile
+              </button>
+            )}
           </div>
-
-          <div className="form-group">
-            <label className="form-label">Bio</label>
-            <textarea
-              name="bio"
-              className="form-input"
-              value={formData.bio}
-              onChange={handleChange}
-              disabled={!isEditing}
-              placeholder="Tell others about yourself"
-              rows="4"
-              style={{ resize: 'vertical', minHeight: '100px' }}
-            />
-          </div>
-        </div>
-
-        {isEditing ? (
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button
-              type="submit"
-              className="form-button"
-              disabled={loading}
-              style={{ width: 'auto', flex: 1 }}
-            >
-              {loading ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="form-button"
-              disabled={loading}
-              style={{
-                width: 'auto',
-                flex: 1,
-                background: '#6b7280',
-                marginTop: '1rem'
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsEditing(true)}
-            className="form-button"
-            style={{ width: 'auto' }}
-          >
-            Edit Profile
-          </button>
-        )}
-      </form>
-
-      <Toast
-        show={toast.show}
-        message={toast.message}
-        type={toast.type}
-        onHide={() => setToast({ ...toast, show: false })}
-      />
+        </form>
+      </section>
     </div>
   );
 }

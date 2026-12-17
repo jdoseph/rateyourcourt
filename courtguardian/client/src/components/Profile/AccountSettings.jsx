@@ -1,362 +1,172 @@
-import React, { useState, useEffect } from 'react';
-import { updatePassword, updateNotificationSettings, updatePrivacySettings, deleteAccount } from '../../api';
+import React, { useState } from 'react';
 import ConfirmationModal from './ConfirmationModal';
-import Toast from '../Toast/Toast';
-import '../../App.css';
+import { apiFetch, setToken } from '../../api';
+import { useToast } from '../../context/ToastContext';
+import './Profile.css';
 
-export default function AccountSettings({ user, onUserUpdate }) {
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-  const [notificationSettings, setNotificationSettings] = useState({
-    emailNotifications: user?.notification_settings?.emailNotifications ?? true,
-    pushNotifications: user?.notification_settings?.pushNotifications ?? false,
-    reviewReminders: user?.notification_settings?.reviewReminders ?? true,
-    newCourtAlerts: user?.notification_settings?.newCourtAlerts ?? true
-  });
-  const [privacySettings, setPrivacySettings] = useState({
-    profileVisibility: user?.privacy_settings?.profileVisibility || 'public',
-    showReviews: user?.privacy_settings?.showReviews ?? true
-  });
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState(null);
+const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
+
+export default function AccountSettings({ user, onUserUpdate, onLogout }) {
+  const { showSuccess, showError } = useToast();
+  const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
+  const [passwordError, setPasswordError] = useState(null);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [showReviews, setShowReviews] = useState(user.privacy_settings?.showReviews ?? true);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+  const [deleting, setDeleting] = useState(false);
 
-  // Update settings when user prop changes
-  useEffect(() => {
-    if (user) {
-      setNotificationSettings({
-        emailNotifications: user?.notification_settings?.emailNotifications ?? true,
-        pushNotifications: user?.notification_settings?.pushNotifications ?? false,
-        reviewReminders: user?.notification_settings?.reviewReminders ?? true,
-        newCourtAlerts: user?.notification_settings?.newCourtAlerts ?? true
-      });
-      setPrivacySettings({
-        profileVisibility: user?.privacy_settings?.profileVisibility || 'public',
-        showReviews: user?.privacy_settings?.showReviews ?? true
-      });
-    }
-  }, [user]);
-
-  const handlePasswordChange = (e) => {
-    setPasswordData({
-      ...passwordData,
-      [e.target.name]: e.target.value
-    });
-  };
-
-  const handleNotificationChange = (e) => {
-    setNotificationSettings({
-      ...notificationSettings,
-      [e.target.name]: e.target.checked
-    });
-  };
-
-  const handlePrivacyChange = (e) => {
-    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setPrivacySettings({
-      ...privacySettings,
-      [e.target.name]: value
-    });
-  };
+  const handlePasswordChange = (e) => setPasswords((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setMessage({ type: 'error', text: 'New passwords do not match!' });
+    if (passwords.newPassword !== passwords.confirmPassword) {
+      setPasswordError('New passwords do not match.');
       return;
     }
-    
-    setLoading(true);
-    setMessage(null);
-
+    setSavingPassword(true);
+    setPasswordError(null);
     try {
-      const result = await updatePassword({
-        currentPassword: passwordData.currentPassword,
-        newPassword: passwordData.newPassword
+      const result = await apiFetch('/users/password', {
+        method: 'PUT',
+        body: { currentPassword: passwords.currentPassword, newPassword: passwords.newPassword },
       });
-      
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-      
-      setToast({ show: true, message: 'Password updated successfully!', type: 'success' });
-      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to update password. Please try again.' });
+      // The change revokes every older token, so keep the session alive with the new one.
+      if (result.token) setToken(result.token);
+      setPasswords(EMPTY_PASSWORDS);
+      showSuccess('Password updated.');
+    } catch (err) {
+      setPasswordError(err.status === 400 ? err.message : 'Could not update your password. Please try again.');
     } finally {
-      setLoading(false);
+      setSavingPassword(false);
     }
   };
 
-  const handleNotificationSettingsUpdate = async () => {
-    setLoading(true);
-    setMessage(null);
-
+  const handlePrivacySave = async () => {
+    setSavingPrivacy(true);
     try {
-      const result = await updateNotificationSettings(notificationSettings);
-      
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-      
-      setToast({ show: true, message: 'Notification settings updated successfully!', type: 'success' });
-      if (onUserUpdate && result.user) {
-        onUserUpdate(result.user);
-      }
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to update notification settings. Please try again.' });
+      const result = await apiFetch('/users/privacy-settings', { method: 'PUT', body: { showReviews } });
+      onUserUpdate(result.user);
+      showSuccess('Privacy settings saved.');
+    } catch {
+      showError('Could not save privacy settings. Please try again.');
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePrivacySettingsUpdate = async () => {
-    setLoading(true);
-    setMessage(null);
-
-    try {
-      const result = await updatePrivacySettings(privacySettings);
-      
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-      
-      setToast({ show: true, message: 'Privacy settings updated successfully!', type: 'success' });
-      if (onUserUpdate && result.user) {
-        onUserUpdate(result.user);
-      }
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to update privacy settings. Please try again.' });
-    } finally {
-      setLoading(false);
+      setSavingPrivacy(false);
     }
   };
 
   const handleDeleteAccount = async () => {
-    setLoading(true);
-    setMessage(null);
-    
+    setDeleting(true);
     try {
-      const result = await deleteAccount();
-      
-      if (result.error) {
-        setMessage({ type: 'error', text: result.error });
-        return;
-      }
-      
-      setToast({ show: true, message: 'Account deleted successfully. You will be logged out shortly.', type: 'success' });
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 2000);
-    } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to delete account. Please try again.' });
-    } finally {
-      setLoading(false);
+      await apiFetch('/users/account', { method: 'DELETE' });
+      showSuccess('Your account was deleted.');
+      onLogout();
+    } catch {
+      showError('Could not delete your account. Please try again.');
+      setDeleting(false);
     }
   };
 
   return (
     <div>
-      <h2 className="profile-section-title">Account Settings</h2>
-      
-      {message && message.type === 'error' && (
-        <div className={`alert-${message.type}`}>
-          {message.text}
-        </div>
-      )}
+      <div className="pf-section-head">
+        <h2 className="pf-section-title">Account settings</h2>
+      </div>
 
-      <div className="settings-form">
-        {/* Password Section */}
-        <div className="settings-section">
-          <h3 className="settings-section-title">Change Password</h3>
-          <form onSubmit={handlePasswordSubmit}>
-            <div className="form-group">
-              <label className="form-label">Current Password</label>
+      <section className="pf-subsection" aria-labelledby="pf-password-title">
+        <h3 id="pf-password-title" className="pf-subsection__title">Change password</h3>
+        <form className="pf-form" onSubmit={handlePasswordSubmit}>
+          {passwordError && <p className="pf-alert" role="alert">{passwordError}</p>}
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="current-password">Current password</label>
+            <input
+              id="current-password"
+              type="password"
+              name="currentPassword"
+              className="ryc-input"
+              value={passwords.currentPassword}
+              onChange={handlePasswordChange}
+              autoComplete="current-password"
+              required
+            />
+          </div>
+          <div className="pf-row">
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="new-password">New password</label>
               <input
+                id="new-password"
                 type="password"
-                name="currentPassword"
-                className="form-input"
-                value={passwordData.currentPassword}
+                name="newPassword"
+                className="ryc-input"
+                value={passwords.newPassword}
                 onChange={handlePasswordChange}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                aria-describedby="new-password-help"
+              />
+              <span id="new-password-help" className="ryc-field__help">At least 8 characters, with upper and lower case letters and a number.</span>
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="confirm-password">Confirm new password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                name="confirmPassword"
+                className="ryc-input"
+                value={passwords.confirmPassword}
+                onChange={handlePasswordChange}
+                autoComplete="new-password"
+                minLength={8}
                 required
               />
             </div>
-            <div className="settings-row">
-              <div className="form-group">
-                <label className="form-label">New Password</label>
-                <input
-                  type="password"
-                  name="newPassword"
-                  className="form-input"
-                  value={passwordData.newPassword}
-                  onChange={handlePasswordChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Confirm New Password</label>
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  className="form-input"
-                  value={passwordData.confirmPassword}
-                  onChange={handlePasswordChange}
-                  required
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              className="form-button"
-              disabled={loading}
-              style={{ width: 'auto' }}
-            >
-              Update Password
+          </div>
+          <div className="pf-actions">
+            <button type="submit" className="ryc-btn ryc-btn--primary" disabled={savingPassword}>
+              {savingPassword ? 'Updating…' : 'Update password'}
             </button>
-          </form>
-        </div>
+          </div>
+        </form>
+        <p className="pf-help">Signed up with Google? Your account has no password to change.</p>
+      </section>
 
-        {/* Notification Settings */}
-        {/* <div className="settings-section">
-          <h3 className="settings-section-title">Notification Preferences</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <input
-                type="checkbox"
-                name="emailNotifications"
-                checked={notificationSettings.emailNotifications}
-                onChange={handleNotificationChange}
-              />
-              <span>Email notifications</span>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <input
-                type="checkbox"
-                name="pushNotifications"
-                checked={notificationSettings.pushNotifications}
-                onChange={handleNotificationChange}
-              />
-              <span>Push notifications</span>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <input
-                type="checkbox"
-                name="reviewReminders"
-                checked={notificationSettings.reviewReminders}
-                onChange={handleNotificationChange}
-              />
-              <span>Review reminders</span>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <input
-                type="checkbox"
-                name="newCourtAlerts"
-                checked={notificationSettings.newCourtAlerts}
-                onChange={handleNotificationChange}
-              />
-              <span>New court alerts in your area</span>
-            </label>
-          </div>
-          <button
-            type="button"
-            onClick={handleNotificationSettingsUpdate}
-            className="form-button"
-            disabled={loading}
-            style={{ width: 'auto', marginTop: '1rem' }}
-          >
-            Save Notification Settings
+      <section className="pf-subsection" aria-labelledby="pf-privacy-title">
+        <h3 id="pf-privacy-title" className="pf-subsection__title">Privacy</h3>
+        <label className="pf-check" htmlFor="privacy-show-reviews">
+          <input
+            id="privacy-show-reviews"
+            type="checkbox"
+            checked={showReviews}
+            onChange={(e) => setShowReviews(e.target.checked)}
+          />
+          Show my avatar and name on my reviews and photos
+        </label>
+        <div className="pf-actions">
+          <button type="button" className="ryc-btn ryc-btn--primary" onClick={handlePrivacySave} disabled={savingPrivacy}>
+            {savingPrivacy ? 'Saving…' : 'Save privacy settings'}
           </button>
         </div>
- */}
-        {/* Privacy Settings */}
-        <div className="settings-section">
-          <h3 className="settings-section-title">Privacy Settings</h3>
-          <div className="form-group">
-            <label className="form-label">Profile Visibility</label>
-            <select
-              name="profileVisibility"
-              className="form-input"
-              value={privacySettings.profileVisibility}
-              onChange={handlePrivacyChange}
-            >
-              <option value="public">Public</option>
-              <option value="private">Private</option>
-              <option value="friends">Friends Only</option>
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <input
-                type="checkbox"
-                name="showReviews"
-                checked={privacySettings.showReviews}
-                onChange={handlePrivacyChange}
-              />
-              <span>Show my reviews publicly</span>
-            </label>
-          </div>
-          <button
-            type="button"
-            onClick={handlePrivacySettingsUpdate}
-            className="form-button"
-            disabled={loading}
-            style={{ width: 'auto', marginTop: '1rem' }}
-          >
-            Save Privacy Settings
-          </button>
-        </div>
+      </section>
 
-        {/* Account Actions */}
-        <div className="settings-section">
-          <h3 className="settings-section-title">Account Actions</h3>
-          <button
-            type="button"
-            onClick={() => setShowDeleteModal(true)}
-            disabled={loading}
-            style={{
-              padding: '0.875rem 1.5rem',
-              background: '#dc2626',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '1rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => e.target.style.background = '#b91c1c'}
-            onMouseLeave={(e) => e.target.style.background = '#dc2626'}
-          >
-            Delete Account
+      <section className="pf-subsection" aria-labelledby="pf-danger-title">
+        <h3 id="pf-danger-title" className="pf-subsection__title">Delete account</h3>
+        <p className="pf-help">This can't be undone. Your reviews, photos and saved courts are permanently deleted.</p>
+        <div className="pf-actions">
+          <button type="button" className="ryc-btn ryc-btn--danger" onClick={() => setShowDeleteModal(true)} disabled={deleting}>
+            {deleting ? 'Deleting…' : 'Delete account'}
           </button>
-          <p style={{ color: '#6b7280', fontSize: '0.875rem', marginTop: '0.5rem' }}>
-            This action cannot be undone. All your data will be permanently deleted.
-          </p>
         </div>
-      </div>
+      </section>
 
       <ConfirmationModal
         show={showDeleteModal}
         onHide={() => setShowDeleteModal(false)}
         onConfirm={handleDeleteAccount}
-        title="Delete Account"
-        message="Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed."
-        confirmText="Delete Account"
+        title="Delete account"
+        message="Are you sure you want to delete your account? This can't be undone and all your data will be permanently removed."
+        confirmText="Delete account"
         type="danger"
-      />
-
-      <Toast
-        show={toast.show}
-        message={toast.message}
-        type={toast.type}
-        onHide={() => setToast({ ...toast, show: false })}
       />
     </div>
   );
