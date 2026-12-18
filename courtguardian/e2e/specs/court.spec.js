@@ -1,5 +1,5 @@
 const {
-  test, expect, newUser, png, uid, COURT, useToken, accountMenu,
+  test, expect, api, newUser, png, uid, COURT, useToken, accountMenu,
 } = require('../fixtures');
 
 const reviewsSection = (page) => page.getByRole('region', { name: /^Reviews/ });
@@ -175,4 +175,50 @@ test('save a court, add a note, see it on the Saved tab', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Remove saved court' }).getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText('Removed "Zilker Park Courts" from saved courts.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'No saved courts yet' })).toBeVisible();
+});
+
+test('edit a review: swap its photo', async ({ page }) => {
+  const user = await newUser('swap');
+  await useToken(page, user.token, `/courts/${COURT.pier2}`);
+  await reviewsSection(page).getByRole('button', { name: /Write (a|the first) review/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Write a review' });
+  const comment = `Swap photos ${uid()}`;
+  await dialog.getByLabel('Comment').fill(comment);
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: png(64, 48, [10, 10, 200]) });
+  await dialog.getByRole('button', { name: 'Post review' }).click();
+  const item = reviewWith(page, comment);
+  const thumbImg = item.getByRole('button', { name: /^Open photo/ }).locator('img');
+  await expect(thumbImg).toHaveCount(1);
+  const firstSrc = await thumbImg.getAttribute('src');
+
+  await item.getByRole('button', { name: 'Edit your review' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit your review' });
+  await edit.getByRole('button', { name: 'Remove photo 1' }).click();
+  await expect(edit.getByText('Marked photos are removed when you save.')).toBeVisible();
+  await edit.locator('input[type=file]').setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: png(64, 48, [200, 200, 10]) });
+  await edit.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Review updated.', { exact: true })).toBeVisible();
+  await expect(thumbImg).toHaveCount(1);
+  await expect(thumbImg).not.toHaveAttribute('src', firstSrc);
+  expect((await fetch(firstSrc)).status).toBe(404);
+});
+
+test.describe('saved note edge cases', () => {
+  test('clearing a note removes it', async ({ page }) => {
+    const user = await newUser('note');
+    await api('POST', `/users/saved-courts/${COURT.pier2}`, { token: user.token });
+    await useToken(page, user.token, '/profile?section=saved');
+    const item = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Pier 2 Courts' }) });
+    await item.getByRole('button', { name: 'Add note for Pier 2 Courts' }).click();
+    await item.getByLabel('Note for Pier 2 Courts').fill('Bring water');
+    await item.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(item.getByText('Bring water')).toBeVisible();
+    await item.getByRole('button', { name: 'Edit note for Pier 2 Courts' }).click();
+    await item.getByLabel('Note for Pier 2 Courts').fill('   ');
+    await item.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(item.getByRole('button', { name: 'Add note for Pier 2 Courts' })).toBeVisible();
+    await page.reload();
+    await expect(item.getByRole('button', { name: 'Add note for Pier 2 Courts' })).toBeVisible();
+    await expect(item.getByText('Bring water')).toHaveCount(0);
+  });
 });

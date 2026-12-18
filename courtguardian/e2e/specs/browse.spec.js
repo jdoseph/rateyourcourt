@@ -5,6 +5,15 @@ test('home lists, search with sport tab and query, map, court page', async ({ pa
   const topRated = page.getByRole('region', { name: 'Top rated' });
   await expect(topRated.getByRole('listitem').first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'Most reviewed' }).getByRole('listitem').first()).toBeVisible();
+  // Ranked: ratings and review counts never go up down the list.
+  const labels = async (region) => page.getByRole('region', { name: region }).getByRole('img', { name: /^Rated|^No reviews/ }).evaluateAll(
+    (els) => els.map((el) => el.getAttribute('aria-label')),
+  );
+  const ratings = (await labels('Top rated')).map((l) => Number(l.match(/Rated ([\d.]+)/)?.[1] || 0));
+  expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
+  const counts = (await labels('Most reviewed')).map((l) => Number(l.match(/from (\d+)/)?.[1] || 0));
+  expect(counts).toEqual([...counts].sort((a, b) => b - a));
+  expect(counts[0]).toBeGreaterThan(0);
 
   // Hero search: query only, then narrow with the sport tab on the results page.
   const search = page.getByRole('search', { name: 'Search courts' }).first();
