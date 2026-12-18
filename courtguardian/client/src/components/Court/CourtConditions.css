@@ -1,9 +1,21 @@
-/* Court page conditions: hairline rows + a compact text-toggle form. */
-.conditions__list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-.conditions__row { padding-block: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+/* Court page conditions: one card holding recent reports (inset hairline rows) and the pill-toggle report form. */
+.conditions__card { display: flex; flex-direction: column; gap: 20px; }
+.conditions__card > .ryc-state { padding: 8px 0; border: 0; box-shadow: none; background: none; }
+.conditions__empty, .conditions__prompt { margin: 0; }
+.conditions__list { margin: 0; padding: 0; list-style: none; }
+.conditions__row { padding-block: 12px; overflow-wrap: anywhere; }
+.conditions__row:first-child { padding-top: 0; }
+.conditions__row + .conditions__row { border-top: 1px solid var(--line); }
 .conditions__note { max-width: 65ch; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-.conditions__form { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
-.conditions__toggles { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.conditions__form { display: flex; flex-direction: column; gap: 12px; }
+.conditions__form, .conditions__prompt { padding-top: 20px; border-top: 1px solid var(--line); }
+.conditions__card > .conditions__form:first-child, .conditions__card > .conditions__prompt:first-child { padding-top: 0; border-top: 0; }
+.conditions__toggles { display: flex; flex-wrap: wrap; gap: 8px; }
 .conditions__send { display: flex; gap: 8px; }
-.conditions__send .ryc-input { flex: 1; min-width: 0; }
-.conditions__login { min-height: 0; padding: 0; vertical-align: baseline; }
+.conditions__send .ryc-input { flex: 1; min-width: 0; border-radius: var(--r-pill); padding-inline: 18px; }
+.conditions__login { min-height: 0; padding: 0; vertical-align: baseline; color: var(--accent); font-size: inherit; }
+.conditions__login:hover:not(:disabled) { background: none; color: var(--accent); text-decoration: underline; }
+@media (max-width: 640px) {
+  .conditions__send { flex-direction: column; gap: 12px; }
+  .conditions__send .ryc-btn { width: 100%; }
+}

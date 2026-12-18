@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RatingChip } from '../ui';
 import { useToast } from '../../context/ToastContext';
-import { pluralize } from '../../utils/courtFormat';
 
 // The map is decorative: if its chunk fails to load (offline, stale deploy), render nothing instead of crashing the page.
 const CourtMap = lazy(() => import('../Map/CourtMap').catch(() => ({ default: () => null })));
@@ -53,6 +52,7 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
   return (
     <header className="court-header">
       <Link className="court-header__back ryc-meta" to="/search" onClick={back}>← Search</Link>
+      <div className="ryc-card court-header__card">
       <div className="court-header__top">
         <div className="court-header__info">
           <h1 className="court-header__title">{court.name}</h1>
@@ -60,24 +60,24 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
         </div>
         <p className="court-header__rating">
           <RatingChip average={court.average_rating} count={court.review_count} size="lg" />
-          {reviewCount > 0 && <span className="ryc-meta ryc-num">{pluralize(reviewCount, 'review')}</span>}
+          {reviewCount > 0 && <span className="ryc-meta"><span className="ryc-num">{reviewCount}</span>{reviewCount === 1 ? ' review' : ' reviews'}</span>}
         </p>
       </div>
 
       <div className="court-header__actions">
         {mapsUrl && (
-          <a className="ryc-btn ryc-btn--text" href={mapsUrl} target="_blank" rel="noopener noreferrer">
+          <a className="ryc-btn ryc-btn--ghost" href={mapsUrl} target="_blank" rel="noopener noreferrer">
             Directions<span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         )}
         {court.address && (
-          <button type="button" className="ryc-btn ryc-btn--text" onClick={() => copy(court.address, 'Address copied')}>Copy address</button>
+          <button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => copy(court.address, 'Address copied')}>Copy address</button>
         )}
-        <button type="button" className="ryc-btn ryc-btn--text" onClick={share}>Share</button>
+        <button type="button" className="ryc-btn ryc-btn--ghost" onClick={share}>Share</button>
         {canSave && (
           <button
             type="button"
-            className="ryc-btn ryc-btn--text"
+            className="ryc-btn ryc-btn--ghost"
             aria-pressed={isSaved}
             aria-busy={saving}
             disabled={saving}
@@ -86,6 +86,7 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
             {isSaved ? 'Saved' : 'Save'}
           </button>
         )}
+      </div>
       </div>
 
       <Suspense fallback={null}>

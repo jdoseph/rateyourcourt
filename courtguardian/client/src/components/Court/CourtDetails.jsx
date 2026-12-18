@@ -63,6 +63,7 @@ export default function CourtDetails({ courtId }) {
         <StateBlock
           headingLevel={1}
           variant="empty"
+          fuzz="sad"
           title="Court not found"
           message="This court may have been removed, or the link is wrong."
           action={<Link className="ryc-btn" to="/search?show=all">Browse courts</Link>}
@@ -119,7 +120,7 @@ export default function CourtDetails({ courtId }) {
             ? <StateBlock variant="loading" message="Loading photos…" />
             : data.photos.length > 0
               ? <PhotoGallery photos={data.photos} />
-              : <p className="ryc-meta">No photos yet. Photos added to reviews show up here.</p>}
+              : <StateBlock variant="empty" fuzz={false} message="No photos yet. Photos added to reviews show up here." />}
         </section>
       )}
 

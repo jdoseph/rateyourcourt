@@ -1,6 +1,14 @@
-/* Missing details / correction form. Section layout comes from CourtDetails.css. */
+/* Missing details / correction form: the section itself is a .ryc-card (see CourtDetails.css for section layout). */
+.verify { gap: 20px; }
 .verify__intro { display: flex; flex-direction: column; gap: 8px; }
+.verify__intro h2 { margin: 0; }
 .verify__intro p { max-width: 65ch; margin: 0; }
 .verify__open { align-self: flex-start; }
 .verify__form { max-width: 480px; }
-.verify__buttons { display: flex; flex-wrap: wrap; gap: 16px; }
+.verify__buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 640px) {
+  .verify__open { align-self: stretch; }
+  .verify__buttons { flex-direction: column; }
+  .verify__buttons .ryc-btn { width: 100%; }
+  .verify__form { max-width: none; }
+}

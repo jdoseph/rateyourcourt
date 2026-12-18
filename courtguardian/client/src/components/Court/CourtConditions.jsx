@@ -60,7 +60,7 @@ export default function CourtConditions({ courtId, loggedIn }) {
   if (status === 'loading') body = <StateBlock variant="loading" message="Loading conditions…" />;
   else if (status === 'error') {
     body = <StateBlock variant="error" message="Conditions could not load." action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={load}>Try again</button>} />;
-  } else if (!reports.length) body = <p className="ryc-meta">No reports in the last 6 hours.</p>;
+  } else if (!reports.length) body = <p className="ryc-meta conditions__empty">No reports in the last 6 hours.</p>;
   else {
     body = (
       <ul className="conditions__list">
@@ -80,6 +80,7 @@ export default function CourtConditions({ courtId, loggedIn }) {
       <div className="court-section__head">
         <h2 id="conditions-title">Conditions</h2>
       </div>
+      <div className="ryc-card conditions__card">
       {body}
       {loggedIn ? (
         <form className="conditions__form" onSubmit={submit} aria-label="Report conditions">
@@ -101,10 +102,11 @@ export default function CourtConditions({ courtId, loggedIn }) {
           </div>
         </form>
       ) : (
-        <p className="ryc-meta">
+        <p className="ryc-meta conditions__prompt">
           <button type="button" className="ryc-btn ryc-btn--text conditions__login" onClick={() => window.dispatchEvent(new CustomEvent('auth:open', { detail: 'login' }))}>Log in</button> to report conditions.
         </p>
       )}
+      </div>
     </section>
   );
 }

@@ -9,7 +9,7 @@ function RatingBreakdown({ breakdown }) {
   const total = counts.reduce((sum, [, n]) => sum + n, 0);
   if (!total) return null;
   return (
-    <ul className="rating-breakdown" aria-label="Rating breakdown">
+    <ul className="ryc-card rating-breakdown" aria-label="Rating breakdown">
       {counts.map(([star, n]) => (
         <li key={star} className="rating-breakdown__row">
           <span className="ryc-num">{star}<span className="visually-hidden"> star{star === 1 ? '' : 's'}</span></span>
@@ -49,17 +49,17 @@ export default function ReviewList({
         action={<button type="button" className="ryc-btn ryc-btn--ghost" onClick={onRetry}>Try again</button>}
       />
     );
-  } else if (!reviews.length) body = <p className="ryc-meta">No reviews yet. Played here? Tell others what it is like.</p>;
+  } else if (!reviews.length) body = <StateBlock variant="empty" message="No reviews yet. Played here? Tell others what it is like." />;
   else {
     body = (
-      <ul className="reviews__list">
+      <ul className="ryc-list reviews__list">
         {reviews.map((review) => <ReviewItem key={review.id} courtId={court.id} review={review} onEdit={onEdit} onDelete={onDelete} />)}
       </ul>
     );
   }
 
   return (
-    <section className="court-section" aria-labelledby="reviews-title">
+    <section className="court-section reviews" aria-labelledby="reviews-title">
       <div className="court-section__head">
         <h2 id="reviews-title">Reviews {count > 0 && <span className="ryc-meta ryc-num">{count}</span>}</h2>
         {writeAction}

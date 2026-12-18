@@ -118,7 +118,7 @@ export default function CourtVerification({ courtId, court, data, loggedIn, onVe
   };
 
   return (
-    <section id="verify" className="court-section verify" aria-labelledby="verify-title">
+    <section id="verify" className="ryc-card court-section verify" aria-labelledby="verify-title">
       <div className="verify__intro">
         <h2 id="verify-title">{missingFields.length > 0 ? 'Missing details' : 'Suggest a correction'}</h2>
         <p className="ryc-meta">
