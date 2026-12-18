@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmationModal from './ConfirmationModal';
+import SavedCourtNote from './SavedCourtNote';
 import { RatingChip, StateBlock } from '../ui';
 import { apiFetch } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import {
-  formatCourtCount, formatSportTypes, formatSurface, isMissingValue, parseSportTypes, pluralize,
+  distanceKm, formatCourtCount, formatDistanceMiles, formatSportTypes, formatSurface, isMissingValue, parseSportTypes, pluralize,
 } from '../../utils/courtFormat';
 import { formatDate } from './formatDate';
 import './Profile.css';
@@ -15,6 +16,7 @@ const CHECKED_FIELDS = ['surface_type', 'court_count', 'lighting'];
 
 const SORTERS = {
   date: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+  nearest: (a, b) => a.km - b.km,
   name: (a, b) => a.name.localeCompare(b.name),
   rating: (a, b) => Number(b.average_rating) - Number(a.average_rating),
   sport: (a, b) => formatSportTypes(a.sport_types).localeCompare(formatSportTypes(b.sport_types)),
@@ -28,6 +30,29 @@ export default function SavedCourts() {
   const [sport, setSport] = useState('');
   const [courtToRemove, setCourtToRemove] = useState(null);
   const [removingId, setRemovingId] = useState(null);
+  const [position, setPosition] = useState(null); // { lat, lng } once the viewer allows location
+  const [locating, setLocating] = useState(false);
+
+  const changeSort = (value) => {
+    if (value !== 'nearest' || position) return setSortBy(value);
+    const fail = () => {
+      setLocating(false);
+      showError('Location unavailable, so courts stay sorted by recently saved.');
+    };
+    if (!navigator.geolocation) return fail();
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPosition({ lat: coords.latitude, lng: coords.longitude });
+        setSortBy('nearest');
+        setLocating(false);
+      },
+      fail,
+      { timeout: 10000, maximumAge: 300000 }
+    );
+  };
+
+  const setNote = (id, note) => setCourts((list) => list.map((c) => (c.id === id ? { ...c, note } : c)));
 
   const load = useCallback(async (signal) => {
     setStatus('loading');
@@ -54,8 +79,9 @@ export default function SavedCourts() {
   const visible = useMemo(
     () => courts
       .filter((c) => !sport || parseSportTypes(c.sport_types).includes(sport))
+      .map((c) => ({ ...c, km: position ? distanceKm(position.lat, position.lng, c.latitude, c.longitude) : null }))
       .sort(SORTERS[sortBy]),
-    [courts, sport, sortBy]
+    [courts, sport, sortBy, position]
   );
 
   const handleRemove = async (court) => {
@@ -80,9 +106,10 @@ export default function SavedCourts() {
         {status === 'ready' && courts.length > 1 && (
           <div className="pf-inline-sort">
             <label className="ryc-meta" htmlFor="saved-sort">Sort by</label>
-            <select id="saved-sort" className="ryc-input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-              <option value="date">Date saved</option>
-              <option value="name">Court name</option>
+            <select id="saved-sort" className="ryc-input" value={sortBy} onChange={(e) => changeSort(e.target.value)} disabled={locating}>
+              <option value="date">Recently saved</option>
+              <option value="name">Name</option>
+              <option value="nearest">{locating ? 'Finding you…' : 'Nearest'}</option>
               <option value="rating">Rating</option>
               <option value="sport">Sport</option>
             </select>
@@ -136,12 +163,14 @@ export default function SavedCourts() {
                       Saved {formatDate(court.created_at)}
                       {missing > 0 && <> · {pluralize(missing, 'missing detail')}</>}
                     </p>
+                    <SavedCourtNote court={court} onSaved={(note) => setNote(court.id, note)} />
                   </div>
                   <div className="pf-item__side">
                     <RatingChip average={court.average_rating} count={Number(court.review_count)} />
                     {Number(court.review_count) > 0 && (
                       <span className="ryc-meta ryc-num">{pluralize(Number(court.review_count), 'review')}</span>
                     )}
+                    {court.km !== null && <span className="ryc-meta ryc-num">{formatDistanceMiles(court.km)}</span>}
                     <button
                       type="button"
                       className="ryc-btn ryc-btn--text"

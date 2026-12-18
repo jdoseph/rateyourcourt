@@ -5,7 +5,8 @@ const { COURTS_WITH_STATS } = require('../db/courts');
 // Get all saved courts for a user with court details and average ratings
 async function getUserSavedCourts(userId) {
   const result = await pool.query(
-    `SELECT sc.created_at, c.id, c.name, c.address, c.sport_types, c.surface_type, c.court_count, c.lighting,
+    `SELECT sc.created_at, sc.note, c.id, c.name, c.address, c.sport_types, c.surface_type, c.court_count, c.lighting,
+            c.latitude, c.longitude, c.opening_hours,
             s.average_rating, s.review_count
      FROM saved_courts sc
      JOIN ${COURTS_WITH_STATS} ON c.id = sc.court_id
@@ -48,6 +49,17 @@ async function removeSavedCourt(userId, courtId) {
   return result.rows[0];
 }
 
+// Set (or clear, with null) the note on a saved court; undefined when the court is not saved
+async function updateSavedCourtNote(userId, courtId, note) {
+  const result = await pool.query(
+    `UPDATE saved_courts SET note = $3
+     WHERE user_id = $1 AND court_id = $2
+     RETURNING court_id, note`,
+    [userId, courtId, note]
+  );
+  return result.rows[0];
+}
+
 // Check if a court is saved by a user
 async function isCourtSavedByUser(userId, courtId) {
   const result = await pool.query(
@@ -63,4 +75,5 @@ module.exports = {
   saveCourtForUser,
   removeSavedCourt,
   isCourtSavedByUser,
+  updateSavedCourtNote,
 };

@@ -149,3 +149,104 @@ export function highlightParts(text, query) {
     .map((part, i) => ({ text: part, match: i % 2 === 1 }))
     .filter((part) => part.text);
 }
+
+// --- Open now (from Google weekday_text lines) ---
+const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const DAY = 1440;
+const WEEK = 7 * DAY;
+const TIME = /^(\d{1,2})(?::(\d{2}))?\s*([AP]M)?$/i;
+
+function parseTime(text, fallbackMeridiem) {
+  const m = TIME.exec(text.trim());
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2] || 0);
+  const meridiem = (m[3] || fallbackMeridiem || '').toUpperCase();
+  if (minute > 59 || (meridiem ? hour < 1 || hour > 12 : hour > 24)) return null;
+  return (meridiem ? (hour % 12) + (meridiem === 'PM' ? 12 : 0) : hour) * 60 + minute;
+}
+
+/** weekday_text lines → week intervals [start, end) in minutes since Sunday 00:00; null if unknown or any line is unreadable. */
+function weekIntervals(openingHours) {
+  const lines = formatOpeningHours(openingHours);
+  if (!lines.length) return null;
+  const intervals = [];
+  for (const raw of lines) {
+    // Google uses narrow/thin no-break spaces before AM/PM and en/em dashes between times.
+    const line = raw.replace(/[   ]/g, ' ');
+    const colon = line.indexOf(':');
+    const day = DAY_NAMES.indexOf(line.slice(0, colon).trim().toLowerCase());
+    if (colon < 0 || day < 0) return null;
+    const body = line.slice(colon + 1).trim();
+    if (/^closed$/i.test(body)) continue;
+    if (/^open 24 hours$/i.test(body)) {
+      intervals.push([day * DAY, (day + 1) * DAY]);
+      continue;
+    }
+    for (const range of body.split(',')) {
+      const parts = range.split(/\s*[–—-]\s*/);
+      if (parts.length !== 2) return null;
+      const endMeridiem = /([AP]M)\s*$/i.exec(parts[1])?.[1];
+      const start = parseTime(parts[0], endMeridiem);
+      const end = parseTime(parts[1]);
+      if (start === null || end === null) return null;
+      // An end at or before the start runs past midnight into the next day.
+      intervals.push([day * DAY + start, day * DAY + end + (end <= start ? DAY : 0)]);
+    }
+  }
+  // Copies a week either side, so Saturday-night ranges cover Sunday morning and lookups wrap.
+  return [-WEEK, 0, WEEK].flatMap((shift) => intervals.map(([s, e]) => [s + shift, e + shift])).sort((a, b) => a[0] - b[0]);
+}
+
+const weekMinute = (date) => date.getDay() * DAY + date.getHours() * 60 + date.getMinutes();
+
+// shortcut: uses the viewer's clock and time zone, not the court's; upgrade when courts carry a time zone.
+/** true / false, or null when the hours are unknown or unreadable. */
+export function isOpenNow(openingHours, date = new Date()) {
+  const intervals = weekIntervals(openingHours);
+  if (!intervals) return null;
+  const now = weekMinute(date);
+  return intervals.some(([s, e]) => s <= now && now < e);
+}
+
+/** When the court next opens (if closed) or closes (if open), as a Date; null if never, or hours unknown. */
+export function nextChange(openingHours, date = new Date()) {
+  const intervals = weekIntervals(openingHours);
+  if (!intervals) return null;
+  const now = weekMinute(date);
+  let at;
+  if (intervals.some(([s, e]) => s <= now && now < e)) {
+    // Follow touching or overlapping ranges (e.g. "Open 24 hours" every day) to the real closing time.
+    at = now;
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const [s, e] of intervals) {
+        if (s <= at && at < e) { at = e; grew = true; }
+      }
+      if (at - now >= WEEK) return null; // never closes
+    }
+  } else {
+    at = intervals.find(([s]) => s > now)?.[0];
+    if (at === undefined) return null; // closed every day
+  }
+  const next = new Date(date);
+  next.setSeconds(0, 0);
+  next.setMinutes(next.getMinutes() + (at - now));
+  return next;
+}
+
+const clockTime = (date) => {
+  const m = date.getMinutes();
+  return `${date.getHours() % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${date.getHours() < 12 ? 'AM' : 'PM'}`;
+};
+
+/** "Open now", "Closed · opens 7 AM", "Closed · opens Tue 7 AM", "Closed", or '' when the hours are unknown. */
+export function formatOpenStatus(openingHours, date = new Date()) {
+  const open = isOpenNow(openingHours, date);
+  if (open === null) return '';
+  if (open) return 'Open now';
+  const next = nextChange(openingHours, date);
+  if (!next) return 'Closed';
+  const day = next.toDateString() === date.toDateString() ? '' : `${next.toLocaleDateString('en-US', { weekday: 'short' })} `;
+  return `Closed · opens ${day}${clockTime(next)}`;
+}

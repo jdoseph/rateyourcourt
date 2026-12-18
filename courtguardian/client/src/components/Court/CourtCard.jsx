@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { RatingChip } from '../ui';
 import {
-  countMissingFields, formatCourtCount, formatDistanceMiles, formatSportTypes, formatSurface, highlightParts, isMissingValue,
+  countMissingFields, formatCourtCount, formatDistanceMiles, formatOpenStatus, formatSportTypes, formatSurface, highlightParts, isMissingValue,
 } from '../../utils/courtFormat';
 import './CourtCard.css';
 
@@ -21,6 +21,7 @@ export default function CourtCard({ court, query = '', rank, showFlags = false }
   const reviewCount = Number(court.review_count) || 0;
   const missing = showFlags ? countMissingFields(court) : 0;
   const pending = showFlags && court.verification_status === 'pending';
+  const openStatus = formatOpenStatus(court.opening_hours);
   const distance = typeof court.distance === 'number' ? formatDistanceMiles(court.distance / 1000) : '';
   const details = [
     formatSportTypes(court.sport_types || court.sport_type, 'Sports court'),
@@ -49,6 +50,7 @@ export default function CourtCard({ court, query = '', rank, showFlags = false }
           <span className="ryc-meta"><span className="ryc-num">{reviewCount}</span> {reviewCount === 1 ? 'review' : 'reviews'}</span>
         )}
         {court.busy_now && <span className="ryc-meta court-row__busy">Busy now</span>}
+        {openStatus && <span className="ryc-meta">{openStatus}</span>}
         {distance && <span className="ryc-meta"><span className="ryc-num">{distance.replace(' mi', '')}</span> mi away</span>}
       </div>
     </Link>
