@@ -7,6 +7,7 @@ import { StateBlock } from '../ui';
 import PhotoGallery from '../Photos/PhotoGallery';
 import ConfirmationModal from '../Profile/ConfirmationModal';
 import CourtHeader from './CourtHeader';
+import CourtConditions from './CourtConditions';
 import CourtStats from './CourtStats';
 import CourtVerification from './CourtVerification';
 import ReviewList from './ReviewList';
@@ -92,6 +93,7 @@ export default function CourtDetails({ courtId }) {
     <div className="ryc-page court-page">
       <CourtHeader court={court} canSave={loggedIn} isSaved={data.isSaved} saving={saving} onToggleSave={handleToggleSave} />
       <CourtStats court={court} canAdd={Boolean(data.verification)} />
+      <CourtConditions courtId={courtId} loggedIn={loggedIn} />
 
       <ReviewList
         court={court}

@@ -1,0 +1,9 @@
+/* Court page conditions: hairline rows + a compact text-toggle form. */
+.conditions__list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.conditions__row { padding-block: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.conditions__note { max-width: 65ch; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.conditions__form { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.conditions__toggles { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.conditions__send { display: flex; gap: 8px; }
+.conditions__send .ryc-input { flex: 1; min-width: 0; }
+.conditions__login { min-height: 0; padding: 0; vertical-align: baseline; }

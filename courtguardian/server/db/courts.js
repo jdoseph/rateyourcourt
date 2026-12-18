@@ -13,4 +13,9 @@ const COURTS_WITH_STATS = `courts c CROSS JOIN LATERAL (
   FROM reviews r WHERE r.court_id = c.id
 ) s`;
 
-module.exports = { COURTS_WITH_STATS };
+// True when the newest unexpired condition report for court c says busy.
+const BUSY_NOW = `COALESCE((SELECT 'busy' = ANY(cc.conditions) FROM court_conditions cc
+  WHERE cc.court_id = c.id AND cc.created_at > now() - interval '6 hours'
+  ORDER BY cc.created_at DESC LIMIT 1), false)`;
+
+module.exports = { COURTS_WITH_STATS, BUSY_NOW };
