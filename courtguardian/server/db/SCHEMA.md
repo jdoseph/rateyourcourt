@@ -171,6 +171,18 @@ Indexes: `(status, created_at)` and `suggested_by`.
 
 The unique constraint `discovery_areas_search_key` is on `(latitude, longitude, radius, sport_type)`. It is the target of the `ON CONFLICT` in `markAreaSearched`. There is also an index on `last_discovered`.
 
+### court_conditions (`0003_court_conditions.sql`)
+| Column | Type | Constraint |
+|---|---|---|
+| id | uuid | PK |
+| court_id | uuid | NOT NULL, FK courts ON DELETE CASCADE |
+| user_id | uuid | NOT NULL, FK users ON DELETE CASCADE |
+| conditions | text[] | NOT NULL, 1..7 items from `busy, quiet, nets_down, wet, lights_on, lights_out, closed` (must match `utils/conditions.js`) |
+| note | text | CHECK char_length <= 140 |
+| created_at | timestamptz | NOT NULL |
+
+Reports expire after 6 hours: queries filter `created_at > now() - interval '6 hours'`; nothing deletes old rows. The route allows one report per user per court per 10 minutes. Indexes: `(court_id, created_at DESC)` and `(user_id, court_id, created_at DESC)`. `db/courts.js` `BUSY_NOW` gives the court lists a `busy_now` flag from the newest active report.
+
 ### schema_migrations
 `version text PK` (the file name without `.sql`, for example `0001_baseline`) and `applied_at timestamptz`.
 

@@ -8,7 +8,7 @@ const { sendError } = require('../utils/http');
 const { courtOrderBy, clampInt, clampLimit, clampOffset, normalizeSportTypes, buildCourtFilters } = require('../utils/validate');
 const { deletePhotoFiles } = require('../utils/supabaseStorage');
 const { distanceSql } = require('../services/discoveryHelpers');
-const { COURTS_WITH_STATS } = require('../db/courts');
+const { COURTS_WITH_STATS, BUSY_NOW } = require('../db/courts');
 
 const isLat = (n) => Number.isFinite(n) && Math.abs(n) <= 90;
 const isLng = (n) => Number.isFinite(n) && Math.abs(n) <= 180;
@@ -121,7 +121,7 @@ router.get('/search', async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT * FROM (
-         SELECT c.*, s.average_rating, s.review_count, ${distanceSql('$1', '$2', 'c.latitude', 'c.longitude')} AS distance
+         SELECT c.*, s.average_rating, s.review_count, ${BUSY_NOW} AS busy_now, ${distanceSql('$1', '$2', 'c.latitude', 'c.longitude')} AS distance
          FROM ${COURTS_WITH_STATS}
          WHERE c.latitude BETWEEN $4 AND $5
            AND c.longitude BETWEEN $6 AND $7
@@ -158,7 +158,7 @@ router.get('/', async (req, res) => {
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     params.push(clampLimit(req.query.limit), clampOffset(req.query.offset));
     const result = await pool.query(
-      `SELECT c.*, s.average_rating, s.review_count
+      `SELECT c.*, s.average_rating, s.review_count, ${BUSY_NOW} AS busy_now
        FROM ${COURTS_WITH_STATS}
        ${where}
        ORDER BY ${courtOrderBy(req.query.sort)}

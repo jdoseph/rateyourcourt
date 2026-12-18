@@ -48,6 +48,7 @@ export default function CourtCard({ court, query = '', rank, showFlags = false }
         {reviewCount > 0 && (
           <span className="ryc-meta"><span className="ryc-num">{reviewCount}</span> {reviewCount === 1 ? 'review' : 'reviews'}</span>
         )}
+        {court.busy_now && <span className="ryc-meta court-row__busy">Busy now</span>}
         {distance && <span className="ryc-meta"><span className="ryc-num">{distance.replace(' mi', '')}</span> mi away</span>}
       </div>
     </Link>

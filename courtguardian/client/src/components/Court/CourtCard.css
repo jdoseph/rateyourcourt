@@ -5,5 +5,6 @@
 .court-row__name { font-size: 15px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
 .court-row__details { margin: 0; font-size: 13px; color: var(--fg); }
 .court-row__flag { color: var(--warn); }
+.court-row__busy { color: var(--faint); }
 .court-row__address { margin: 0; overflow-wrap: anywhere; }
 .court-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; white-space: nowrap; }
