@@ -12,6 +12,8 @@ const router = express.Router();
 const REPORT_REASONS = ['spam', 'inappropriate', 'wrong_court', 'other'];
 const MAX_NOTE = 500;
 const AUTO_HIDE_AT = 3;
+// Throwaway accounts can still report (the queue shows them) but do not count toward auto-hide.
+const REPORTER_MIN_AGE_DAYS = 7;
 // Table names are only ever taken from this map, never from the request.
 const TYPES = {
   court: { table: 'court_photos', fk: 'court_photo_id', bucket: 'court-photos' },
@@ -54,12 +56,16 @@ router.post('/photos/:type/:id/report', authenticateToken, async (req, res) => {
     }
 
     // Open reports only grow between moderator actions, so a plain count-then-hide is race-safe.
+    // Only established accounts count, and a photo a moderator approved (has cleared reports) waits for a moderator.
     const hidden = await pool.query(
       `UPDATE ${target.table} SET is_approved = false
        WHERE id = $1 AND is_approved
-         AND (SELECT count(*) FROM photo_reports WHERE ${target.fk} = $1 AND status = 'open') >= $2
+         AND NOT EXISTS (SELECT 1 FROM photo_reports WHERE ${target.fk} = $1 AND status = 'cleared')
+         AND (SELECT count(*) FROM photo_reports r JOIN users u ON u.id = r.user_id
+              WHERE r.${target.fk} = $1 AND r.status = 'open'
+                AND u.created_at < now() - make_interval(days => $3)) >= $2
        RETURNING id`,
-      [target.id, AUTO_HIDE_AT]
+      [target.id, AUTO_HIDE_AT, REPORTER_MIN_AGE_DAYS]
     );
     res.status(201).json({ message: 'Report received', hidden: hidden.rowCount > 0 });
   } catch (err) {

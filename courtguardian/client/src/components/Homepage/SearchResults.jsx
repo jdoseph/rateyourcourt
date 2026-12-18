@@ -10,7 +10,8 @@ import useCourtSearch from './useCourtSearch';
 import { SORT_LABELS, refineCourts, searchPath, sportCounts } from './searchFilters';
 import './SearchResults.css';
 
-const CourtMap = lazy(() => import('../Map/CourtMap'));
+// The map is decorative: if its chunk fails to load (offline, stale deploy), render nothing instead of crashing the page.
+const CourtMap = lazy(() => import('../Map/CourtMap').catch(() => ({ default: () => null })));
 
 const toNumber = (value) => (value ? Number(value) : NaN);
 

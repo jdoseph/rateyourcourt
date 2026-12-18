@@ -4,7 +4,8 @@ import { RatingChip } from '../ui';
 import { useToast } from '../../context/ToastContext';
 import { pluralize } from '../../utils/courtFormat';
 
-const CourtMap = lazy(() => import('../Map/CourtMap'));
+// The map is decorative: if its chunk fails to load (offline, stale deploy), render nothing instead of crashing the page.
+const CourtMap = lazy(() => import('../Map/CourtMap').catch(() => ({ default: () => null })));
 
 function directionsUrl(court) {
   const hasCoords = court.latitude != null && court.longitude != null;

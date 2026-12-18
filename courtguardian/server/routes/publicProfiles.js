@@ -5,7 +5,7 @@ const { validateUsername } = require('../models/userValidation');
 const router = express.Router();
 const NOT_FOUND = { error: 'User not found' };
 
-// Public, no auth. showReviews=false (same rule as reviews.js) hides stats and reviews, not the header.
+// Public, no auth. profileVisibility other than 'public' is 404. showReviews=false (same rule as reviews.js) hides stats and reviews, not the header.
 router.get('/:username', async (req, res) => {
   const { username } = req.params;
   if (validateUsername(username)) return res.status(404).json(NOT_FOUND);
@@ -18,8 +18,12 @@ router.get('/:username', async (req, res) => {
   const user = rows[0];
   if (!user) return res.status(404).json(NOT_FOUND);
 
+  const settings = user.privacy_settings || {};
+  // 'private' and 'friends' (no friends feature) both mean not public.
+  if (settings.profileVisibility && settings.profileVisibility !== 'public') return res.status(404).json(NOT_FOUND);
+
   const profile = { username: user.username, avatar_colors: user.avatar_colors, created_at: user.created_at };
-  if ((user.privacy_settings || {}).showReviews === false) {
+  if (settings.showReviews === false) {
     return res.json({ user: { ...profile, reviews_private: true } });
   }
 

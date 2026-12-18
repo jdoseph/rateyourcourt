@@ -15,6 +15,8 @@ const photoIds = async (token) => {
 it('sets up an owner and two photos', async () => {
   const { signToken } = require('../../middleware/auth');
   [admin, mod, player] = await Promise.all(['admin', 'moderator', 'player'].map((r) => h.token(r)));
+  // Seeded accounts are new; reports only count toward auto-hide from accounts older than 7 days.
+  await h.pool.query(`UPDATE users SET created_at = now() - interval '30 days' WHERE username IN ('admin', 'moderator', 'player')`);
   const u = await h.pool.query(
     `INSERT INTO users (username, email, password) VALUES ('owner', 'owner@courtguardian.dev', NULL) RETURNING id, username, role, token_version`
   );
@@ -94,6 +96,39 @@ it('approve restores the photo and clears reports; those users cannot re-report'
   const queue = await h.call('GET', '/moderation/photos', { token: mod });
   assert.ok(!queue.body.photos.some((p) => p.photo_type === 'court' && p.id === courtPhoto));
   assert.equal((await h.call('POST', `/photos/court/${courtPhoto}/report`, { token: player, body: { reason: 'spam' } })).status, 409);
+});
+
+it('new accounts do not count toward auto-hide, and an approved photo is not auto-hidden again', async () => {
+  const { signToken } = require('../../middleware/auth');
+  const fresh = [];
+  for (const name of ['fresh1', 'fresh2', 'fresh3']) {
+    const u = await h.pool.query(
+      `INSERT INTO users (username, email, password) VALUES ($1, $1 || '@courtguardian.dev', NULL) RETURNING id, username, role, token_version`,
+      [name]
+    );
+    fresh.push(signToken(u.rows[0]));
+  }
+  const otherPhoto = (await h.pool.query(
+    `INSERT INTO court_photos (court_id, user_id, file_path) VALUES ($1, $2, '/uploads/court-photos/mod-test-2.webp') RETURNING id`,
+    [h.COURT.centralPark, ownerId]
+  )).rows[0].id;
+  for (const token of fresh) {
+    const res = await h.call('POST', `/photos/court/${otherPhoto}/report`, { token, body: { reason: 'spam' } });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.hidden, false);
+  }
+  assert.ok((await photoIds()).includes(`court:${otherPhoto}`));
+
+  // courtPhoto was approved above; even old accounts reporting again only queue it.
+  await h.pool.query(`UPDATE users SET created_at = now() - interval '30 days' WHERE username LIKE 'fresh%'`);
+  for (const token of fresh) {
+    const res = await h.call('POST', `/photos/court/${courtPhoto}/report`, { token, body: { reason: 'spam' } });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.hidden, false);
+  }
+  assert.ok((await photoIds()).includes(`court:${courtPhoto}`));
+  const queue = await h.call('GET', '/moderation/photos', { token: mod });
+  assert.equal(queue.body.photos.find((p) => p.photo_type === 'court' && p.id === courtPhoto).report_count, 3);
 });
 
 it('remove deletes the photo and its reports', async () => {

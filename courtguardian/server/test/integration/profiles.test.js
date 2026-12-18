@@ -31,6 +31,18 @@ test('showReviews=false hides stats and reviews', async () => {
   await ctx.call('PUT', '/users/privacy-settings', { token, body: { showReviews: true } });
 });
 
+test('profileVisibility private or friends hides the whole profile', async () => {
+  const token = await ctx.token('player');
+  for (const profileVisibility of ['private', 'friends']) {
+    assert.equal((await ctx.call('PUT', '/users/privacy-settings', { token, body: { profileVisibility } })).status, 200);
+    const res = await ctx.call('GET', '/users/public/player');
+    assert.equal(res.status, 404, profileVisibility);
+    assert.equal(res.body.user, undefined);
+  }
+  await ctx.call('PUT', '/users/privacy-settings', { token, body: { profileVisibility: 'public' } });
+  assert.equal((await ctx.call('GET', '/users/public/player')).status, 200);
+});
+
 test('unknown or invalid username is 404', async () => {
   assert.equal((await ctx.call('GET', '/users/public/nobody_here')).status, 404);
   assert.equal((await ctx.call('GET', '/users/public/a%25')).status, 404);

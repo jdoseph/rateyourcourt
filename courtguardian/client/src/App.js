@@ -23,7 +23,8 @@ const AboutUs = lazy(() => import('./components/About/AboutUs'));
 
 function CourtDetailsRoute() {
   const { id } = useParams();
-  return <CourtDetails courtId={id} />;
+  // key: remount per court so no state (conditions form, in-flight fetches) carries over from the last one.
+  return <CourtDetails key={id} courtId={id} />;
 }
 
 function ThemeToggle() {
