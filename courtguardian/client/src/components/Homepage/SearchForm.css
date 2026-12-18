@@ -1,14 +1,56 @@
-/* Sport | query | Search, joined into one control row. */
-.court-search { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) auto; width: 100%; }
-.court-search > * { position: relative; }
-.court-search > :focus-visible { z-index: 1; }
-.court-search__sport { border-radius: var(--radius) 0 0 var(--radius); }
-.court-search__input { margin-left: -1px; border-radius: 0; }
-.court-search__submit { margin-left: -1px; border-radius: 0 var(--radius) var(--radius) 0; }
+/* One quiet field: icon | query | sport | Search. The frame shows focus for all three controls. */
+.court-search {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  transition: border-color var(--dur, 120ms);
+}
+.court-search:hover { border-color: var(--faint); }
+.court-search:focus-within { border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+.court-search__icon { flex: none; margin: 0 4px 0 10px; color: var(--faint); }
+
+.court-search__input,
+.court-search__sport select {
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+.court-search__input { flex: 1; min-width: 0; padding: 0 8px; }
+.court-search__input::placeholder { color: var(--faint); }
+.court-search__input::-webkit-search-cancel-button { cursor: pointer; }
+
+.court-search__sport { position: relative; flex: none; display: flex; align-items: center; border-left: 1px solid var(--line); }
+.court-search__sport select { appearance: none; padding: 0 30px 0 14px; color: var(--muted); cursor: pointer; }
+.court-search__sport select:hover, .court-search__sport select:focus-visible { color: var(--fg); }
+.court-search__sport select:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.court-search__sport select option { color: var(--fg); background: var(--bg); }
+.court-search__sport::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.court-search__submit { flex: none; min-height: 42px; padding-inline: 18px; border-radius: 6px; }
 .court-search__submit:hover:not(:disabled) { opacity: .86; }
 
 @media (max-width: 560px) {
-  .court-search { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
-  .court-search__sport { grid-column: 1 / -1; border-radius: var(--radius); }
-  .court-search__input { margin-left: 0; border-radius: var(--radius) 0 0 var(--radius); }
+  .court-search__icon { display: none; }
+  .court-search__sport select { max-width: 7.5rem; padding-left: 10px; }
 }
