@@ -62,9 +62,9 @@ router.get('/', optionalAuth, async (req, res) => {
     const reviewIds = reviewResult.rows.map(r => r.id);
     if (reviewIds.length > 0) {
       const photosResult = await pool.query(
-        `SELECT id, review_id, file_path AS photo_url, COALESCE(thumbnail_path, file_path) AS thumbnail_url, created_at
-         FROM review_photos WHERE review_id = ANY($1) ORDER BY created_at ASC`,
-        [reviewIds]
+        `SELECT id, review_id, file_path AS photo_url, COALESCE(thumbnail_path, file_path) AS thumbnail_url, created_at, 'review' AS photo_type
+         FROM review_photos WHERE review_id = ANY($1) AND (is_approved OR user_id = $2) ORDER BY created_at ASC`,
+        [reviewIds, currentUserId]
       );
       for (const photo of photosResult.rows) {
         if (!photosByReview.has(photo.review_id)) photosByReview.set(photo.review_id, []);

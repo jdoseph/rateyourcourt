@@ -70,3 +70,14 @@
 .jobs-error { color: var(--bad); overflow-wrap: anywhere; }
 
 .admin-btn--danger, .admin-btn--danger:hover:not(:disabled) { border-color: var(--bad); background: var(--bad); color: var(--bg); }
+
+/* Photo moderation rows: square thumbnail, details, actions */
+.admin-photo { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; }
+.admin-photo__thumb { display: block; width: 72px; height: 72px; background: var(--bg-subtle); }
+.admin-photo__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.admin-photo__thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.admin-photo__hidden { color: var(--bad); }
+@media (max-width: 640px) {
+  .admin-photo { grid-template-columns: 72px minmax(0, 1fr); }
+  .admin-photo .admin-actions { grid-column: 1 / -1; }
+}

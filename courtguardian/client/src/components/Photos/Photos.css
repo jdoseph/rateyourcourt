@@ -36,3 +36,12 @@
 .review-upload__item img { width: 72px; height: 72px; object-fit: cover; }
 .review-upload__item .ryc-btn { padding-inline: 0; }
 .review-upload__errors p, .review-upload__errors ul { margin: 0; }
+
+/* Report: text button in the dark lightbox, dialog stacked above it */
+.photo-lightbox__meta { align-items: center; }
+.photo-lightbox__report, .photo-lightbox__report:hover:not(:disabled) { color: #fff; font-family: var(--font-sans); }
+.photo-report { z-index: 1065; }
+.photo-report__backdrop { z-index: 1060; }
+.photo-report fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+.photo-report__option { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
+.photo-report__option .form-check-input { margin: 0; }

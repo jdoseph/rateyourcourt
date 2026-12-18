@@ -140,7 +140,7 @@ router.post('/courts/:courtId/reviews/:reviewId/photos', authenticateToken, expe
   }
 });
 
-// Court photos plus photos attached to the court's reviews, newest first.
+// Court photos plus photos attached to the court's reviews, newest first. Hidden (unapproved) photos only reach their owner.
 router.get('/courts/:courtId/photos', optionalAuth, async (req, res) => {
   try {
     const { courtId } = req.params;
@@ -153,7 +153,7 @@ router.get('/courts/:courtId/photos', optionalAuth, async (req, res) => {
                u.username, u.avatar_colors, u.privacy_settings, 'court' AS photo_type
         FROM court_photos cp
         LEFT JOIN users u ON cp.user_id = u.id
-        WHERE cp.court_id = $1`, [courtId]),
+        WHERE cp.court_id = $1 AND (cp.is_approved OR cp.user_id = $2)`, [courtId, currentUserId]),
       pool.query(`
         SELECT rp.id, rp.file_path AS photo_url, COALESCE(rp.thumbnail_path, rp.file_path) AS thumbnail_url,
                rp.file_size, rp.created_at, r.court_id, rp.user_id,
@@ -161,7 +161,7 @@ router.get('/courts/:courtId/photos', optionalAuth, async (req, res) => {
         FROM review_photos rp
         JOIN reviews r ON rp.review_id = r.id
         LEFT JOIN users u ON rp.user_id = u.id
-        WHERE r.court_id = $1`, [courtId]),
+        WHERE r.court_id = $1 AND (rp.is_approved OR rp.user_id = $2)`, [courtId, currentUserId]),
     ]);
 
     const photos = [...courtPhotos.rows, ...reviewPhotos.rows]
