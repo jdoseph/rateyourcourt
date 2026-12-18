@@ -102,3 +102,5 @@ Thumbs.db
 # Database files
 *.sqlite
 *.db
+# Files written by local runs and tests (photos already in git stay tracked)
+server/uploads/
