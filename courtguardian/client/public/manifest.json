@@ -10,18 +10,35 @@
       "purpose": "any"
     },
     {
-      "src": "favicon.ico",
-      "type": "image/x-icon",
-      "sizes": "64x64 32x32 24x24 16x16"
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#2563eb",
-  "background_color": "#f6f8fb",
-  "categories": ["sports", "lifestyle", "utilities"],
+  "theme_color": "#F6F7F2",
+  "background_color": "#F6F7F2",
+  "categories": [
+    "sports",
+    "lifestyle",
+    "utilities"
+  ],
   "lang": "en-US",
   "prefer_related_applications": false
 }

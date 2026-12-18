@@ -3,7 +3,7 @@
 const VERSION = 'v2';
 const CACHE_NAME = `ryc-${VERSION}`;
 
-const PRECACHE = ['/', '/manifest.json', '/favicon.svg', '/icon-logo.svg', '/single-line-logo.svg'];
+const PRECACHE = ['/', '/manifest.json', '/favicon.svg', '/icon-192.png', '/icon-logo.svg', '/single-line-logo.svg'];
 
 async function precache() {
   const cache = await caches.open(CACHE_NAME);
