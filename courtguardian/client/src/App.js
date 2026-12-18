@@ -18,6 +18,7 @@ const HomePage = lazy(() => import('./components/Homepage/HomePage'));
 const SearchResults = lazy(() => import('./components/Homepage/SearchResults'));
 const CourtDetails = lazy(() => import('./components/Court/CourtDetails'));
 const UserProfile = lazy(() => import('./components/Profile/UserProfile'));
+const PublicProfile = lazy(() => import('./components/Profile/PublicProfile'));
 const AboutUs = lazy(() => import('./components/About/AboutUs'));
 
 function CourtDetailsRoute() {
@@ -124,7 +125,8 @@ function AppShell() {
             <Route path="/search" element={<SearchResults />} />
             <Route path="/courts/:id" element={<CourtDetailsRoute />} />
             <Route path="/profile" element={<UserProfile />} />
-            <Route path="/about" element={<AboutUs onSignUp={() => openAuth('register')} />} />
+            <Route path="/players/:username" element={<PublicProfile />} />
+            <Route path="/about"element={<AboutUs onSignUp={() => openAuth('register')} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

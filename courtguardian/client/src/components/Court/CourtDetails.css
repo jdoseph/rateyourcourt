@@ -37,6 +37,8 @@
 .review__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .review__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 28px; }
 .review__name { font-weight: 500; }
+a.review__name { color: var(--fg); text-decoration: none; }
+a.review__name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .review__comment { max-width: 65ch; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .review__actions { display: flex; gap: 24px; }
 .review__actions .ryc-btn { min-height: 32px; padding-inline: 0; }

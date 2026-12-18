@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Profile from './Profile';
 import AccountSettings from './AccountSettings';
 import YourRatings from './YourRatings';
@@ -65,6 +65,7 @@ export default function UserProfile() {
             {user.email}
             {memberSince && <> · Member since {memberSince}</>}
             {isModerator && <> · {isAdmin ? 'Admin' : 'Moderator'}</>}
+            {' · '}<Link to={`/players/${encodeURIComponent(user.username)}`}>View public profile</Link>
           </p>
         </div>
         <button type="button" className="ryc-btn ryc-btn--text" onClick={handleLogout}>Log out</button>

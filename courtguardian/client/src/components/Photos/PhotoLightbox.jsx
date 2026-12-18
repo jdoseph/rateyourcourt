@@ -1,5 +1,6 @@
 import React from 'react';
 import Modal from 'react-bootstrap/Modal';
+import { Link } from 'react-router-dom';
 import { resolveMediaUrl } from '../../api';
 import './Photos.css';
 
@@ -42,7 +43,7 @@ export default function PhotoLightbox({ photos, index, onIndexChange, onClose, l
           </div>
           <p className="photo-lightbox__meta">
             {photo.created_at && <span>{new Date(photo.created_at).toLocaleDateString()}</span>}
-            {photo.username && <span>by {photo.username}</span>}
+            {photo.username && <span>by <Link to={`/players/${encodeURIComponent(photo.username)}`}>{photo.username}</Link></span>}
           </p>
         </>
       )}

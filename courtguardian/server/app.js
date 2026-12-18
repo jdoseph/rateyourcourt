@@ -16,6 +16,7 @@ app.use(express.json({ limit: '100kb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { dotfiles: 'deny' }));
 
 app.use('/api/auth', authLimiter, require('./routes/auth'));
+app.use('/api/users/public', require('./routes/publicProfiles')); // before /api/users, which requires auth
 app.use('/api/users', require('./routes/users'));
 app.use('/api/courts', require('./routes/courts'));
 app.use('/api/discovery', require('./routes/discovery'));

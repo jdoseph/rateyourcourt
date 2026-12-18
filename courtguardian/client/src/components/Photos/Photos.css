@@ -22,6 +22,7 @@
 .photo-lightbox__nav--prev { left: var(--gutter-l); }
 .photo-lightbox__nav--next { right: var(--gutter-r); }
 .photo-lightbox__meta { display: flex; justify-content: center; gap: 12px; margin: 0; padding: 12px var(--gutter-r) 12px var(--gutter-l); padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); font-family: var(--font-mono); font-size: 13px; color: rgb(255 255 255 / .85); }
+.photo-lightbox__meta a { color: inherit; }
 
 /* Review photo picker */
 .review-upload { display: flex; flex-direction: column; gap: 12px; }
