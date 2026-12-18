@@ -1,7 +1,6 @@
 const {
-  test, expect, api, newUser, png, uid, COURT, LOGINS, useToken, loginViaModal, accountMenu,
+  test, expect, api, apiLogin, newUser, uid, COURT, LOGINS, API, useToken, loginViaModal, accountMenu, reviewWithPhoto,
 } = require('../fixtures');
-const { API } = require('../env');
 
 const openAdminTab = async (page, username, tab) => {
   await accountMenu(page, username).click();
@@ -9,19 +8,6 @@ const openAdminTab = async (page, username, tab) => {
   await page.getByRole('tab', { name: tab }).click();
   await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
 };
-
-// A review with one photo by a fresh user, made through the API (the subject here is the report, not the upload).
-async function reviewWithPhoto(courtId) {
-  const author = await newUser('pho');
-  const review = await api('POST', `/courts/${courtId}/reviews`, { token: author.token, body: { rating: 3, comment: `Photo review ${uid()}` } });
-  const form = new FormData();
-  form.append('photos', new Blob([png(80, 60, [200, 60, 60])], { type: 'image/png' }), 'net.png');
-  const res = await fetch(`${API}/courts/${courtId}/reviews/${review.id}/photos`, {
-    method: 'POST', headers: { Authorization: `Bearer ${author.token}`, 'X-Forwarded-For': '10.9.9.9' }, body: form,
-  });
-  expect(res.ok, await res.clone().text()).toBe(true);
-  return { author, review };
-}
 
 test('report a photo, then a moderator approves it in the Photos tab', async ({ page, otherPage: mod, isMobile }) => {
   const { author, review } = await reviewWithPhoto(COURT.goldenGate);
@@ -125,4 +111,28 @@ test('suggest a court with coordinates, admin approves it, it shows up in search
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.getByText('500 Riverside Dr, New York, NY 10027').first()).toBeVisible();
   await expect(page.getByRole('region', { name: `Map showing ${name}` })).toBeVisible();
+});
+
+test('moderator removes a reported photo; its files are deleted', async ({ page }) => {
+  const { review, photo } = await reviewWithPhoto(COURT.pier2);
+  const reporter = await newUser('rep');
+  await api('POST', `/photos/review/${photo.id}/report`, { token: reporter.token, body: { reason: 'spam' } });
+  const photoUrl = `${API.replace(/\/api$/, '')}${photo.file_path}`;
+  expect((await fetch(photoUrl)).status).toBe(200);
+
+  await useToken(page, await apiLogin('moderator'), '/profile?section=admin');
+  await page.getByRole('tab', { name: 'Photos' }).click();
+  const mine = page.getByRole('listitem').filter({ has: page.locator(`a[href$="${photo.file_path}"]`) });
+  await expect(mine).toContainText('Spam or advertising');
+  await mine.getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('dialog', { name: 'Remove photo?' }).getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText('Photo removed.')).toBeVisible();
+  await expect(mine).toHaveCount(0);
+  expect((await fetch(photoUrl)).status).toBe(404);
+
+  // Gone from the court page too.
+  await page.goto(`/courts/${COURT.pier2}`);
+  const item = page.getByRole('region', { name: /^Reviews/ }).getByRole('listitem').filter({ hasText: review.comment });
+  await expect(item).toBeVisible();
+  await expect(item.getByRole('button', { name: /^Open photo/ })).toHaveCount(0);
 });

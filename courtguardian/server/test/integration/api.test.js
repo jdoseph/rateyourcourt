@@ -503,10 +503,23 @@ describe('admin jobs and geocode without external services', () => {
 });
 
 describe('account', () => {
-  it('deletes the account and revokes its token', async () => {
+  it('deletes the account, its photo files, and revokes its token', async () => {
+    const review = await call('POST', `/courts/${COURT.zilker}/reviews`, { token: tokens.newbie, body: { rating: 4 } });
+    assert.equal(review.status, 201, JSON.stringify(review.body));
+    const uploads = [
+      await call('POST', `/courts/${COURT.zilker}/reviews/${review.body.id}/photos`, { token: tokens.newbie, form: await pngForm() }),
+      await call('POST', `/courts/${COURT.zilker}/photos`, { token: tokens.newbie, form: await pngForm() }),
+    ];
+    const files = uploads.flatMap((up) => {
+      assert.equal(up.status, 200, JSON.stringify(up.body));
+      return up.body.photos.flatMap((p) => [p.file_path, p.thumbnail_path]);
+    }).map((url) => path.join(UPLOADS, url.replace('/uploads/', '')));
+    for (const f of files) assert.ok(fs.existsSync(f), f);
+
     const res = await call('DELETE', '/users/account', { token: tokens.newbie });
     assert.equal(res.status, 200);
     assert.equal((await call('GET', '/users/profile', { token: tokens.newbie })).status, 401);
+    for (const f of files) assert.ok(!fs.existsSync(f), `${f} left behind`);
   });
 
   it('answers unknown API paths with JSON 404', async () => {

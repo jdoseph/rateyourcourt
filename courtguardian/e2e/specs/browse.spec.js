@@ -138,6 +138,22 @@ test('dark mode renders dark surfaces with light text', async ({ page }) => {
     expect(luminance(colors.bg), `${path} background ${colors.bg}`).toBeLessThan(0.25);
     expect(luminance(colors.fg), `${path} heading ${colors.fg}`).toBeGreaterThan(0.6);
   }
+  // Dialogs and form fields follow the theme too.
+  await page.goto(`/courts/${COURT.centralPark}`);
+  await page.getByRole('button', { name: 'Log in to write a review' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Log in' });
+  await expect(dialog).toBeVisible();
+  const modal = await dialog.evaluate((el) => {
+    const content = getComputedStyle(el.querySelector('.modal-content'));
+    const input = getComputedStyle(el.querySelector('input'));
+    return { bg: content.backgroundColor, fg: content.color, input: input.backgroundColor, inputFg: input.color };
+  });
+  expect(luminance(modal.bg), `modal ${modal.bg}`).toBeLessThan(0.25);
+  expect(luminance(modal.fg), `modal text ${modal.fg}`).toBeGreaterThan(0.6);
+  expect(luminance(modal.input), `input ${modal.input}`).toBeLessThan(0.3);
+  expect(luminance(modal.inputFg), `input text ${modal.inputFg}`).toBeGreaterThan(0.6);
+  await page.keyboard.press('Escape');
+
   // An explicit light choice wins over the OS setting.
   await page.evaluate(() => localStorage.setItem('theme', 'light'));
   await page.reload();

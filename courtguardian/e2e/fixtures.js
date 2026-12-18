@@ -45,6 +45,20 @@ async function newUser(prefix = 'u') {
   return { ...user, token };
 }
 
+// A review with one photo by a fresh user, made through the API (the subject here is the report, not the upload).
+async function reviewWithPhoto(courtId) {
+  const author = await newUser('pho');
+  const review = await api('POST', `/courts/${courtId}/reviews`, { token: author.token, body: { rating: 3, comment: `Photo review ${uid()}` } });
+  const form = new FormData();
+  form.append('photos', new Blob([png(80, 60, [200, 60, 60])], { type: 'image/png' }), 'net.png');
+  const res = await fetch(`${API}/courts/${courtId}/reviews/${review.id}/photos`, {
+    method: 'POST', headers: { Authorization: `Bearer ${author.token}`, 'X-Forwarded-For': '10.9.9.9' }, body: form,
+  });
+  if (!res.ok) throw new Error(`photo upload -> ${res.status} ${await res.text()}`);
+  const [photo] = (await res.json()).photos;
+  return { author, review, photo };
+}
+
 // Solid-colour PNG, built in memory.
 function png(width = 64, height = 48, [r, g, b] = [40, 140, 90]) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -165,5 +179,5 @@ async function useToken(page, token, path = '/') {
 }
 
 module.exports = {
-  test, expect, api, apiLogin, newUser, png, uid, LOGINS, COURT, openAuth, loginViaModal, logoutViaMenu, accountMenu, useToken,
+  test, expect, api, apiLogin, newUser, reviewWithPhoto, png, uid, LOGINS, COURT, API, openAuth, loginViaModal, logoutViaMenu, accountMenu, useToken,
 };

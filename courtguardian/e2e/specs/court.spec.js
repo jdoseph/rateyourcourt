@@ -29,6 +29,7 @@ test('write a review with a photo, edit it, delete it', async ({ page }) => {
   const thumb = item.getByRole('button', { name: /^Open photo 1 from/ });
   await expect(thumb).toBeVisible();
   await expect.poll(() => thumb.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  const photoUrl = await thumb.locator('img').evaluate((img) => img.src);
 
   // The photo opens in the lightbox and shows up in the court's Photos section.
   await thumb.click();
@@ -67,6 +68,8 @@ test('write a review with a photo, edit it, delete it', async ({ page }) => {
   await page.reload();
   await expect(reviewsSection(page)).toBeVisible();
   await expect(reviewWith(page, edited)).toHaveCount(0);
+  // Deleting the review deletes its photo files too.
+  expect((await fetch(photoUrl)).status).toBe(404);
 });
 
 test('helpful vote on another review', async ({ page }) => {

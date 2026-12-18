@@ -1,6 +1,6 @@
 // Flows beyond the core list: ratings tab, data corrections, privacy, account deletion, mobile layout.
 const {
-  test, expect, api, newUser, uid, png, COURT, LOGINS, useToken, accountMenu, loginViaModal, openAuth,
+  test, expect, api, newUser, reviewWithPhoto, uid, png, COURT, LOGINS, API, useToken, accountMenu, loginViaModal, openAuth,
 } = require('../fixtures');
 
 const HUDSON = '00000000-0000-4000-9000-000000000003';
@@ -94,14 +94,17 @@ test('privacy: hidden name on reviews and a private public profile', async ({ pa
 test.describe('account deletion', () => {
   test.use({ allowedErrors: [/status of 401/] }); // the deleted account's login attempt
 
-  test('delete account logs out and the login stops working', async ({ page, isMobile }) => {
-    const user = await newUser('del');
+  test('delete account logs out, removes their photos, and the login stops working', async ({ page, isMobile }) => {
+    const { author: user, photo } = await reviewWithPhoto(COURT.chastain);
+    const photoUrl = `${API.replace(/\/api$/, '')}${photo.file_path}`;
+    expect((await fetch(photoUrl)).status).toBe(200);
     await useToken(page, user.token, '/profile?section=settings');
     await page.getByRole('region', { name: 'Delete account' }).getByRole('button', { name: 'Delete account' }).click();
     await page.getByRole('dialog', { name: 'Delete account' }).getByRole('button', { name: 'Delete account' }).click();
     await expect(page.getByText('Your account was deleted.')).toBeVisible();
     await expect(accountMenu(page, user.username)).toBeHidden();
     await expect(page).toHaveURL(/\/$/);
+    expect((await fetch(photoUrl)).status).toBe(404);
 
     const dialog = await openAuth(page, isMobile, 'login');
     await dialog.getByLabel('Email').fill(user.email);

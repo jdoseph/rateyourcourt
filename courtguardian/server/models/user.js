@@ -1,5 +1,6 @@
 const pool = require('../db');
 const bcrypt = require('bcryptjs');
+const { deletePhotoFiles } = require('../utils/supabaseStorage');
 
 const SALT_ROUNDS = 10;
 const PUBLIC_COLUMNS = 'id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at';
@@ -89,9 +90,32 @@ async function linkGoogleId(userId, googleId) {
   return rows[0];
 }
 
+// Deletes the user and every photo they uploaded (rows, then files). The cascades alone would drop
+// review photo rows but leave their files public, and keep court photos (user_id SET NULL).
 async function deleteUser(userId) {
-  const result = await pool.query('DELETE FROM users WHERE id = $1 RETURNING id', [userId]);
-  return result.rows[0];
+  const client = await pool.connect();
+  let deleted;
+  let reviewPhotos;
+  let courtPhotos;
+  try {
+    await client.query('BEGIN');
+    reviewPhotos = (await client.query(
+      `DELETE FROM review_photos WHERE user_id = $1 OR review_id IN (SELECT id FROM reviews WHERE user_id = $1)
+       RETURNING file_path, thumbnail_path`, [userId])).rows;
+    courtPhotos = (await client.query('DELETE FROM court_photos WHERE user_id = $1 RETURNING file_path, thumbnail_path', [userId])).rows;
+    deleted = (await client.query('DELETE FROM users WHERE id = $1 RETURNING id', [userId])).rows[0];
+    await client.query(deleted ? 'COMMIT' : 'ROLLBACK');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+  // Storage is an outside call: only after the rows are gone for good and the client is back in the pool.
+  if (deleted) {
+    await Promise.all([deletePhotoFiles('review-photos', reviewPhotos), deletePhotoFiles('court-photos', courtPhotos)]);
+  }
+  return deleted;
 }
 
 module.exports = {
