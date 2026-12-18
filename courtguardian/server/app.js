@@ -18,6 +18,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { dotfiles: 
 app.use('/api/auth', authLimiter, require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/courts/:courtId/conditions', require('./routes/conditions'));
+app.use('/api/courts/:courtId/reviews/:reviewId/helpful', require('./routes/reviewVotes'));
 app.use('/api/courts', require('./routes/courts'));
 app.use('/api/discovery', require('./routes/discovery'));
 app.use('/api/verifications', require('./routes/verifications'));

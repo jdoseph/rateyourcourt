@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { resolveMediaUrl } from '../../api';
 import { Stars } from '../ui';
 import PhotoLightbox from '../Photos/PhotoLightbox';
+import HelpfulButton from './HelpfulButton';
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-export default function ReviewItem({ review, onEdit, onDelete }) {
+export default function ReviewItem({ courtId, review, onEdit, onDelete }) {
   const [openIndex, setOpenIndex] = useState(null);
   const name = review.show_avatar ? review.username || 'Former member' : 'Anonymous';
   const photos = review.photos || [];
@@ -38,12 +39,13 @@ export default function ReviewItem({ review, onEdit, onDelete }) {
           </>
         )}
 
-        {review.is_own_review && (
-          <div className="review__actions">
+        <div className="review__actions">
+          <HelpfulButton courtId={courtId} review={review} />
+          {review.is_own_review && (<>
             <button type="button" className="ryc-btn ryc-btn--text" onClick={() => onEdit(review)}>Edit<span className="visually-hidden"> your review</span></button>
             <button type="button" className="ryc-btn ryc-btn--danger" onClick={() => onDelete(review)}>Delete<span className="visually-hidden"> your review</span></button>
-          </div>
-        )}
+          </>)}
+        </div>
       </div>
     </li>
   );

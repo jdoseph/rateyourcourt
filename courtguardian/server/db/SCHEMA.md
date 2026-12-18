@@ -236,3 +236,7 @@ The whole upgrade runs in one transaction:
 If any row cannot be converted, for example a court with no recognisable sport, the whole upgrade rolls back and the database is left unchanged.
 
 Upgrading a copy of the user's database (306 courts, 18 reviews, 7 users, 2 saved courts, 1 court photo, 4 review photos, 25 verifications, 12 discovery areas) kept every row. Its `pg_dump -s` matches a fresh baseline except for one extra `GRANT USAGE ON SCHEMA public TO PUBLIC`.
+
+## Review votes (`0004_review_votes.sql`)
+
+`review_votes (review_id, user_id, created_at)`, primary key `(review_id, user_id)`: one "helpful" vote per user per review. Both foreign keys cascade on delete. Authors cannot vote on their own review: `routes/reviewVotes.js` enforces this with a 403, not the schema. `GET /courts/:id/reviews` returns `helpful_count` and `voted_by_me` per review and accepts `sort=helpful`.
