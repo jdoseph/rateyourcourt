@@ -22,6 +22,8 @@ const authResponse = (user) => ({
     email: user.email,
     role: user.role || 'user',
     avatar_colors: user.avatar_colors,
+    // Login rows carry the hash, other rows the computed flag; never send the hash itself.
+    has_password: user.has_password ?? Boolean(user.password),
   },
 });
 

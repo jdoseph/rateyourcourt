@@ -112,6 +112,8 @@ describe('auth', () => {
     assert.equal(res.body.user.email, 'newbie@example.com');
     assert.equal(res.body.user.role, 'user');
     tokens.newbie = res.body.token;
+    assert.equal(res.body.user.has_password, true);
+    assert.equal(res.body.user.password, undefined);
 
     const dupEmail = await call('POST', '/auth/register', { body: { username: 'other', email: 'newbie@EXAMPLE.com', password: 'NewbiePass123' } });
     assert.equal(dupEmail.status, 409);
@@ -135,6 +137,7 @@ describe('profile', () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.user.username, 'newbie');
     assert.equal(res.body.user.password, undefined);
+    assert.equal(res.body.user.has_password, true);
 
     const put = await call('PUT', '/users/profile', { token: tokens.newbie, body: { username: 'newbie2' } });
     assert.equal(put.status, 200);

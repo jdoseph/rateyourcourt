@@ -59,3 +59,19 @@ describe('log out of all devices', () => {
     assert.equal((await h.call('GET', '/users/profile', { token: res.body.token })).status, 200);
   });
 });
+
+describe('profile has_password', () => {
+  it('is true for password accounts and false for Google-only ones, and never sends the hash', async () => {
+    const reg = await h.call('POST', '/auth/register', { body: { username: 'haspw', email: 'haspw@example.com', password: 'Register123' } });
+    assert.equal(reg.status, 201, JSON.stringify(reg.body));
+    const withPw = await h.call('GET', '/users/profile', { token: reg.body.token });
+    assert.equal(withPw.body.user.has_password, true);
+    assert.equal(withPw.body.user.password, undefined);
+
+    await h.pool.query("UPDATE users SET password = NULL, google_id = 'g-haspw' WHERE id = $1", [reg.body.user.id]);
+    const googleOnly = await h.call('GET', '/users/profile', { token: reg.body.token });
+    assert.equal(googleOnly.status, 200);
+    assert.equal(googleOnly.body.user.has_password, false);
+    assert.ok(!JSON.stringify(googleOnly.body).includes('$2'), 'no bcrypt hash');
+  });
+});

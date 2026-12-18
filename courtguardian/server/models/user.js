@@ -3,7 +3,8 @@ const bcrypt = require('bcryptjs');
 const { deletePhotoFiles } = require('../utils/supabaseStorage');
 
 const SALT_ROUNDS = 10;
-const PUBLIC_COLUMNS = 'id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at';
+// has_password is a boolean so the client knows which accounts can change a password; the hash never leaves the DB.
+const PUBLIC_COLUMNS = 'id, username, email, role, avatar_colors, notification_settings, privacy_settings, created_at, (password IS NOT NULL) AS has_password';
 
 const httpError = (status, message) => Object.assign(new Error(message), { status, expose: true });
 
