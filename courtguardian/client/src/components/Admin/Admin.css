@@ -3,7 +3,7 @@
 .admin-head p { margin: 0; }
 
 /* Bootstrap Tabs markup restyled to .ryc-tabs; scrolls sideways on small screens */
-.admin-tabs.nav { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.admin-tabs.nav { position: relative; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .admin-tabs .nav-link {
   flex: none;
   border: 0;
@@ -51,7 +51,8 @@
 .admin-section h4 { font-size: 17px; }
 .admin-section .disc-form { max-width: none; }
 
-.admin-scroll { overflow-x: auto; min-width: 0; }
+/* position: relative keeps absolute children (.visually-hidden labels) inside the scroller; otherwise they widen the page on phones. */
+.admin-scroll { position: relative; overflow-x: auto; min-width: 0; }
 .admin-table { min-width: 640px; }
 .admin-table th.num { text-align: right; }
 .admin-table td:not(.num).ryc-num, .admin-table td:not(.num) .ryc-num { text-align: left; }

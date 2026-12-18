@@ -34,7 +34,7 @@
 .pf .ryc-btn--text, .pf .ryc-btn--danger { padding-inline: 0; }
 
 /* Tabs scroll sideways on narrow screens instead of wrapping. */
-.pf-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.pf-tabs { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .pf-tabs li { flex-shrink: 0; }
 .pf-tabs button { white-space: nowrap; }
 .pf-tabs button:focus-visible { outline-offset: -2px; }

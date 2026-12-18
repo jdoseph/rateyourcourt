@@ -152,17 +152,19 @@ test('state code search matches whole words only', async ({ page }) => {
 
 test('no horizontal scroll at this width', async ({ page }) => {
   const user = await newUser('wide');
+  // Against the device width: on a phone, overflow widens the layout viewport, so innerWidth would grow with it.
+  const width = page.viewportSize().width;
   for (const path of ['/', '/search?show=all', '/search?show=all&view=map', `/courts/${COURT.centralPark}`, '/players/player', '/about']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
-    const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scroll, `${path} overflows`).toBeLessThanOrEqual(width);
   }
   await useToken(page, user.token, '/profile');
   for (const section of ['profile', 'saved', 'ratings', 'suggestions', 'settings']) {
     await page.goto(`/profile?section=${section}`);
     await page.waitForLoadState('networkidle');
-    const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scroll, `profile ${section} overflows`).toBeLessThanOrEqual(width);
   }
   const admin = (await api('POST', '/auth/login', { body: { email: LOGINS.admin.email, password: LOGINS.admin.password } })).token;
@@ -170,7 +172,73 @@ test('no horizontal scroll at this width', async ({ page }) => {
   for (const tab of ['Discovery', 'Suggestions', 'Verify data', 'Photos', 'Courts', 'Jobs', 'Statistics']) {
     await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
     await page.waitForLoadState('networkidle');
-    const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scroll, `admin ${tab} overflows`).toBeLessThanOrEqual(width);
   }
+});
+
+// A court made through the suggest + approve API, so admin tests can change it freely.
+async function freshCourt(adminToken) {
+  const user = await newUser('crt');
+  const name = `E2E Temp Court ${uid()}`;
+  const { suggestion } = await api('POST', '/courts/suggest', {
+    token: user.token, body: { name, address: '1 Test Way, Austin, TX', sportType: 'Tennis', latitude: 30.27, longitude: -97.74 },
+  });
+  const { court } = await api('PATCH', `/discovery/admin/suggestions/${suggestion.id}`, { token: adminToken, body: { status: 'approved', createCourt: true } });
+  return court;
+}
+
+test.describe('admin court management', () => {
+  test.use({ allowedErrors: [/status of 404/] }); // the deleted court's page
+
+  test('admin deletes a court in the Courts tab; its page is gone', async ({ page }) => {
+    const admin = (await api('POST', '/auth/login', { body: { email: LOGINS.admin.email, password: LOGINS.admin.password } })).token;
+    const court = await freshCourt(admin);
+    await useToken(page, admin, '/profile?section=admin');
+    await page.getByRole('tab', { name: 'Courts' }).click();
+    await page.getByLabel('Search courts').fill(court.name);
+    const row = page.getByRole('row').filter({ hasText: court.name });
+    await expect(row).toHaveCount(1);
+    await row.getByRole('button', { name: `Delete ${court.name}` }).click();
+    await page.getByRole('dialog', { name: 'Delete court?' }).getByRole('button', { name: 'Delete court' }).click();
+    await expect(page.getByText(`Court "${court.name}" deleted.`)).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await page.goto(`/courts/${court.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Court not found' })).toBeVisible();
+  });
+});
+
+test('admin rejects a suggestion; the suggester sees it was not approved', async ({ page, otherPage }) => {
+  const user = await newUser('rej');
+  const name = `E2E Reject Me ${uid()}`;
+  await api('POST', '/courts/suggest', { token: user.token, body: { name, address: '2 Test Way, Austin, TX', sportType: 'Padel', latitude: 30.3, longitude: -97.7 } });
+  const admin = (await api('POST', '/auth/login', { body: { email: LOGINS.admin.email, password: LOGINS.admin.password } })).token;
+  await useToken(page, admin, '/profile?section=admin');
+  await page.getByRole('tab', { name: 'Suggestions' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: name });
+  await row.getByRole('button', { name: 'Reject' }).click();
+  await page.getByRole('dialog', { name: 'Reject suggestion?' }).getByRole('button', { name: 'Reject' }).click();
+  await expect(page.getByText(`"${name}" rejected.`)).toBeVisible();
+  await expect(row).toHaveCount(0);
+
+  await useToken(otherPage, user.token, '/profile?section=suggestions');
+  await expect(otherPage.getByRole('listitem').filter({ hasText: name })).toContainText('Not approved');
+});
+
+test('logging in on a court page shows your own review as yours', async ({ page, isMobile }) => {
+  const user = await newUser('own');
+  const comment = `Mine after login ${uid()}`;
+  await api('POST', `/courts/${COURT.goldenGate}/reviews`, { token: user.token, body: { rating: 5, comment } });
+  await page.goto(`/courts/${COURT.goldenGate}`);
+  const item = page.getByRole('region', { name: /^Reviews/ }).getByRole('listitem').filter({ hasText: comment });
+  await expect(item.getByRole('button', { name: 'Edit your review' })).toHaveCount(0);
+  await loginViaModal(page, isMobile, user);
+  await expect(item.getByRole('button', { name: 'Edit your review' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+
+  // Logging out from the court page hides them again.
+  await accountMenu(page, user.username).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Log out', exact: true }).click();
+  await expect(item.getByRole('button', { name: 'Edit your review' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
 });
