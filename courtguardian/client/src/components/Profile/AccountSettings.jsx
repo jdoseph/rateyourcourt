@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ConfirmationModal from './ConfirmationModal';
+import AccountData from './AccountData';
 import { apiFetch, setToken } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import './Profile.css';
@@ -143,6 +144,8 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
           </button>
         </div>
       </section>
+
+      <AccountData />
 
       <section className="pf-subsection" aria-labelledby="pf-danger-title">
         <h2 id="pf-danger-title" className="pf-subsection__title">Delete account</h2>
