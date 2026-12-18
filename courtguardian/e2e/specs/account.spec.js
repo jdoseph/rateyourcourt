@@ -24,11 +24,14 @@ test.describe('register and log in', () => {
 
   await dialog.getByLabel('Username').fill(username);
   await dialog.getByLabel('Email').fill(`${username}@example.test`);
+  // A weak password shows the rule error once the field is left, and the checklist tracks each rule.
+  await dialog.getByLabel('Password', { exact: true }).fill('weakpass');
+  await dialog.getByLabel('Username').focus();
+  await expect(dialog.getByText('Password does not meet the rules below')).toBeVisible();
   await dialog.getByLabel('Password', { exact: true }).fill(password);
-  await dialog.getByLabel('Confirm password').fill('Mismatch123');
-  await expect(dialog.getByText('Passwords do not match')).toBeVisible();
-  await dialog.getByLabel('Confirm password').fill(password);
-  await dialog.getByRole('button', { name: 'Show password' }).first().click();
+  await expect(dialog.getByText('Password does not meet the rules below')).toBeHidden();
+  await expect(dialog.locator('.auth-rules li[data-met="true"]')).toHaveCount(3);
+  await dialog.getByRole('button', { name: 'Show password' }).click();
   await expect(dialog.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
   await dialog.getByRole('button', { name: 'Create account' }).click();
 
@@ -58,7 +61,7 @@ test.describe('register and log in', () => {
 });
 
 test.describe('register errors', () => {
-  test.use({ allowedErrors: [/status of 400/] });
+  test.use({ allowedErrors: [/status of 409/] });
 
   test('duplicate username is reported in the modal', async ({ page, isMobile }) => {
     const taken = await newUser('dup');
@@ -67,9 +70,9 @@ test.describe('register errors', () => {
     await dialog.getByLabel('Username').fill(taken.username);
     await dialog.getByLabel('Email').fill(`other_${uid()}@example.test`);
     await dialog.getByLabel('Password', { exact: true }).fill('Register123');
-    await dialog.getByLabel('Confirm password').fill('Register123');
     await dialog.getByRole('button', { name: 'Create account' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Username is already taken');
+    await expect(dialog.getByLabel('Username')).toBeFocused();
     await expect(dialog).toBeVisible();
     // Switch to the login form from inside the modal.
     await dialog.getByRole('button', { name: 'Log in', exact: true }).click();

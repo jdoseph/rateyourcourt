@@ -8,7 +8,7 @@ const { API_PORT, CLIENT_PORT, DB_URL, DB_NAME } = require('./env');
 const ROOT = path.join(__dirname, '..');
 const SERVER = path.join(ROOT, 'server');
 const CLIENT = path.join(ROOT, 'client');
-const BUILD = path.join(__dirname, '.build');
+const BUILD = path.join(__dirname, process.env.E2E_DB ? `.build-${process.env.E2E_DB}` : '.build');
 const UPLOADS = path.join(SERVER, 'uploads');
 const LOGS = path.join(__dirname, '.logs'); // api.log / web.log from the last run
 
