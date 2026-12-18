@@ -17,6 +17,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { dotfiles: 
 
 app.use('/api/auth', authLimiter, require('./routes/auth'));
 app.use('/api/users/public', require('./routes/publicProfiles')); // before /api/users, which requires auth
+app.use('/api/users', require('./routes/account'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/courts/:courtId/conditions', require('./routes/conditions'));
 app.use('/api/courts/:courtId/reviews/:reviewId/helpful', require('./routes/reviewVotes'));

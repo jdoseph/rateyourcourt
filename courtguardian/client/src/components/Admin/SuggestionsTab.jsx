@@ -6,6 +6,9 @@ import { StateBlock } from '../ui';
 import ConfirmDialog from './ConfirmDialog';
 import useProcessing from './useProcessing';
 
+// Approval creates a court, and a court needs coordinates (older suggestions may lack them).
+const hasCoords = (s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude);
+
 export default function SuggestionsTab() {
   const { showSuccess, showError } = useToast();
   const { isProcessing, run } = useProcessing();
@@ -79,6 +82,11 @@ export default function SuggestionsTab() {
                   <h4 className="admin-item__title">{s.name}</h4>
                   <p className="ryc-meta">{s.address}</p>
                   <p className="ryc-meta">
+                    {hasCoords(s)
+                      ? <a className="ryc-num" href={`https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}`} target="_blank" rel="noopener noreferrer">{s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}</a>
+                      : 'No location. A court cannot be created from this suggestion.'}
+                  </p>
+                  <p className="ryc-meta">
                     {formatSportTypes(s.sport_type ?? s.sport_types)} · by {s.suggested_by_username || 'unknown'} · <span className="ryc-num">{new Date(s.created_at).toLocaleDateString()}</span>
                   </p>
                   {s.description && <p className="admin-item__text">{s.description}</p>}
@@ -88,7 +96,7 @@ export default function SuggestionsTab() {
                   <button type="button" className="ryc-btn ryc-btn--text" disabled={busy} onClick={() => setRejecting(s)}>
                     Reject
                   </button>
-                  <button type="button" className="ryc-btn" disabled={busy} onClick={() => review(s, 'approved')}>
+                  <button type="button" className="ryc-btn" disabled={busy || !hasCoords(s)} onClick={() => review(s, 'approved')}>
                     {busy ? 'Working…' : 'Approve & create court'}
                   </button>
                 </div>

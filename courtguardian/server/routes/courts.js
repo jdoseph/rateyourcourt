@@ -12,7 +12,9 @@ const { COURTS_WITH_STATS, BUSY_NOW } = require('../db/courts');
 
 const isLat = (n) => Number.isFinite(n) && Math.abs(n) <= 90;
 const isLng = (n) => Number.isFinite(n) && Math.abs(n) <= 180;
-const optionalText = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+// Numbers or numeric strings only: Number('') / Number(true) / Number([]) would sneak through as 0 or 1.
+const toCoord = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
+const optionalText =(v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
 // POST /api/courts (admin only; users go through /suggest)
 router.post('/', authenticateToken, requireAdmin, async (req, res) => {
@@ -181,10 +183,11 @@ router.post('/suggest', authenticateToken, async (req, res) => {
   if (!ALLOWED_SPORTS.includes(sportType)) {
     return res.status(400).json({ error: 'Invalid sport type' });
   }
-  const lat = latitude == null || latitude === '' ? null : Number(latitude);
-  const lng = longitude == null || longitude === '' ? null : Number(longitude);
-  if ((lat !== null && !isLat(lat)) || (lng !== null && !isLng(lng))) {
-    return res.status(400).json({ error: 'Invalid latitude or longitude' });
+  // Approval turns the suggestion into a court, and courts need a location.
+  const lat = toCoord(latitude);
+  const lng = toCoord(longitude);
+  if (!isLat(lat) || !isLng(lng)) {
+    return res.status(400).json({ error: 'A valid location (latitude and longitude) is required' });
   }
 
   try {
