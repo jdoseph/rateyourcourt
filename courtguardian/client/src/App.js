@@ -127,7 +127,7 @@ function AppShell() {
             <Route path="/courts/:id" element={<CourtDetailsRoute />} />
             <Route path="/profile" element={<UserProfile />} />
             <Route path="/players/:username" element={<PublicProfile />} />
-            <Route path="/about"element={<AboutUs onSignUp={() => openAuth('register')} />} />
+            <Route path="/about" element={<AboutUs onSignUp={() => openAuth('register')} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
