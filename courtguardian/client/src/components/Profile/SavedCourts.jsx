@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmationModal from './ConfirmationModal';
 import SavedCourtNote from './SavedCourtNote';
@@ -33,6 +33,14 @@ export default function SavedCourts() {
   const [noteId, setNoteId] = useState(null); // the court whose note is open for editing
   const [position, setPosition] = useState(null); // { lat, lng } once the viewer allows location
   const [locating, setLocating] = useState(false);
+  const filtersRef = useRef(null);
+
+  // Keep the selected sport pill centred in the scrolling filter strip.
+  useEffect(() => {
+    const list = filtersRef.current;
+    const chip = list?.querySelector('[aria-pressed="true"]');
+    if (chip) list.scrollLeft = chip.offsetLeft - (list.clientWidth - chip.offsetWidth) / 2;
+  }, [sport, status]);
 
   const changeSort = (value) => {
     if (value !== 'nearest' || position) return setSortBy(value);
@@ -138,7 +146,7 @@ export default function SavedCourts() {
       {status === 'ready' && courts.length > 0 && (
         <>
           {sports.length > 1 && (
-            <ul className="ryc-tabs pf-filters" aria-label="Filter by sport">
+            <ul className="ryc-tabs pf-filters" ref={filtersRef} aria-label="Filter by sport">
               <li><button type="button" aria-pressed={!sport} onClick={() => setSport('')}>All</button></li>
               {sports.map((s) => (
                 <li key={s}><button type="button" aria-pressed={sport === s} onClick={() => setSport(s)}>{s}</button></li>
@@ -175,7 +183,7 @@ export default function SavedCourts() {
                   <div className="pf-item__side">
                     <RatingChip average={court.average_rating} count={Number(court.review_count)} />
                     {Number(court.review_count) > 0 && (
-                      <span className="ryc-meta ryc-num">{pluralize(Number(court.review_count), 'review')}</span>
+                      <span className="ryc-meta"><span className="ryc-num">{Number(court.review_count)}</span> {Number(court.review_count) === 1 ? 'review' : 'reviews'}</span>
                     )}
                     {court.km !== null && <span className="ryc-meta ryc-num">{formatDistanceMiles(court.km)}</span>}
                   </div>

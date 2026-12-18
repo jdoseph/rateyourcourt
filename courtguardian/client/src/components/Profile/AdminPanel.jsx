@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Tab, Tabs } from 'react-bootstrap';
 import { useAuth } from '../../context/AuthContext';
 import DiscoverCourts from '../Discovery/DiscoverCourts';
@@ -30,6 +30,13 @@ export default function AdminPanel({ user }) {
   const [activeTab, setActiveTab] = useState(tabs[0].id);
   const { stats: verificationStats, onReviewed } = useVerificationStats();
   const current = tabs.some((t) => t.id === activeTab) ? activeTab : tabs[0].id;
+  const rootRef = useRef(null);
+
+  // The tab strip scrolls sideways on phones; keep the selected tab fully in view.
+  useEffect(() => {
+    rootRef.current?.querySelector('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [current]);
 
   const panel = (tabId) => {
     switch (tabId) {
@@ -54,7 +61,7 @@ export default function AdminPanel({ user }) {
   };
 
   return (
-    <div className="admin">
+    <div className="admin" ref={rootRef}>
       <div className="admin-head">
         <h2 className="visually-hidden">{isAdmin ? 'Admin' : 'Moderation'}</h2>
         <p className="ryc-meta">

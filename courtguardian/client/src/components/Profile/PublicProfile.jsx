@@ -2,10 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../../api';
 import { StateBlock } from '../ui';
+import Avatar from './Avatar';
 import { formatDate } from './formatDate';
 import './Profile.css';
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function PublicProfile() {
   const { username } = useParams();
@@ -42,14 +41,19 @@ export default function PublicProfile() {
   return (
     <div className="ryc-page pf">
       <header className="pf-header">
+        <Avatar username={user.username} colors={user.avatar_colors} className="pf-avatar--lg" />
         <div className="pf-header__info">
           <h1 className="pf-header__name">{user.username}</h1>
-          <p className="ryc-meta pf-header__meta">
-            {memberSince && <>Member since {memberSince}</>}
+          <p className="ryc-meta pf-header__meta pf-header__meta--chips">
+            {memberSince && <span className="pf-meta-chip">Member since {memberSince}</span>}
             {!user.reviews_private && (
               <>
-                {' · '}<span className="ryc-num">{plural(user.review_count, 'review')}</span>
-                {user.average_rating != null && <> · Average given <span className="ryc-num">{user.average_rating.toFixed(1)}</span></>}
+                <span className="pf-meta-chip">
+                  <span className="ryc-num">{user.review_count}</span> {user.review_count === 1 ? 'review' : 'reviews'}
+                </span>
+                {user.average_rating != null && (
+                  <span className="pf-meta-chip">Average given <span className="ryc-num">{user.average_rating.toFixed(1)}</span></span>
+                )}
               </>
             )}
           </p>
@@ -58,9 +62,9 @@ export default function PublicProfile() {
 
       <section className="pf-main" aria-label="Reviews">
         {user.reviews_private ? (
-          <p className="ryc-meta">This player keeps reviews private.</p>
+          <StateBlock fuzz="wink" title="Reviews are private" message="This player keeps reviews private." />
         ) : user.reviews.length === 0 ? (
-          <p className="ryc-meta">No reviews yet.</p>
+          <StateBlock title="No reviews yet" message={`${user.username} hasn't rated a court yet.`} />
         ) : (
           <ul className="ryc-list">
             {user.reviews.map((review) => (
@@ -68,7 +72,7 @@ export default function PublicProfile() {
                 <div className="pf-item__main">
                   <h2 className="pf-item__title"><Link to={`/courts/${review.court_id}`}>{review.court_name}</Link></h2>
                   <p className="ryc-meta pf-item__meta">
-                    <time className="ryc-num" dateTime={review.created_at}>{formatDate(review.created_at)}</time>
+                    <time dateTime={review.created_at}>{formatDate(review.created_at)}</time>
                   </p>
                   {review.comment && <p className="pf-item__body">{review.comment}</p>}
                 </div>

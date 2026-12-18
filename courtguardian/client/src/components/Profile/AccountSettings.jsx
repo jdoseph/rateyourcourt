@@ -73,7 +73,7 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
   return (
     <div className="pf-sections">
 
-      <section className="pf-subsection" aria-labelledby="pf-password-title">
+      <section className="ryc-card pf-subsection" aria-labelledby="pf-password-title">
         <h2 id="pf-password-title" className="pf-subsection__title">Password</h2>
         {hasPassword ? (
           <form className="pf-form" onSubmit={handlePasswordSubmit}>
@@ -132,7 +132,7 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
         )}
       </section>
 
-      <section className="pf-subsection" aria-labelledby="pf-privacy-title">
+      <section className="ryc-card pf-subsection" aria-labelledby="pf-privacy-title">
         <h2 id="pf-privacy-title" className="pf-subsection__title">Privacy</h2>
         <label className="pf-check" htmlFor="privacy-show-reviews">
           <input
@@ -152,7 +152,7 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
 
       <AccountData />
 
-      <section className="pf-subsection" aria-labelledby="pf-danger-title">
+      <section className="ryc-card pf-subsection" aria-labelledby="pf-danger-title">
         <h2 id="pf-danger-title" className="pf-subsection__title">Delete account</h2>
         <p className="ryc-meta pf-help">This can't be undone. Your reviews, photos and saved courts are permanently deleted.</p>
         <div className="pf-actions">

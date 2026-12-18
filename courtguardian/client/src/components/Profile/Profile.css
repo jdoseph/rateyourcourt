@@ -1,4 +1,4 @@
-/* Profile area (everything in components/Profile except AdminPanel). Flat lists and forms on MINIMAL.md tokens. */
+/* Profile area (everything in components/Profile except AdminPanel). SOFT.md: rounded cards, grouped lists, pill controls. */
 
 /* Avatar: 28px monogram circle. Ink by default; the user's stored colour when set. */
 .pf-avatar {
@@ -19,31 +19,39 @@
 /* The user colour is theme-independent, so white text reads in both themes. */
 .pf-avatar[data-custom] { color: #fff; }
 
-/* Header: monogram, name + one muted meta line, actions grouped on the right (below on phones) */
+/* Header: avatar, name + one muted meta line, actions as pills. Phones: everything stacked and centered. */
+.pf-avatar--lg { width: 64px; height: 64px; font-size: 26px; box-shadow: var(--shadow-1); }
 .pf-header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 48px;
+  gap: 12px 20px;
+  margin-bottom: 32px;
 }
-.pf-header > .pf-avatar { align-self: start; margin-top: 6px; } /* sits on the h1 line, not the middle of the block */
 .pf-header__info { min-width: 0; }
-.pf-header__name { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.pf-header__meta { margin: 4px 0 0; overflow-wrap: anywhere; }
-.pf-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.pf .ryc-btn--text, .pf .ryc-btn--danger { padding-inline: 0; }
+.pf-header__name { margin: 0; font-size: clamp(28px, 5vw, 40px); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.pf-header__meta { margin: 6px 0 0; overflow-wrap: anywhere; }
+/* Public profile: whole items wrap, never mid-phrase. */
+.pf-header__meta--chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pf-meta-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: var(--surface-2); font-size: 13px; white-space: nowrap; }
+.pf-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 @media (max-width: 640px) {
-  .pf-header { grid-template-columns: auto minmax(0, 1fr); margin-bottom: 32px; }
-  .pf-header__actions { grid-column: 1 / -1; }
+  .pf-header { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; margin-bottom: 24px; text-align: center; }
+  .pf-avatar--lg { width: 76px; height: 76px; font-size: 30px; }
+  .pf-header__actions { justify-content: center; width: 100%; margin-top: 4px; }
+  .pf-header__meta--chips { justify-content: center; }
+  .pf-header__actions > .ryc-btn { flex: 1 1 140px; }
 }
 
-/* Tabs scroll sideways on narrow screens instead of wrapping. */
-.pf-tabs { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.pf-tabs li { flex-shrink: 0; }
-.pf-tabs button { white-space: nowrap; }
-.pf-tabs button:focus-visible { outline-offset: -2px; }
-.pf-main { min-width: 0; padding-top: 32px; }
+/* Tabs: the shared segmented pill group; centered under the header on phones. */
+.pf-tabs { position: relative; flex-wrap: nowrap; }
+@media (max-width: 640px) {
+  .pf-tabs { margin-inline: auto; }
+  /* Trailing spacer so the last pill can scroll clear of the shared fade edge. */
+  .pf-tabs::after, .pf-filters::after { content: ""; flex: none; width: 20px; }
+}
+.pf-main { min-width: 0; padding-top: 24px; }
+@media (min-width: 641px) { .pf-main { padding-top: 32px; } }
 
 /* Section heading row (title + sort) */
 .pf-section-head {
@@ -55,14 +63,14 @@
   margin-bottom: 16px;
 }
 .pf-section-title, .pf-subsection__title { margin: 0; font-size: 17px; font-weight: 600; }
-.pf-inline-sort { display: flex; align-items: center; gap: 4px; }
-/* Quiet sort: plain text with the native arrow, no box; the focus ring still shows. */
+.pf-inline-sort { display: flex; align-items: center; gap: 8px; }
+/* Sort: a small pill select with the native arrow. */
 .pf-sort {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
   color: var(--fg);
   font: inherit;
   font-size: 13px;
@@ -70,21 +78,21 @@
   field-sizing: content; /* as wide as the chosen option, not the longest */
   cursor: pointer;
 }
-.pf-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.pf-filters + .ryc-list > .ryc-row:first-child { border-top: 0; }
-.pf-filters button[aria-pressed="true"] { border-bottom-color: var(--fg); color: var(--fg); }
+.pf-sort:focus-visible { outline: none; border-color: var(--fg); box-shadow: 0 0 0 3px var(--ring); }
+.pf-filters { margin-bottom: 16px; }
 
-/* Overview and settings: stacked flat sections */
-.pf-sections { display: flex; flex-direction: column; gap: 32px; }
-.pf-sections > .pf-subsection + .pf-subsection { padding-top: 32px; border-top: 1px solid var(--line); }
+/* Overview and settings: settings sections are stacked .ryc-card cards; overview is a head + grouped list. */
+.pf-sections { display: flex; flex-direction: column; gap: 16px; }
 .pf-subsection { display: flex; flex-direction: column; gap: 16px; }
+.pf-subsection.ryc-card { gap: 14px; }
+.pf-subsection.ryc-card .ryc-field:last-of-type { margin-bottom: 4px; }
 .pf-subsection__head { display: flex; flex-direction: column; gap: 4px; }
 .pf-subsection__head .pf-help { margin: 0; }
 
 /* Overview: one hairline list of fields; field left, its action right */
 .pf-field-row { align-items: center; }
 .pf-field-row .ryc-field { max-width: 480px; margin: 0; }
-.pf-field-row .ryc-input[readonly] { padding-inline: 0; border-color: transparent; background: transparent; }
+.pf-field-row .ryc-input[readonly] { min-height: 0; padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
 .pf-field-row .pf-actions { justify-content: flex-end; }
 @media (max-width: 640px) {
   .pf-field-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -93,10 +101,36 @@
 }
 .pf-form { max-width: 480px; }
 .pf-help { margin: 0; max-width: 65ch; }
-.pf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.pf-check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
-.pf-check input { width: 18px; height: 18px; accent-color: var(--fg); }
-.pf-alert { margin: 0 0 16px; color: var(--bad); font-size: 13px; }
+.pf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* Danger action reads as a button, not a bare link. */
+.pf-subsection .ryc-btn--danger { border-color: var(--line-strong); background: var(--surface); }
+@media (max-width: 640px) {
+  /* Forms and setting cards: full-width pill buttons, stacked 12px apart. */
+  .pf-subsection.ryc-card .pf-actions, .pf-field-row .pf-actions { flex-direction: column; align-items: stretch; }
+  .pf-subsection.ryc-card .pf-actions > .ryc-btn, .pf-field-row .pf-actions > .ryc-btn { width: 100%; }
+}
+.pf-check { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border-radius: var(--r-md); background: var(--surface-2); cursor: pointer; }
+.pf-check input {
+  flex: none;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+/* Check (accent-fg on accent) drawn with a rotated border, shown only when checked. */
+.pf-check input::after { content: ""; width: 6px; height: 11px; margin-top: -2px; border: solid var(--accent-fg); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform .15s; }
+.pf-check input:checked { border-color: var(--accent); background: var(--accent); }
+.pf-check input:checked::after { transform: rotate(45deg) scale(1); }
+.pf-check input:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+@media (prefers-reduced-motion: reduce) { .pf-check input, .pf-check input::after { transition: none; } }
+.pf-alert { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--bad); font-size: 14px; }
 
 /* Rows of saved courts, ratings, suggestions (on .ryc-list / .ryc-row).
    Same anatomy everywhere: title, muted meta, content on the left; numbers top right; actions bottom right. */
@@ -109,7 +143,10 @@
 }
 .pf-item__main { grid-area: main; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pf-item__side { grid-area: side; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
-.pf-item__actions { grid-area: actions; align-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 16px; margin-bottom: -12px; }
+.pf-item__actions { grid-area: actions; align-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+/* Row actions: small soft pills so they read as buttons inside the card. */
+.pf-item__actions .ryc-btn { min-height: 40px; padding-inline: 16px; background: var(--surface-2); font-size: 14px; }
+.pf-item__actions .ryc-btn:hover:not(:disabled) { background: var(--line); }
 .pf-item__title { margin: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .pf-item__title a { color: var(--fg); text-decoration: none; }
 .pf-item__title a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
@@ -120,10 +157,10 @@
 .pf-item__side.pf-item__score, .pf-item__side.pf-status { display: block; } /* one inline value, not a column of parts */
 .pf-item__score { font-size: 17px; font-weight: 500; }
 .pf-faint { color: var(--faint); font-size: 13px; }
-.pf-count { margin: 16px 0 0; }
+.pf-count { margin: 16px 0 0; text-align: center; }
 @media (max-width: 640px) {
   .pf-item { grid-template-rows: auto auto; grid-template-areas: "main side" "actions actions"; }
-  .pf-item__actions { justify-content: flex-start; margin: 0 0 -12px; }
+  .pf-item__actions { justify-content: flex-start; }
 }
 
 .pf-status { font-size: 13px; white-space: nowrap; }
@@ -134,8 +171,8 @@
 /* Avatar colour picker */
 .pf-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pf-picker legend { float: none; margin-bottom: 4px; padding: 0; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--fg); }
-.pf-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
-.pf-picker__preview { display: inline-flex; align-items: center; margin-right: 8px; }
+.pf-swatches { display: grid; grid-template-columns: repeat(auto-fill, 44px); justify-items: center; align-items: center; gap: 8px; }
+.pf-picker__preview { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
 .pf-swatch {
   position: relative;
   display: inline-flex;
@@ -145,13 +182,15 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 50%;
   background: none;
   cursor: pointer;
 }
+.pf-swatch:hover { background: var(--surface-2); }
 .pf-swatch > span { width: 24px; height: 24px; border-radius: 50%; }
 .pf-swatch[aria-pressed="true"] > span { outline: 2px solid var(--fg); outline-offset: 2px; }
 .pf-swatch--custom:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pf-swatch:focus-visible { outline-offset: -2px; }
 .pf-swatch--custom input { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
 .pf-swatch--custom input::-webkit-color-swatch-wrapper { padding: 0; }
 .pf-swatch--custom input::-webkit-color-swatch { border: 0; border-radius: 50%; }
@@ -160,5 +199,6 @@
 /* Confirmation modal */
 .pf-confirm__message { margin: 0; }
 
-/* Empty/error states sit right under the section title, not 48px below it. */
-.pf-main .pf-section-head + .ryc-state { padding-top: 8px; }
+
+/* Overview row action (Change username / Cancel) reads as a secondary pill, not floating text. */
+.pf-field-row .pf-actions .ryc-btn--text { border-color: var(--line-strong); background: var(--surface); }

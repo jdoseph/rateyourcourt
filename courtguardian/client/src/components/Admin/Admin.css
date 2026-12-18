@@ -1,82 +1,191 @@
-/* Admin + moderator panel: text tabs, hairline lists, plain tables (MINIMAL.md) */
-.admin { display: flex; flex-direction: column; gap: 24px; width: 100%; min-width: 0; }
+/* Admin + moderator panel (SOFT.md): segmented pill tabs, stat tiles and tables in rounded cards, grouped queues. */
+.admin { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; }
 .admin-head p { margin: 0; }
 
-/* Bootstrap Tabs markup restyled to .ryc-tabs; scrolls sideways on small screens */
-.admin-tabs.nav { position: relative; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.admin-tabs .nav-link {
-  flex: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  white-space: nowrap;
+/* Bootstrap Tabs markup on the shared .ryc-tabs pill switcher; drop Bootstrap's underline tab chrome. */
+.admin-tabs.nav { flex-wrap: nowrap; border-bottom: 0; --bs-nav-tabs-border-width: 0; --bs-nav-tabs-border-radius: var(--r-pill); }
+.admin-tabs .nav-item { flex: none; scroll-snap-align: start; }
+.admin-tabs .nav-link { margin: 0; border: 0; border-radius: var(--r-pill); isolation: auto; }
+.admin-tabs .nav-link.active { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-1); }
+.admin-tabs .nav-link:focus-visible { box-shadow: 0 0 0 3px var(--ring); outline: 0; }
+.admin-tabs__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--fuzz);
+  color: var(--fuzz-ink);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
 }
-.admin-tabs .nav-link:hover { border-color: transparent; color: var(--fg); }
-.admin-tabs .nav-link.active { border-color: var(--fg); background: none; color: var(--fg); }
-.admin-tabs .nav-link:focus-visible { outline-offset: -2px; box-shadow: none; }
-.admin-tabs__count { font-size: 13px; color: var(--muted); }
 
-.admin-tab { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.admin-tab { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .admin-tab__head { display: flex; flex-direction: column; gap: 4px; }
-.admin-tab__head h3 { font-size: 22px; letter-spacing: -0.02em; }
+.admin-tab__head h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; text-wrap: balance; }
 .admin-tab p { margin: 0; }
 .admin-count { font-weight: 400; color: var(--muted); }
 
-.admin-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); column-gap: 16px; max-width: 640px; }
+/* Filter form: one card holding the fields side by side, stacked on phones. */
+.admin-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 12px 16px;
+  padding: var(--card-pad);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
 .admin-filters .ryc-field { margin-bottom: 0; }
 
-/* Review rows: content left, actions right; stack on mobile */
-.admin-item { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+/* Queue rows (inside .ryc-list): content left, actions right; on phones actions stack full width. */
+.admin-item { grid-template-columns: minmax(0, 1fr) auto; align-items: start; padding-block: 18px; }
 .admin-item[aria-busy="true"] { opacity: .6; }
 .admin-item__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.admin-item__title { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.admin-item__title { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .admin-item__text { max-width: 65ch; overflow-wrap: anywhere; }
 .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 640px) {
-  .admin-item { grid-template-columns: minmax(0, 1fr); }
+  .admin-item { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .admin-item .admin-actions { flex-direction: column-reverse; align-items: stretch; gap: 12px; }
+  .admin-item .admin-actions > .ryc-btn { width: 100%; }
+  .admin-item .admin-actions > .ryc-btn--text, .admin-item .admin-actions > .ryc-btn--danger { border-color: var(--line-strong); }
 }
 
-.admin-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 8px 24px; max-width: 640px; margin: 8px 0 0; }
+/* Current vs suggested value: a tinted inset panel so the change reads at a glance. */
+.admin-diff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 10px 24px;
+  max-width: 640px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
 .admin-diff dd { margin: 2px 0 0; overflow-wrap: anywhere; }
-.admin-diff__old { color: var(--muted); }
+.admin-diff__old { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
 .admin-diff__new { font-weight: 500; }
 
-.admin-stats { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0; }
-.admin-stat { display: flex; flex-direction: column; gap: 4px; }
-.admin-stat__value { margin: 0; font-size: 32px; line-height: 1; letter-spacing: -0.02em; }
+/* Stat tiles: equal rounded cards, two per row on phones. */
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 12px; margin: 0; }
+.admin-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.admin-stat dt { overflow-wrap: anywhere; }
+.admin-stat__value { margin: 0; font-size: 32px; line-height: 1; letter-spacing: -0.02em; color: var(--fg); }
+@media (max-width: 640px) {
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-stat__value { font-size: 28px; }
+  /* An odd last tile takes the full row instead of leaving a hole. */
+  .admin-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 
-.admin-section { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
-.admin-section h4 { font-size: 17px; }
+/* Job monitor sections: a heading over its own card(s). */
+.admin-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.admin-section h4 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
 .admin-section .disc-form { max-width: none; }
+.admin-section > .ryc-meta {
+  padding: var(--card-pad);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  text-align: center;
+}
 /* Discover waits for a location: show it as an outlined, inactive button (the hint above says what to enter), not a greyed-out ink one. */
 .admin .disc-form .ryc-btn[type="submit"]:disabled { opacity: 1; border-color: var(--line-strong); background: transparent; color: var(--faint); }
 
-/* position: relative keeps absolute children (.visually-hidden labels) inside the scroller; otherwise they widen the page on phones. */
-.admin-scroll { position: relative; overflow-x: auto; min-width: 0; }
-.admin-table { min-width: 640px; }
+/* Tables sit in a rounded card that scrolls sideways on phones.
+   position: relative keeps absolute children (.visually-hidden labels) inside the scroller; otherwise they widen the page on phones. */
+.admin-scroll {
+  position: relative;
+  overflow-x: auto;
+  min-width: 0;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  -webkit-overflow-scrolling: touch;
+}
+.admin-table { min-width: 820px; }
+.admin-table td:first-child { min-width: 14rem; }
+.admin-table th { background: var(--surface-2); border-bottom-color: var(--line); white-space: nowrap; }
+.admin-table th:first-child, .admin-table td:first-child { padding-left: 18px; }
+.admin-table th:last-child, .admin-table td:last-child { padding-right: 18px; }
+.admin-table td { vertical-align: middle; }
 .admin-table th.num { text-align: right; }
 .admin-table td:not(.num).ryc-num, .admin-table td:not(.num) .ryc-num { text-align: left; }
 .admin-table td > .ryc-meta, .admin-table td > .jobs-error { display: block; }
 .admin-table__name { display: block; font-weight: 500; }
 .admin-table__actions { white-space: nowrap; text-align: right; }
-.admin-table__actions .ryc-btn { margin-block: -12px; } /* keeps the 44px target but aligns to the first text line */
-.admin-more { align-self: flex-start; }
+.admin-table__actions .ryc-btn { min-height: 40px; padding-inline: 14px; }
+.admin-table__unit { display: none; }
+/* Phones: the table becomes a grouped inset list (rows stay rows for assistive tech; header hidden visually). */
+@media (max-width: 640px) {
+  .admin-table__unit { display: inline; }
+  .admin-table--courts { min-width: 0; }
+  .admin-table--courts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .admin-table--courts, .admin-table--courts tbody, .admin-table--courts tr, .admin-table--courts td { display: block; }
+  .admin-table--courts tr { padding: 16px 18px; }
+  .admin-table--courts tr + tr { border-top: 1px solid var(--line); }
+  .admin-table--courts td, .admin-table--courts td:first-child, .admin-table--courts td:last-child { min-width: 0; padding: 0; border: 0; text-align: left; }
+  .admin-table--courts td:first-child { margin-bottom: 6px; overflow-wrap: anywhere; }
+  /* Sports, surface, courts and rating share one muted meta line. */
+  .admin-table--courts td:not(:first-child):not(.admin-table__actions) { display: inline; color: var(--muted); font-family: inherit; font-size: 14px; }
+  .admin-table--courts td:nth-child(n+3):not(.admin-table__actions)::before { content: " · "; color: var(--faint); }
+  .admin-table--courts td:nth-child(6):not(.admin-table__actions) { display: none; } /* review count is already on the rating chip */
+  .admin-table--courts td:nth-child(5) > * { display: inline-flex; vertical-align: middle; }
+  .admin-table--courts .admin-table__actions { display: flex !important; gap: 12px; margin-top: 14px; white-space: normal; }
+  .admin-table--courts .admin-table__actions .ryc-btn { flex: 1; min-height: 48px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); }
+}
+.admin-more { align-self: center; }
+@media (max-width: 640px) { .admin-more { align-self: stretch; } }
 
-.jobs-sched { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.jobs-state { text-transform: capitalize; }
+/* Scheduler: status pill and its control in one card. */
+.jobs-sched {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: var(--card-pad);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.jobs-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
 .jobs-state::before { background: var(--faint); }
 .jobs-state[data-status="active"]::before { background: var(--warn); }
 .jobs-state[data-status="completed"]::before, .jobs-sched .jobs-state[data-status="active"]::before { background: var(--good); }
 .jobs-state[data-status="failed"]::before { background: var(--bad); }
 .jobs-error { color: var(--bad); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .jobs-sched > .ryc-btn { width: 100%; } }
 
 .admin-btn--danger, .admin-btn--danger:hover:not(:disabled) { border-color: var(--bad); background: var(--bad); color: var(--bg); }
 
-/* Photo moderation rows: square thumbnail, details, actions */
+/* Photo moderation rows: rounded square thumbnail, details, actions */
 .admin-photo { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; }
-.admin-photo__thumb { display: block; width: 72px; height: 72px; background: var(--bg-subtle); }
+.admin-photo__thumb { display: block; width: 72px; height: 72px; overflow: hidden; border-radius: var(--r-md); background: var(--surface-2); }
 .admin-photo__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .admin-photo__thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .admin-photo__hidden { color: var(--bad); }

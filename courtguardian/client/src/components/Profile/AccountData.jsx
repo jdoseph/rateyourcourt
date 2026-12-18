@@ -40,7 +40,7 @@ export default function AccountData() {
 
   return (
     <>
-      <section className="pf-subsection" aria-labelledby="pf-data-title">
+      <section className="ryc-card pf-subsection" aria-labelledby="pf-data-title">
         <h2 id="pf-data-title" className="pf-subsection__title">Your data</h2>
         <p className="ryc-meta pf-help">A JSON file with your profile, settings, reviews, saved courts, suggestions and verifications.</p>
         <div className="pf-actions">
@@ -50,7 +50,7 @@ export default function AccountData() {
         </div>
       </section>
 
-      <section className="pf-subsection" aria-labelledby="pf-sessions-title">
+      <section className="ryc-card pf-subsection" aria-labelledby="pf-sessions-title">
         <h2 id="pf-sessions-title" className="pf-subsection__title">Sessions</h2>
         <p className="ryc-meta pf-help">Signs you out everywhere else. This device stays signed in.</p>
         <div className="pf-actions">

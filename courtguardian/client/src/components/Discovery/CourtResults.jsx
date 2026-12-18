@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import addedLabel from './addedLabel';
+import { StateBlock } from '../ui';
 import { countMissingFields, formatLighting, formatSurface, isMissingValue, pluralize } from '../../utils/courtFormat';
 
 const PREVIEW_COUNT = 5;
@@ -59,7 +60,7 @@ export default function CourtResults({ title, results }) {
       </div>
 
       {courts.length === 0 ? (
-        <p className="ryc-meta">No courts found in this area. Try a larger search radius.</p>
+        <StateBlock headingLevel={4} title="No courts found" message="No courts found in this area. Try a larger search radius." />
       ) : (
         <>
           <ul className="ryc-list">

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Profile from './Profile';
 import AccountSettings from './AccountSettings';
@@ -28,6 +28,15 @@ export default function UserProfile() {
   const { user, loading, isAdmin, isModerator, setUser, signOut } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const tabsRef = useRef(null);
+  const sectionParam = searchParams.get('section');
+
+  // Scroll the selected pill into the middle of the (horizontally scrolling) tab strip without moving the page.
+  useEffect(() => {
+    const list = tabsRef.current;
+    const tab = list?.querySelector('[aria-current="page"]');
+    if (tab) list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+  }, [sectionParam, user, isModerator]);
 
   if (loading) return <div className="ryc-page"><StateBlock variant="loading" title="Loading your profile" headingLevel={1} /></div>;
 
@@ -60,7 +69,7 @@ export default function UserProfile() {
   return (
     <div className="ryc-page pf">
       <header className="pf-header">
-        <Avatar username={user.username} colors={user.avatar_colors} />
+        <Avatar username={user.username} colors={user.avatar_colors} className="pf-avatar--lg" />
         <div className="pf-header__info">
           <h1 className="pf-header__name">{user.username}</h1>
           <p className="ryc-meta pf-header__meta">
@@ -70,12 +79,12 @@ export default function UserProfile() {
         </div>
         <div className="pf-header__actions">
           <Link className="ryc-btn ryc-btn--ghost" to={`/players/${encodeURIComponent(user.username)}`}>View public profile</Link>
-          <button type="button" className="ryc-btn ryc-btn--text" onClick={handleLogout}>Log out</button>
+          <button type="button" className="ryc-btn ryc-btn--ghost" onClick={handleLogout}>Log out</button>
         </div>
       </header>
 
       <nav aria-label="Profile sections">
-        <ul className="ryc-tabs pf-tabs">
+        <ul className="ryc-tabs pf-tabs" ref={tabsRef}>
           {sections.map((item) => (
             <li key={item.id}>
               <button

@@ -1,25 +1,57 @@
-/* Search by location + admin discovery: flat form over hairline result rows (MINIMAL.md) */
-.disc-panel { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.disc-modes [aria-pressed="true"] { border-bottom-color: var(--fg); color: var(--fg); }
-.disc { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+/* Search by location + admin discovery (SOFT.md): segmented mode switch, form in a rounded card, grouped result list. */
+.disc-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; text-align: left; }
+.ryc-card .disc-modes { align-self: center; }
+.disc { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 
-.disc-form { display: grid; max-width: 640px; }
-.disc-form > .ryc-btn { justify-self: start; }
+.disc-form {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  padding: var(--card-pad);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.disc-form .ryc-field { margin-bottom: 0; }
+/* Already inside a card (home discovery section): no card within a card. */
+.ryc-card .disc-form { width: 100%; margin-inline: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.disc-form > .ryc-btn { justify-self: start; margin-top: 4px; }
 .disc-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .disc-form legend { grid-column: 1 / -1; margin-bottom: 8px; }
+.disc-form textarea.ryc-input { min-height: 96px; resize: vertical; }
 
 .disc-address-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .disc-address-row .ryc-input { flex: 1 1 16rem; min-width: 0; }
-.disc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); column-gap: 16px; }
+.disc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 16px; }
 
-.disc-note { margin: 0; font-size: 13px; color: var(--warn); }
+@media (max-width: 640px) {
+  .disc-form > .ryc-btn, .disc-address-row > .ryc-btn { width: 100%; justify-self: stretch; }
+  .disc-address-row { gap: 12px; }
+}
 
-.disc-results { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
-.disc-results > .ryc-list { align-self: stretch; }
-.disc-results__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+/* Admin warning: a soft tinted note, not bare coloured text. */
+.disc-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  color: var(--fg);
+  font-size: 14px;
+}
+
+.disc-results { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.disc-results__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.disc-results__head h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
 .disc-results p { margin: 0; }
-.disc-stats { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; }
-.disc-stats > div { display: flex; gap: 6px; }
+.disc-results > .ryc-btn { align-self: center; }
+@media (max-width: 640px) { .disc-results > .ryc-btn { align-self: stretch; } }
+
+/* Found / new / already known as small pills. */
+.disc-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.disc-stats > div { display: flex; gap: 6px; padding: 3px 10px; border-radius: var(--r-pill); background: var(--surface-2); }
 .disc-stats dd { margin: 0; color: var(--fg); }
 
 .disc-row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

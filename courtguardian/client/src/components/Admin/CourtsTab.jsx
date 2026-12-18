@@ -135,7 +135,7 @@ export default function CourtsTab() {
             Showing <span className="ryc-num">{courts.length}</span>{total !== null && <> of <span className="ryc-num">{total}</span></>} courts
           </p>
           <div className="admin-scroll">
-            <table className="ryc-table admin-table">
+            <table className="ryc-table admin-table admin-table--courts">
               <thead>
                 <tr>
                   <th scope="col">Court</th>
@@ -156,7 +156,7 @@ export default function CourtsTab() {
                     </td>
                     <td>{formatSportTypes(court.sport_types)}</td>
                     <td>{formatSurface(court.surface_type)}</td>
-                    <td className="num ryc-num">{court.court_count || '—'}</td>
+                    <td className="num ryc-num">{court.court_count ? <>{court.court_count}<span className="admin-table__unit"> courts</span></> : '—'}</td>
                     <td className="num"><RatingChip average={court.average_rating} count={court.review_count} size="sm" /></td>
                     <td className="num ryc-num">{court.review_count || 0}</td>
                     <td className="admin-table__actions">
