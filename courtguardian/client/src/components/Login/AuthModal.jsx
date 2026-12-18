@@ -21,7 +21,8 @@ export default function AuthModal({ show, mode, onModeChange, onHide }) {
     signIn(token, user);
     refreshUser(); // the auth payload is a subset of the full profile
     onHide();
-    showSuccess(mode === 'login' ? `Welcome back, ${user.username}!` : `Welcome, ${user.username}! Your account is ready.`);
+    if (mode === 'login') showSuccess(`Welcome back, ${user.username}`);
+    else showSuccess(`Welcome, ${user.username}`, 'Your account is ready.');
   };
 
   return (

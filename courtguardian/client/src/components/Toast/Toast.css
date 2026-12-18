@@ -1,57 +1,73 @@
-/* Bottom-left dock: toasts above, PWA bars (portalled into #ryc-dock-slot) below, so they never overlap. */
-.ryc-dock {
+/* One toast, bottom centre. Below modal backdrops (1050) so a dialog always reads as on top. */
+.ryc-toasts {
   position: fixed;
-  z-index: 1090;
-  left: var(--gutter-l);
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: calc(100vw - var(--gutter-l) - var(--gutter-r));
+  z-index: 1040;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: min(380px, calc(100vw - var(--gutter-l) - var(--gutter-r)));
+  transform: translateX(-50%);
   pointer-events: none;
 }
-.ryc-dock > *, .ryc-dock__slot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.ryc-dock .ryc-toast, .ryc-dock .ryc-pwa-banner { pointer-events: auto; }
 
 .ryc-toast {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: min(420px, 100%);
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 0 4px 0 16px;
-  border-radius: var(--radius);
-  background: var(--fg);
-  color: var(--bg);
-  font-size: 13px;
-  font-weight: 500;
-  transition: opacity var(--dur) ease;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 6px 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  pointer-events: auto;
+  animation: ryc-toast-in 180ms var(--ease, cubic-bezier(.2,.7,.2,1)) both;
 }
-.ryc-toast.is-exiting { opacity: 0; }
+.ryc-toast.is-exiting { opacity: 0; transform: translateY(4px); transition: opacity 160ms ease, transform 160ms ease; }
 
-.ryc-toast--top-right, .ryc-toast--top-left, .ryc-toast--bottom-right, .ryc-toast--bottom-left { position: fixed; z-index: 1090; }
-.ryc-toast--top-right { top: 16px; right: var(--gutter-r); }
-.ryc-toast--top-left { top: 16px; left: var(--gutter-l); }
-.ryc-toast--bottom-right { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: var(--gutter-r); }
-.ryc-toast--bottom-left { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: var(--gutter-l); }
+@keyframes ryc-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ryc-toast { animation: none; }
+  .ryc-toast.is-exiting { transition: none; }
+}
 
-.ryc-toast__message { flex: 1; min-width: 0; padding-block: 12px; line-height: 1.4; }
+.ryc-toast__dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--good); }
+.ryc-toast--error .ryc-toast__dot { background: var(--bad); }
+.ryc-toast--info .ryc-toast__dot { background: var(--muted); }
+
+.ryc-toast__text { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; line-height: 1.4; overflow-wrap: anywhere; }
+.ryc-toast__message { font-size: 14px; font-weight: 500; }
+.ryc-toast__detail { font-size: 13px; color: var(--muted); }
+
 .ryc-toast__close {
+  flex: none;
   display: inline-grid;
   place-items: center;
-  min-width: 40px;
-  min-height: 40px;
+  width: 32px;
+  height: 32px;
+  margin: -6px 0 -6px 4px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 6px;
   background: none;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
-  opacity: .7;
+  color: var(--muted);
   cursor: pointer;
 }
-.ryc-toast__close:hover, .ryc-toast__close:focus-visible { opacity: 1; }
-.ryc-toast__close:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
+.ryc-toast__close:hover { color: var(--fg); background: var(--bg-subtle); }
+.ryc-toast__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* 44px hit area without a 44px-looking button */
+.ryc-toast__close { position: relative; }
+.ryc-toast__close::after { content: ""; position: absolute; inset: -6px; }
+
+/* Bottom-left dock for the PWA install/update bars (portalled into #ryc-dock-slot). */
+.ryc-dock {
+  position: fixed;
+  z-index: 1040;
+  left: var(--gutter-l);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - var(--gutter-l) - var(--gutter-r));
+  pointer-events: none;
+}
+.ryc-dock__slot { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ryc-dock .ryc-pwa-banner { pointer-events: auto; }

@@ -36,7 +36,8 @@ test.describe('register and log in', () => {
   await dialog.getByRole('button', { name: 'Create account' }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(`Welcome, ${username}! Your account is ready.`)).toBeVisible();
+  await expect(page.getByRole('status').getByText(`Welcome, ${username}`)).toBeVisible();
+  await expect(page.getByRole('status').getByText('Your account is ready.')).toBeVisible();
   await expect(accountMenu(page, username)).toBeVisible();
 
   await logoutViaMenu(page, username);
@@ -52,7 +53,9 @@ test.describe('register and log in', () => {
   await expect(login).toBeHidden();
 
   await loginViaModal(page, isMobile, { email: `${username}@example.test`, password, username });
-  await expect(page.getByText(`Welcome back, ${username}!`)).toBeVisible();
+  await expect(page.getByRole('status').getByText(`Welcome back, ${username}`)).toBeVisible();
+  // Logging out earlier cleared the sign-up toast, so only one toast is on screen.
+  await expect(page.locator('.ryc-toast')).toHaveCount(1);
 
   // The session survives a reload.
   await page.reload();

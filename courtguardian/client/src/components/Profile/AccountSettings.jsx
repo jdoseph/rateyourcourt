@@ -60,8 +60,8 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
     setDeleting(true);
     try {
       await apiFetch('/users/account', { method: 'DELETE' });
+      onLogout(); // first: logging out clears toasts, and this one must survive it
       showSuccess('Your account was deleted.');
-      onLogout();
     } catch {
       showError('Could not delete your account. Please try again.');
       setDeleting(false);

@@ -29,7 +29,7 @@ export default function SearchForm({ initialQuery = '', initialSport = '' }) {
         type="search"
         enterKeyHint="search"
         className="court-search__input"
-        placeholder={sport ? `${sport} courts by name or state` : 'Court name or state'}
+        placeholder={sport ? `${sport} by name or state` : 'Name or state'}
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
