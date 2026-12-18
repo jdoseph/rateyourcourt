@@ -73,6 +73,9 @@
 .pf-item__title a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .pf-item__meta { margin: 0; overflow-wrap: anywhere; }
 .pf-item__body { margin: 4px 0 0; max-width: 65ch; white-space: pre-line; overflow-wrap: anywhere; }
+.pf-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 4px; }
+.pf-note__toggle { padding-inline: 0; font-size: 13px; }
+.pf-note__input { width: 100%; max-width: 480px; min-height: 88px; resize: vertical; }
 .pf-item__actions { display: flex; flex-wrap: wrap; gap: 16px; }
 .pf-item__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
 .pf-item__score { font-size: 17px; font-weight: 500; white-space: nowrap; }

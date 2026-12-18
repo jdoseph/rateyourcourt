@@ -9,7 +9,7 @@ const {
   deleteUser,
 } = require('../models/user');
 const { getUserReviews, updateReview, deleteReviewWithPhotos } = require('../models/review');
-const { getUserSavedCourts, saveCourtForUser, removeSavedCourt, isCourtSavedByUser } = require('../models/savedCourt');
+const { getUserSavedCourts, saveCourtForUser, removeSavedCourt, isCourtSavedByUser, updateSavedCourtNote } = require('../models/savedCourt');
 const { validateUsername, validatePasswordStrength } = require('../models/userValidation');
 const authenticateToken = require('../middleware/auth');
 const { signToken } = authenticateToken;
@@ -22,6 +22,7 @@ const HEX_COLOR = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
 const NOTIFICATION_KEYS = ['emailNotifications', 'pushNotifications', 'reviewReminders', 'newCourtAlerts'];
 const PROFILE_VISIBILITY = ['public', 'private', 'friends'];
 const MAX_COMMENT_LENGTH = 2000;
+const MAX_NOTE_LENGTH = 280;
 
 router.get('/profile', async (req, res) => {
   const user = await findUserById(req.user.id);
@@ -136,6 +137,19 @@ router.delete('/saved-courts/:courtId', async (req, res) => {
     return res.status(404).json({ error: 'Saved court not found' });
   }
   res.json({ message: 'Court removed from saved list successfully' });
+});
+
+// Body { note }: a string of at most 280 characters; blank or null clears it.
+router.put('/saved-courts/:courtId', async (req, res) => {
+  const { note } = req.body || {};
+  if (note !== null && typeof note !== 'string') return res.status(400).json({ error: 'Note must be a string or null' });
+  const text = note?.trim() || null;
+  if (text && text.length > MAX_NOTE_LENGTH) {
+    return res.status(400).json({ error: `Note must be ${MAX_NOTE_LENGTH} characters or less` });
+  }
+  const savedCourt = await updateSavedCourtNote(req.user.id, req.params.courtId, text);
+  if (!savedCourt) return res.status(404).json({ error: 'Saved court not found' });
+  res.json({ message: 'Note saved', savedCourt });
 });
 
 router.get('/saved-courts/:courtId/status', async (req, res) => {

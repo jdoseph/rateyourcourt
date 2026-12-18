@@ -104,6 +104,8 @@ The unique constraint `reviews_court_user_key` is on `(court_id, user_id)`. It a
 ### saved_courts
 `user_id uuid` FK users ON DELETE CASCADE, `court_id uuid` FK courts ON DELETE CASCADE, `created_at timestamptz`. **PK (user_id, court_id)**, plus an index on `court_id`. The table has no `id` column.
 
+`note text` (0006, nullable, at most 280 characters): the user's private note on a saved court, set by `PUT /api/users/saved-courts/:courtId` with `{ note }` (blank or null clears it).
+
 ### court_photos / review_photos
 The two tables stay separate because the routes treat them separately (different buckets and a `?type=` parameter).
 
