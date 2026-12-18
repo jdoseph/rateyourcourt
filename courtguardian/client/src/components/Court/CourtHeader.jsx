@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RatingChip } from '../ui';
 import { useToast } from '../../context/ToastContext';
 import { pluralize } from '../../utils/courtFormat';
+
+const CourtMap = lazy(() => import('../Map/CourtMap'));
 
 function directionsUrl(court) {
   const hasCoords = court.latitude != null && court.longitude != null;
@@ -15,6 +17,7 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
   const navigate = useNavigate();
   const mapsUrl = directionsUrl(court);
   const reviewCount = Number(court.review_count) || 0;
+  const mapCourts = useMemo(() => [court], [court]); // stable, so the map is not rebuilt on every render
 
   const copy = async (text, successMessage) => {
     try {
@@ -83,6 +86,10 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
           </button>
         )}
       </div>
+
+      <Suspense fallback={null}>
+        <CourtMap courts={mapCourts} isStatic label={`Map showing ${court.name}`} />
+      </Suspense>
     </header>
   );
 }

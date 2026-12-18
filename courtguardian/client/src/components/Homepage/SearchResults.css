@@ -12,3 +12,5 @@
 .search-page__more p { margin: 0; }
 /* Sport tabs scroll sideways instead of wrapping onto a second ruled line. */
 .search-filters .ryc-tabs { column-gap: 20px; row-gap: 0; }
+.court-map-placeholder { height: 420px; background: var(--bg-subtle); }
+@media (max-width: 640px) { .court-map-placeholder { height: 320px; } }
