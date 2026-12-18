@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ALLOWED_SPORTS } from '../../constants';
 import { pluralize } from '../../utils/courtFormat';
@@ -10,6 +10,8 @@ import useCourtSearch from './useCourtSearch';
 import { SORT_LABELS, refineCourts, searchPath, sportCounts } from './searchFilters';
 import './SearchResults.css';
 
+const CourtMap = lazy(() => import('../Map/CourtMap'));
+
 const toNumber = (value) => (value ? Number(value) : NaN);
 
 export default function SearchResults() {
@@ -20,6 +22,7 @@ export default function SearchResults() {
   const lat = toNumber(searchParams.get('lat'));
   const lng = toNumber(searchParams.get('lng'));
   const sort = searchParams.get('sort') || '';
+  const mapView = searchParams.get('view') === 'map';
   const active = Boolean(q || sport || searchParams.get('lat') || searchParams.get('show') === 'all' || sort);
 
   const search = useCourtSearch({ q, sport, sort: SORT_LABELS[sort] ? sort : undefined, lat, lng, active });
@@ -31,7 +34,7 @@ export default function SearchResults() {
     const next = new URLSearchParams(searchParams);
     change(next);
     next.delete('show');
-    if (![...next.keys()].length) next.set('show', 'all');
+    if (![...next.keys()].some((key) => key !== 'view')) next.set('show', 'all');
     setSearchParams(next);
   };
   // The button the user pressed may unmount, so focus goes to the stable results heading.
@@ -40,6 +43,13 @@ export default function SearchResults() {
     headingRef.current?.focus();
   };
   const pickSport = (name) => updateParams((next) => (name ? next.set('sport', name) : next.delete('sport')));
+  // view is presentation only, so it bypasses updateParams (which would drop show=all).
+  const setView = (map) => {
+    const next = new URLSearchParams(searchParams);
+    if (map) next.set('view', 'map');
+    else next.delete('view');
+    setSearchParams(next, { replace: true });
+  };
   const hasFilters = Boolean(q || sport || search.near || sort);
 
   let heading = 'Search courts';
@@ -85,6 +95,15 @@ export default function SearchResults() {
   } else {
     body = (
       <>
+        <div className="ryc-tabs" role="group" aria-label="Results view">
+          <button type="button" aria-current={!mapView || undefined} onClick={() => setView(false)}>List</button>
+          <button type="button" aria-current={mapView || undefined} onClick={() => setView(true)}>Map</button>
+        </div>
+        {mapView && (
+          <Suspense fallback={<div className="court-map-placeholder" aria-hidden="true" />}>
+            <CourtMap courts={visible} label={`Map of ${pluralize(visible.length, 'court')}`} />
+          </Suspense>
+        )}
         <ul className="ryc-list">
           {visible.map((court) => (
             <li key={court.id}><CourtCard court={court} query={q} showFlags /></li>
