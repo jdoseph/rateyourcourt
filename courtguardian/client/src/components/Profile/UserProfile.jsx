@@ -6,6 +6,7 @@ import YourRatings from './YourRatings';
 import SavedCourts from './SavedCourts';
 import MySuggestions from './MySuggestions';
 import AdminPanel from './AdminPanel';
+import Avatar from './Avatar';
 import { StateBlock } from '../ui';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate } from './formatDate';
@@ -59,16 +60,18 @@ export default function UserProfile() {
   return (
     <div className="ryc-page pf">
       <header className="pf-header">
+        <Avatar username={user.username} colors={user.avatar_colors} />
         <div className="pf-header__info">
           <h1 className="pf-header__name">{user.username}</h1>
           <p className="ryc-meta pf-header__meta">
-            {user.email}
-            {memberSince && <> · Member since {memberSince}</>}
-            {isModerator && <> · {isAdmin ? 'Admin' : 'Moderator'}</>}
-            {' · '}<Link to={`/players/${encodeURIComponent(user.username)}`}>View public profile</Link>
+            {[user.email, memberSince && `Member since ${memberSince}`, isModerator && (isAdmin ? 'Admin' : 'Moderator')]
+              .filter(Boolean).join(' · ')}
           </p>
         </div>
-        <button type="button" className="ryc-btn ryc-btn--text" onClick={handleLogout}>Log out</button>
+        <div className="pf-header__actions">
+          <Link className="ryc-btn ryc-btn--ghost" to={`/players/${encodeURIComponent(user.username)}`}>View public profile</Link>
+          <button type="button" className="ryc-btn ryc-btn--text" onClick={handleLogout}>Log out</button>
+        </div>
       </header>
 
       <nav aria-label="Profile sections">

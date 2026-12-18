@@ -36,7 +36,10 @@ export default function AdminPanel({ user }) {
       case 'discovery':
         return (
           <div className="admin-tab">
-            <div className="admin-tab__head"><h3>Court discovery</h3></div>
+            <div className="admin-tab__head">
+              <h3>Court discovery</h3>
+              <p className="ryc-meta">Enter an address or use your current location, then pick a sport and radius.</p>
+            </div>
             <DiscoverCourts />
           </div>
         );

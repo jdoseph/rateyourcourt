@@ -57,16 +57,15 @@ export default function Profile({ user, onUserUpdate }) {
     }
   };
 
+  // One list of fields, each row: field on the left, its action on the right.
   return (
-    <div className="pf-sections">
-      <section className="pf-subsection" aria-labelledby="pf-avatar-title">
-        <h2 id="pf-avatar-title" className="pf-subsection__title">Avatar</h2>
-        <AvatarColorPicker user={user} onColorChange={handleAvatarColorChange} />
-      </section>
-
-      <section className="pf-subsection" aria-labelledby="pf-basic-title">
+    <section className="pf-subsection" aria-labelledby="pf-basic-title">
+      <div className="pf-subsection__head">
         <h2 id="pf-basic-title" className="pf-subsection__title">Account</h2>
-        <form className="pf-form" onSubmit={handleSubmit}>
+        <p className="ryc-meta pf-help">How you appear on your reviews, photos and public profile.</p>
+      </div>
+      <div className="ryc-list pf-fields">
+        <form className="ryc-row pf-field-row" onSubmit={handleSubmit}>
           <div className="ryc-field">
             <label className="ryc-label" htmlFor="profile-username">Username</label>
             <input
@@ -81,18 +80,12 @@ export default function Profile({ user, onUserUpdate }) {
               pattern="[A-Za-z0-9_\-]+"
               autoComplete="username"
               aria-invalid={error ? 'true' : undefined}
-              aria-describedby={error ? 'profile-username-error' : 'profile-username-help'}
+              aria-describedby={error ? 'profile-username-error' : isEditing ? 'profile-username-help' : undefined}
             />
             {error
               ? <span id="profile-username-error" className="ryc-field__error" role="alert">{error}</span>
-              : <span id="profile-username-help" className="ryc-field__help">3-50 letters, numbers, underscores or hyphens.</span>}
+              : isEditing && <span id="profile-username-help" className="ryc-field__help">3-50 letters, numbers, underscores or hyphens.</span>}
           </div>
-          <div className="ryc-field">
-            <label className="ryc-label" htmlFor="profile-email">Email</label>
-            <input id="profile-email" type="email" className="ryc-input" value={user.email || ''} readOnly aria-describedby="profile-email-help" />
-            <span id="profile-email-help" className="ryc-field__help">Email can't be changed here.</span>
-          </div>
-
           <div className="pf-actions">
             {/* Keys stop React reusing the clicked type="button" as the Save type="submit", which submitted the form at once. */}
             {isEditing ? (
@@ -105,13 +98,25 @@ export default function Profile({ user, onUserUpdate }) {
                 </button>
               </>
             ) : (
-              <button key="edit" type="button" className="ryc-btn ryc-btn--ghost" onClick={startEditing}>
+              <button key="edit" type="button" className="ryc-btn ryc-btn--text" onClick={startEditing}>
                 Change username
               </button>
             )}
           </div>
         </form>
-      </section>
-    </div>
+
+        <div className="ryc-row pf-field-row">
+          <div className="ryc-field">
+            <label className="ryc-label" htmlFor="profile-email">Email</label>
+            <input id="profile-email" type="email" className="ryc-input" value={user.email || ''} readOnly aria-describedby="profile-email-help" />
+            <span id="profile-email-help" className="ryc-field__help">Email can't be changed here.</span>
+          </div>
+        </div>
+
+        <div className="ryc-row pf-field-row">
+          <AvatarColorPicker user={user} onColorChange={handleAvatarColorChange} />
+        </div>
+      </div>
+    </section>
   );
 }

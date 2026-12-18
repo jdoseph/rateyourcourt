@@ -93,7 +93,7 @@ export default function YourRatings() {
         {status === 'ready' && reviews.length > 1 && (
           <div className="pf-inline-sort">
             <label className="ryc-meta" htmlFor="ratings-sort">Sort by</label>
-            <select id="ratings-sort" className="ryc-input" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <select id="ratings-sort" className="pf-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="date">Date</option>
               <option value="rating">Rating</option>
               <option value="court">Court name</option>
@@ -131,23 +131,24 @@ export default function YourRatings() {
                     {formatDate(review.created_at)}
                   </p>
                   {review.comment && <p className="pf-item__body">{review.comment}</p>}
-                  <div className="pf-item__actions">
-                    <button type="button" className="ryc-btn ryc-btn--text" onClick={() => openEdit(review)}>
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="ryc-btn ryc-btn--danger"
-                      onClick={() => setToDelete(review)}
-                      disabled={deletingId === review.id}
-                    >
-                      {deletingId === review.id ? 'Deleting…' : 'Delete'}
-                    </button>
-                  </div>
                 </div>
-                <span className="ryc-num pf-item__score">
+                <span className="ryc-num pf-item__side pf-item__score">
                   {review.rating}<span className="pf-faint">/5</span>
                 </span>
+                <div className="pf-item__actions">
+                  <button type="button" className="ryc-btn ryc-btn--text" onClick={() => openEdit(review)} aria-label={`Edit review of ${review.court_name}`}>
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="ryc-btn ryc-btn--danger"
+                    onClick={() => setToDelete(review)}
+                    disabled={deletingId === review.id}
+                    aria-label={`Delete review of ${review.court_name}`}
+                  >
+                    {deletingId === review.id ? 'Deleting…' : 'Delete'}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

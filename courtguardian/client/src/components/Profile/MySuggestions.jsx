@@ -69,7 +69,7 @@ export default function MySuggestions() {
                     </p>
                     {s.admin_notes && <p className="pf-item__body">Moderator note: {s.admin_notes}</p>}
                   </div>
-                  <span className={`ryc-dot pf-status pf-status--${known}`}>{STATUS_LABELS[s.status] || s.status}</span>
+                  <span className={`ryc-dot pf-item__side pf-status pf-status--${known}`}>{STATUS_LABELS[s.status] || s.status}</span>
                 </li>
               );
             })}

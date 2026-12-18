@@ -50,6 +50,8 @@
 .admin-section { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
 .admin-section h4 { font-size: 17px; }
 .admin-section .disc-form { max-width: none; }
+/* Discover waits for a location: show it as an outlined, inactive button (the hint above says what to enter), not a greyed-out ink one. */
+.admin .disc-form .ryc-btn[type="submit"]:disabled { opacity: 1; border-color: var(--line-strong); background: transparent; color: var(--faint); }
 
 /* position: relative keeps absolute children (.visually-hidden labels) inside the scroller; otherwise they widen the page on phones. */
 .admin-scroll { position: relative; overflow-x: auto; min-width: 0; }

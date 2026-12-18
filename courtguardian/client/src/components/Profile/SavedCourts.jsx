@@ -30,6 +30,7 @@ export default function SavedCourts() {
   const [sport, setSport] = useState('');
   const [courtToRemove, setCourtToRemove] = useState(null);
   const [removingId, setRemovingId] = useState(null);
+  const [noteId, setNoteId] = useState(null); // the court whose note is open for editing
   const [position, setPosition] = useState(null); // { lat, lng } once the viewer allows location
   const [locating, setLocating] = useState(false);
 
@@ -106,7 +107,7 @@ export default function SavedCourts() {
         {status === 'ready' && courts.length > 1 && (
           <div className="pf-inline-sort">
             <label className="ryc-meta" htmlFor="saved-sort">Sort by</label>
-            <select id="saved-sort" className="ryc-input" value={sortBy} onChange={(e) => changeSort(e.target.value)} disabled={locating}>
+            <select id="saved-sort" className="pf-sort" value={sortBy} onChange={(e) => changeSort(e.target.value)} disabled={locating}>
               <option value="date">Recently saved</option>
               <option value="name">Name</option>
               <option value="nearest">{locating ? 'Finding you…' : 'Nearest'}</option>
@@ -163,7 +164,13 @@ export default function SavedCourts() {
                       Saved {formatDate(court.created_at)}
                       {missing > 0 && <> · {pluralize(missing, 'missing detail')}</>}
                     </p>
-                    <SavedCourtNote court={court} onSaved={(note) => setNote(court.id, note)} />
+                    <SavedCourtNote
+                      key={noteId === court.id ? 'editing' : 'view'}
+                      court={court}
+                      editing={noteId === court.id}
+                      onSaved={(note) => setNote(court.id, note)}
+                      onClose={() => setNoteId(null)}
+                    />
                   </div>
                   <div className="pf-item__side">
                     <RatingChip average={court.average_rating} count={Number(court.review_count)} />
@@ -171,6 +178,18 @@ export default function SavedCourts() {
                       <span className="ryc-meta ryc-num">{pluralize(Number(court.review_count), 'review')}</span>
                     )}
                     {court.km !== null && <span className="ryc-meta ryc-num">{formatDistanceMiles(court.km)}</span>}
+                  </div>
+                  <div className="pf-item__actions">
+                    {noteId !== court.id && (
+                      <button
+                        type="button"
+                        className="ryc-btn ryc-btn--text"
+                        onClick={() => setNoteId(court.id)}
+                        aria-label={`${court.note ? 'Edit' : 'Add'} note for ${court.name}`}
+                      >
+                        {court.note ? 'Edit note' : 'Add note'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="ryc-btn ryc-btn--text"

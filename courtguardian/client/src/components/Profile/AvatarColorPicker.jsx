@@ -27,15 +27,13 @@ export default function AvatarColorPicker({ user, onColorChange }) {
     setSaving(false);
   };
 
+  // Two grid children (field, actions) so it sits in a .pf-field-row like the other account fields.
   return (
-    <div className="pf-picker">
-      <div className="pf-picker__preview">
-        <Avatar username={user?.username} colors={{ start: color }} />
-        <span>{user?.username}</span>
-      </div>
-      <fieldset className="pf-picker__group">
-        <legend className="ryc-label">Colour</legend>
+    <>
+      <fieldset className="pf-picker">
+        <legend className="ryc-label">Avatar colour</legend>
         <div className="pf-swatches">
+          <span className="pf-picker__preview"><Avatar username={user?.username} colors={{ start: color }} /></span>
           {PRESETS.map((preset) => (
             <button
               type="button"
@@ -54,16 +52,18 @@ export default function AvatarColorPicker({ user, onColorChange }) {
           </label>
         </div>
       </fieldset>
-      {dirty && (
-        <div className="pf-actions">
-          <button type="button" className="ryc-btn" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save colour'}
-          </button>
-          <button type="button" className="ryc-btn ryc-btn--text" onClick={() => setColor(saved || PRESETS[0].color)} disabled={saving}>
-            Cancel
-          </button>
-        </div>
-      )}
-    </div>
+      <div className="pf-actions">
+        {dirty && (
+          <>
+            <button type="button" className="ryc-btn" onClick={handleSave} disabled={saving}>
+              {saving ? 'Saving…' : 'Save colour'}
+            </button>
+            <button type="button" className="ryc-btn ryc-btn--text" onClick={() => setColor(saved || PRESETS[0].color)} disabled={saving}>
+              Cancel
+            </button>
+          </>
+        )}
+      </div>
+    </>
   );
 }

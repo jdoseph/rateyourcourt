@@ -16,6 +16,8 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Only GET /users/profile and user updates report has_password; when it is missing, assume a password account.
+  const hasPassword = user.has_password !== false;
 
   const handlePasswordChange = (e) => setPasswords((p) => ({ ...p, [e.target.name]: e.target.value }));
 
@@ -73,58 +75,61 @@ export default function AccountSettings({ user, onUserUpdate, onLogout }) {
 
       <section className="pf-subsection" aria-labelledby="pf-password-title">
         <h2 id="pf-password-title" className="pf-subsection__title">Password</h2>
-        <form className="pf-form" onSubmit={handlePasswordSubmit}>
-          {passwordError && <p className="pf-alert" role="alert">{passwordError}</p>}
-          <div className="ryc-field">
-            <label className="ryc-label" htmlFor="current-password">Current password</label>
-            <input
-              id="current-password"
-              type="password"
-              name="currentPassword"
-              className="ryc-input"
-              value={passwords.currentPassword}
-              onChange={handlePasswordChange}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <div className="ryc-field">
-            <label className="ryc-label" htmlFor="new-password">New password</label>
-            <input
-              id="new-password"
-              type="password"
-              name="newPassword"
-              className="ryc-input"
-              value={passwords.newPassword}
-              onChange={handlePasswordChange}
-              autoComplete="new-password"
-              minLength={8}
-              required
-              aria-describedby="new-password-help"
-            />
-            <span id="new-password-help" className="ryc-field__help">At least 8 characters, with upper and lower case letters and a number.</span>
-          </div>
-          <div className="ryc-field">
-            <label className="ryc-label" htmlFor="confirm-password">Confirm new password</label>
-            <input
-              id="confirm-password"
-              type="password"
-              name="confirmPassword"
-              className="ryc-input"
-              value={passwords.confirmPassword}
-              onChange={handlePasswordChange}
-              autoComplete="new-password"
-              minLength={8}
-              required
-            />
-          </div>
-          <div className="pf-actions">
-            <button type="submit" className="ryc-btn" disabled={savingPassword}>
-              {savingPassword ? 'Updating…' : 'Update password'}
-            </button>
-          </div>
-        </form>
-        <p className="ryc-meta">Signed up with Google? Your account has no password to change.</p>
+        {hasPassword ? (
+          <form className="pf-form" onSubmit={handlePasswordSubmit}>
+            {passwordError && <p className="pf-alert" role="alert">{passwordError}</p>}
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="current-password">Current password</label>
+              <input
+                id="current-password"
+                type="password"
+                name="currentPassword"
+                className="ryc-input"
+                value={passwords.currentPassword}
+                onChange={handlePasswordChange}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="new-password">New password</label>
+              <input
+                id="new-password"
+                type="password"
+                name="newPassword"
+                className="ryc-input"
+                value={passwords.newPassword}
+                onChange={handlePasswordChange}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                aria-describedby="new-password-help"
+              />
+              <span id="new-password-help" className="ryc-field__help">At least 8 characters, with upper and lower case letters and a number.</span>
+            </div>
+            <div className="ryc-field">
+              <label className="ryc-label" htmlFor="confirm-password">Confirm new password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                name="confirmPassword"
+                className="ryc-input"
+                value={passwords.confirmPassword}
+                onChange={handlePasswordChange}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </div>
+            <div className="pf-actions">
+              <button type="submit" className="ryc-btn" disabled={savingPassword}>
+                {savingPassword ? 'Updating…' : 'Update password'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="ryc-meta pf-help">You sign in with Google, so this account has no password to change.</p>
+        )}
       </section>
 
       <section className="pf-subsection" aria-labelledby="pf-privacy-title">

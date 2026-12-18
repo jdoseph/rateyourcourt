@@ -4,10 +4,11 @@ import { useToast } from '../../context/ToastContext';
 
 const MAX = 280;
 
-// The user's private note on one saved court, edited in place. onSaved(note) updates the parent list.
-export default function SavedCourtNote({ court, onSaved }) {
+// The user's private note on one saved court. The row owns the Add/Edit button and passes editing;
+// onSaved(note) updates the parent list, onClose ends editing.
+export default function SavedCourtNote({ court, editing, onSaved, onClose }) {
   const { showError } = useToast();
-  const [draft, setDraft] = useState(null); // null = not editing
+  const [draft, setDraft] = useState(court.note || '');
   const [saving, setSaving] = useState(false);
   const id = `note-${court.id}`;
 
@@ -17,7 +18,7 @@ export default function SavedCourtNote({ court, onSaved }) {
     try {
       const data = await apiFetch(`/users/saved-courts/${court.id}`, { method: 'PUT', body: { note: draft } });
       onSaved(data?.savedCourt?.note ?? null);
-      setDraft(null);
+      onClose();
     } catch {
       showError('Could not save the note. Please try again.');
     } finally {
@@ -25,21 +26,7 @@ export default function SavedCourtNote({ court, onSaved }) {
     }
   };
 
-  if (draft === null) {
-    return (
-      <div className="pf-note">
-        {court.note && <p className="pf-item__body">{court.note}</p>}
-        <button
-          type="button"
-          className="ryc-btn ryc-btn--text pf-note__toggle"
-          onClick={() => setDraft(court.note || '')}
-          aria-label={`${court.note ? 'Edit' : 'Add'} note for ${court.name}`}
-        >
-          {court.note ? 'Edit note' : 'Add note'}
-        </button>
-      </div>
-    );
-  }
+  if (!editing) return court.note ? <p className="pf-item__body">{court.note}</p> : null;
 
   return (
     <form className="pf-note" onSubmit={save}>
@@ -56,7 +43,7 @@ export default function SavedCourtNote({ court, onSaved }) {
       />
       <div className="pf-actions">
         <button type="submit" className="ryc-btn" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-        <button type="button" className="ryc-btn ryc-btn--text" onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
+        <button type="button" className="ryc-btn ryc-btn--text" onClick={onClose} disabled={saving}>Cancel</button>
         <span className="ryc-meta ryc-num">{draft.length}/{MAX}</span>
       </div>
     </form>
