@@ -7,6 +7,7 @@ import VerificationsTab from '../Admin/VerificationsTab';
 import CourtsTab from '../Admin/CourtsTab';
 import JobMonitor from '../Admin/JobMonitor';
 import StatsTab from '../Admin/StatsTab';
+import PhotosTab from '../Admin/PhotosTab';
 import useVerificationStats from '../Admin/useVerificationStats';
 import '../Admin/Admin.css';
 
@@ -15,6 +16,7 @@ const TABS = [
   { id: 'discovery', label: 'Discovery', adminOnly: true },
   { id: 'suggestions', label: 'Suggestions' },
   { id: 'verifications', label: 'Verify data' },
+  { id: 'photos', label: 'Photos' },
   { id: 'management', label: 'Courts', adminOnly: true },
   { id: 'jobs', label: 'Jobs', adminOnly: true },
   { id: 'stats', label: 'Statistics', adminOnly: true },
@@ -40,6 +42,7 @@ export default function AdminPanel({ user }) {
         );
       case 'suggestions': return <SuggestionsTab />;
       case 'verifications': return <VerificationsTab stats={verificationStats} onReviewed={onReviewed} />;
+      case 'photos': return <PhotosTab />;
       case 'management': return <CourtsTab />;
       case 'jobs': return <JobMonitor />;
       case 'stats': return <StatsTab />;
@@ -54,7 +57,7 @@ export default function AdminPanel({ user }) {
         <p className="ryc-meta">
           {isAdmin
             ? 'Admin access. Changes here apply to the live court database.'
-            : 'Moderator access. Review court suggestions and data corrections from users.'}
+            : 'Moderator access. Review court suggestions, data corrections and reported photos.'}
         </p>
       </div>
 

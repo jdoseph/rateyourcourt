@@ -22,6 +22,7 @@ app.use('/api/discovery', require('./routes/discovery'));
 app.use('/api/verifications', require('./routes/verifications'));
 app.use('/api/admin/jobs', require('./routes/admin/jobs'));
 app.use('/api', require('./routes/photos'));
+app.use('/api', require('./routes/moderation'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

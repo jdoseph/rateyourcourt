@@ -224,3 +224,19 @@ The whole upgrade runs in one transaction:
 If any row cannot be converted, for example a court with no recognisable sport, the whole upgrade rolls back and the database is left unchanged.
 
 Upgrading a copy of the user's database (306 courts, 18 reviews, 7 users, 2 saved courts, 1 court photo, 4 review photos, 25 verifications, 12 discovery areas) kept every row. Its `pg_dump -s` matches a fresh baseline except for one extra `GRANT USAGE ON SCHEMA public TO PUBLIC`.
+
+### photo_reports (`0005_photo_reports`)
+| Column | Type | Constraint |
+|---|---|---|
+| id | uuid | PK |
+| court_photo_id | integer | FK court_photos ON DELETE CASCADE |
+| review_photo_id | integer | FK review_photos ON DELETE CASCADE |
+| user_id | uuid | NOT NULL, FK users ON DELETE CASCADE (the reporter) |
+| reason | text | NOT NULL, CHECK in (spam, inappropriate, wrong_court, other) |
+| note | text | CHECK char_length <= 500 |
+| status | text | NOT NULL, default `open`, CHECK in (open, cleared) |
+| created_at | timestamptz | NOT NULL |
+
+Exactly one of `court_photo_id` / `review_photo_id` is set (CHECK `num_nonnulls = 1`). `photo_reports_court_user_key` and `photo_reports_review_user_key` make it one report per user per photo; a cleared report still blocks the same user from reporting that photo again. Indexes: `user_id`, and `created_at` partial on `status = 'open'`.
+
+`routes/moderation.js` sets the photo's `is_approved = false` once it has 3 open reports. Unapproved photos are left out of `GET /courts/:id/photos` and review `photos` for everyone except the uploader. A moderator approve sets `is_approved = true` and marks open reports `cleared`; remove deletes the photo row (reports cascade) and its stored files.

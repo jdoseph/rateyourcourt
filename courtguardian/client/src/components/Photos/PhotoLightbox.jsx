@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Modal from 'react-bootstrap/Modal';
 import { resolveMediaUrl } from '../../api';
+import { useAuth } from '../../context/AuthContext';
+import ReportPhotoDialog from './ReportPhotoDialog';
 import './Photos.css';
 
 // Controlled lightbox: index === null means closed. Modal supplies the focus trap, Esc and scroll lock.
@@ -9,8 +11,12 @@ export default function PhotoLightbox({ photos, index, onIndexChange, onClose, l
   const photo = open ? photos[index] : null;
   const hasPrev = open && index > 0;
   const hasNext = open && index < photos.length - 1;
+  const { user } = useAuth();
+  const [reporting, setReporting] = useState(null);
+  const canReport = Boolean(user && photo?.photo_type && photo.user_id !== user.id);
 
   const onKeyDown = (e) => {
+    if (reporting) return; // keys typed in the report dialog bubble here through the portal
     if (e.key === 'ArrowLeft' && hasPrev) onIndexChange(index - 1);
     if (e.key === 'ArrowRight' && hasNext) onIndexChange(index + 1);
   };
@@ -43,9 +49,13 @@ export default function PhotoLightbox({ photos, index, onIndexChange, onClose, l
           <p className="photo-lightbox__meta">
             {photo.created_at && <span>{new Date(photo.created_at).toLocaleDateString()}</span>}
             {photo.username && <span>by {photo.username}</span>}
+            {canReport && (
+              <button type="button" className="ryc-btn ryc-btn--text photo-lightbox__report" onClick={() => setReporting(photo)}>Report</button>
+            )}
           </p>
         </>
       )}
+      <ReportPhotoDialog photo={reporting} onClose={() => setReporting(null)} />
     </Modal>
   );
 }
