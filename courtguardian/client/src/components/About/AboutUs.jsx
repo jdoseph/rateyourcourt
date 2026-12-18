@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ALLOWED_SPORTS } from '../../constants';
+import { Fuzz } from '../ui';
 import './AboutUs.css';
 
 const sportList = `${ALLOWED_SPORTS.slice(0, -1).join(', ').toLowerCase()} and ${ALLOWED_SPORTS.at(-1).toLowerCase()}`;
@@ -9,9 +10,13 @@ const sportList = `${ALLOWED_SPORTS.slice(0, -1).join(', ').toLowerCase()} and $
 export default function AboutUs({ onSignUp }) {
   return (
     <article className="ryc-page about">
-      <h1>About Rate Your Court</h1>
+      <header className="about__hero">
+        <Fuzz mood="wink" size={140} />
+        <h1>About Rate Your Court</h1>
+        <p className="about__lede">A small, player-run guide to the courts worth your next game.</p>
+      </header>
 
-      <section className="about__section" aria-labelledby="about-why">
+      <section className="ryc-card about__section" aria-labelledby="about-why">
         <h2 id="about-why">Why it exists</h2>
         <p>
           Hi, I’m Joseph. I started Rate Your Court because finding a good court to play on was harder than it
@@ -20,7 +25,7 @@ export default function AboutUs({ onSignUp }) {
         </p>
       </section>
 
-      <section className="about__section" aria-labelledby="about-how">
+      <section className="ryc-card about__section" aria-labelledby="about-how">
         <h2 id="about-how">How it works</h2>
         <p>
           <Link to="/search?show=all">Search</Link> by name, state or sport, or look around your location. Each
@@ -35,7 +40,7 @@ export default function AboutUs({ onSignUp }) {
         </p>
       </section>
 
-      <section className="about__section" aria-labelledby="about-contact">
+      <section className="ryc-card about__section" aria-labelledby="about-contact">
         <h2 id="about-contact">Contact</h2>
         <p>
           Questions, suggestions or a court we got wrong? Message{' '}

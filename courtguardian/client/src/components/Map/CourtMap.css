@@ -1,18 +1,31 @@
-.court-map { height: 420px; border: 1px solid var(--line); background: var(--bg-subtle); font: 13px/1.4 var(--font-sans); }
+/* Rounded map card; Leaflet chrome restyled to SOFT surfaces. */
+.court-map {
+  height: 420px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  isolation: isolate; /* keeps Leaflet panes inside the rounded clip */
+  font: 13px/1.4 var(--font-sans);
+}
 .court-map--static { height: 180px; }
 .court-map .leaflet-tile-pane { filter: grayscale(1); }
 [data-bs-theme="dark"] .court-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.9) contrast(.9); }
-.court-map .leaflet-popup-content-wrapper, .court-map .leaflet-popup-tip { border: 1px solid var(--line-strong); border-radius: 0; box-shadow: none; background: var(--bg); color: var(--fg); }
+.court-map .leaflet-popup-content-wrapper, .court-map .leaflet-popup-tip { border: 1px solid var(--card-border); box-shadow: var(--shadow-2); background: var(--surface); color: var(--fg); }
+.court-map .leaflet-popup-content-wrapper { border-radius: var(--r-md); }
 .court-map .leaflet-popup-content { margin: 12px 16px; font-size: 13px; line-height: 1.4; }
 .court-map .leaflet-popup-content a { color: var(--fg); font-weight: 500; }
 .court-map .leaflet-popup-content a:hover { color: var(--accent); }
 .court-map .leaflet-popup-content div { color: var(--muted); }
 .court-map .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
-.court-map .leaflet-control-attribution { background: var(--bg); color: var(--muted); font-size: 11px; }
+.court-map .leaflet-control-attribution { border-radius: var(--r-sm) 0 0 0; background: var(--surface); color: var(--muted); font-size: 11px; }
 .court-map .leaflet-control-attribution a { color: var(--muted); }
-.court-map .leaflet-bar { border: 1px solid var(--line-strong); border-radius: 0; box-shadow: none; }
-.court-map .leaflet-bar a { border-radius: 0; background: var(--bg); color: var(--fg); border-color: var(--line); }
+.court-map .leaflet-bar { border: 1px solid var(--card-border); border-radius: var(--r-md); box-shadow: var(--shadow-1); overflow: hidden; }
+.court-map .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; border-radius: 0; background: var(--surface); color: var(--fg); border-color: var(--line); }
+.court-map .leaflet-bar a:hover { background: var(--surface-2); }
+.court-map .leaflet-top.leaflet-left { margin: 4px; }
 .court-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .court-map:not(.court-map--static) { height: 320px; } }
-.court-map .court-map__marker { fill: var(--fg); stroke: var(--bg); }
+.court-map .court-map__marker { fill: var(--fg); stroke: var(--surface); }
 .court-map .court-map__marker:hover { fill: var(--accent); }

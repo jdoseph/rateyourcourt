@@ -12,7 +12,7 @@ export default function DiscoverySection({ onSignUp }) {
   else if (user) intro = 'Search courts around an address or coordinates, and suggest courts we are missing.';
 
   return (
-    <section className="home-discovery" aria-labelledby="home-discovery-title">
+    <section className="ryc-card home-discovery" aria-labelledby="home-discovery-title">
       <div className="home-discovery__head">
         <h2 id="home-discovery-title">{isAdmin ? 'Court discovery' : 'Search by location'}</h2>
         <p className="home-discovery__intro">{intro}</p>

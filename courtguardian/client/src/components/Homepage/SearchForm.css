@@ -1,42 +1,45 @@
-/* One quiet field: icon | query | sport | Search. The frame shows focus for all three controls. */
+/* One rounded field: icon | query | sport | Search pill. The frame shows focus for all three controls. */
 .court-search {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 52px;
-  padding: 4px;
+  min-height: 60px;
+  padding: 6px;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--bg);
-  transition: border-color var(--dur, 120ms);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
 }
 .court-search:hover { border-color: var(--faint); }
-.court-search:focus-within { border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.court-search:focus-within { border-color: var(--fg); box-shadow: var(--shadow-1), 0 0 0 3px var(--ring); }
 
-.court-search__icon { flex: none; margin: 0 4px 0 10px; color: var(--faint); }
+.court-search__icon { flex: none; margin: 0 2px 0 12px; color: var(--faint); }
 
 .court-search__input,
 .court-search__sport select {
-  min-height: 42px;
+  min-height: 46px;
   border: 0;
   background: transparent;
   color: var(--fg);
   font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming into the field */
   outline: none;
 }
-.court-search__input { flex: 1; min-width: 0; padding: 0 8px; }
+.court-search__input { flex: 1; min-width: 0; padding: 0 10px; }
 .court-search__input::placeholder { color: var(--faint); }
 .court-search__input::-webkit-search-cancel-button { cursor: pointer; }
 
 .court-search__sport { position: relative; flex: none; display: flex; align-items: center; border-left: 1px solid var(--line); }
-.court-search__sport select { appearance: none; padding: 0 30px 0 14px; color: var(--muted); cursor: pointer; }
+.court-search__sport select { appearance: none; padding: 0 32px 0 14px; color: var(--muted); cursor: pointer; }
 .court-search__sport select:hover, .court-search__sport select:focus-visible { color: var(--fg); }
 .court-search__sport select:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
-.court-search__sport select option { color: var(--fg); background: var(--bg); }
+.court-search__sport select option { color: var(--fg); background: var(--surface); }
 .court-search__sport::after {
   content: "";
   position: absolute;
-  right: 14px;
+  right: 16px;
   top: 50%;
   width: 6px;
   height: 6px;
@@ -47,10 +50,17 @@
   pointer-events: none;
 }
 
-.court-search__submit { flex: none; min-height: 42px; padding-inline: 18px; border-radius: 6px; }
-.court-search__submit:hover:not(:disabled) { opacity: .86; }
+.court-search__submit { flex: none; min-height: 46px; padding-inline: 20px; }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
+  .court-search { min-height: 58px; border-radius: var(--r-pill); padding: 5px; }
+  .court-search__icon { margin-left: 14px; }
+  .court-search__input { padding-inline: 8px; }
+  .court-search__sport select { max-width: 6.75rem; padding-left: 10px; padding-right: 26px; }
+  .court-search__sport::after { right: 12px; }
+  .court-search__submit { padding-inline: 16px; }
+}
+@media (max-width: 400px) {
   .court-search__icon { display: none; }
-  .court-search__sport select { max-width: 7.5rem; padding-left: 10px; }
+  .court-search__input { padding-left: 16px; }
 }

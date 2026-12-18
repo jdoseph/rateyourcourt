@@ -1,8 +1,10 @@
-/* Plain text page: one 65ch column. */
-.about { display: flex; flex-direction: column; gap: 48px; }
-.about > * { max-width: 65ch; }
+/* About: centered Fuzz hero, then one 65ch column of rounded section cards. */
+.about { display: flex; flex-direction: column; gap: 20px; max-width: 720px; }
+.about__hero { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-bottom: 20px; text-align: center; }
+.about__lede { margin: 0; max-width: 44ch; font-size: 18px; color: var(--muted); }
 .about__section { display: flex; flex-direction: column; gap: 12px; }
-.about__section p { margin: 0; }
+.about__section h2 { font-size: 20px; }
+.about__section p { margin: 0; max-width: 65ch; }
 .about__link-button {
   padding: 0;
   border: 0;
@@ -14,3 +16,7 @@
   cursor: pointer;
 }
 .about__link-button:hover { color: var(--accent); }
+@media (max-width: 640px) {
+  .about__hero .fz { width: 112px; height: auto; }
+  .about__lede { font-size: 17px; }
+}

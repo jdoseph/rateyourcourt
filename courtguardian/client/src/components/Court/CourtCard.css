@@ -1,10 +1,21 @@
-/* Court list row: name, details, address left; rating, reviews, distance right (mono). */
-.court-row--ranked { grid-template-columns: 2ch minmax(0, 1fr) auto; }
-.court-row__rank { color: var(--faint); font-size: 13px; }
-.court-row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.court-row__name { font-size: 15px; font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
-.court-row__details { margin: 0; font-size: 13px; color: var(--fg); }
-.court-row__flag { color: var(--warn); }
+/* Court list row inside a grouped list card: name, details, address left; rating, reviews, distance right (mono). */
+.court-row--ranked { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; }
+.court-row__rank {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  align-self: start;
+}
+.court-row__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.court-row__name { font-size: 16px; font-weight: 600; letter-spacing: -0.005em; line-height: 1.3; overflow-wrap: anywhere; }
+.court-row__details { margin: 0; font-size: 14px; color: var(--fg); }
+.court-row__flag { align-self: flex-start; min-height: 24px; font-size: 13px; color: var(--warn); white-space: nowrap; }
 .court-row__busy { color: var(--faint); }
 .court-row__address { margin: 0; overflow-wrap: anywhere; }
-.court-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; white-space: nowrap; }
+.court-row__side { align-self: start; padding-top: 1px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; white-space: nowrap; }

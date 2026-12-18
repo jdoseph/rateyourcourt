@@ -1,16 +1,27 @@
-.search-page { display: flex; flex-direction: column; gap: 24px; }
-.search-page__head { display: flex; flex-direction: column; gap: 4px; }
-.search-page__title { font-size: 32px; }
+/* Search: centered header on phones, segmented filters, results as one grouped list card. */
+.search-page { display: flex; flex-direction: column; gap: 20px; }
+.search-page__head { display: flex; flex-direction: column; gap: 6px; }
+.search-page__title { font-size: clamp(28px, 5vw, 40px); }
 .search-page__title:focus { outline: none; }
 .search-page__note { margin: 0; color: var(--muted); }
-.search-page__more { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-
-.search-filters { display: flex; flex-direction: column; gap: 8px; }
-.search-filters__count { font-size: 13px; color: var(--faint); }
-.search-filters__active { display: flex; flex-wrap: wrap; gap: 8px; margin-inline: -4px; }
-.search-filters__active .ryc-btn { color: var(--muted); font-weight: 400; }
+.search-page__more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 4px; }
 .search-page__more p { margin: 0; }
-/* Sport tabs scroll sideways instead of wrapping onto a second ruled line. */
-.search-filters .ryc-tabs { column-gap: 20px; row-gap: 0; }
-.court-map-placeholder { height: 420px; background: var(--bg-subtle); }
-@media (max-width: 640px) { .court-map-placeholder { height: 320px; } }
+
+.search-filters { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.search-filters__count { font-size: 13px; color: var(--faint); }
+.search-filters__active { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-filters__active .ryc-chip { min-height: 36px; font-size: 14px; }
+
+/* Two-item toggle always fits, so it skips the phone scroll fade from .ryc-tabs. */
+.ryc-tabs.ryc-tabs--fit { -webkit-mask-image: none; mask-image: none; }
+
+.court-map-placeholder { height: 420px; border-radius: var(--r-lg); background: var(--surface-2); }
+
+@media (max-width: 640px) {
+  .search-page__head { align-items: center; text-align: center; }
+  .search-filters__active { justify-content: center; }
+  /* View toggle stands alone, so it centers; the sport tabs scroll from the left edge. */
+  .search-page > .ryc-tabs { align-self: center; }
+  .search-page__more > .ryc-btn { width: 100%; }
+  .court-map-placeholder { height: 320px; }
+}

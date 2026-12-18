@@ -96,7 +96,7 @@ export default function SearchResults() {
   } else {
     body = (
       <>
-        <div className="ryc-tabs" role="group" aria-label="Results view">
+        <div className="ryc-tabs ryc-tabs--fit" role="group" aria-label="Results view">
           <button type="button" aria-current={!mapView || undefined} onClick={() => setView(false)}>List</button>
           <button type="button" aria-current={mapView || undefined} onClick={() => setView(true)}>Map</button>
         </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
+import { Fuzz } from '../ui';
 import SearchForm from './SearchForm';
 import { searchPath } from './searchFilters';
 
@@ -34,6 +35,7 @@ export default function HeroSection() {
 
   return (
     <section className="home-hero" aria-labelledby="home-hero-title">
+      <Fuzz mood="happy" size={150} className="home-hero__fuzz" />
       <div className="home-hero__text">
         <h1 id="home-hero-title">Find a court worth playing on.</h1>
         <p className="home-hero__lede">Ratings and notes from people who play there.</p>
@@ -42,11 +44,11 @@ export default function HeroSection() {
       <SearchForm />
 
       <nav className="home-hero__quick" aria-label="Quick searches">
-        <button type="button" className="home-hero__link" onClick={findNearMe} disabled={locating}>
+        <button type="button" className="ryc-chip home-hero__link" onClick={findNearMe} disabled={locating}>
           {locating ? 'Finding you…' : 'Near me'}
         </button>
         {QUICK_SPORTS.map((sport) => (
-          <Link key={sport} to={searchPath({ sport })} className="home-hero__link">{sport}</Link>
+          <Link key={sport} to={searchPath({ sport })} className="ryc-chip home-hero__link">{sport}</Link>
         ))}
       </nav>
     </section>

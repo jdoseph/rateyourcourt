@@ -29,7 +29,7 @@ export default function SearchFilterBar({ q, sport, near, sort, sportCounts, tot
       {active.length > 0 && (
         <div className="search-filters__active" role="group" aria-label="Active filters">
           {active.map(({ label, keys }) => (
-            <button key={label} type="button" className="ryc-btn ryc-btn--text" onClick={() => remove(...keys)}
+            <button key={label} type="button" className="ryc-chip" onClick={() => remove(...keys)}
               aria-label={`Remove filter ${label}`}>
               {label} <span aria-hidden="true">×</span>
             </button>

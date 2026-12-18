@@ -36,10 +36,10 @@ export default function CourtCard({ court, query = '', rank, showFlags = false }
         <h3 className="court-row__name"><Highlight text={court.name} query={query} /></h3>
         <p className="court-row__details">
           <Highlight text={details} query={query} />
-          {(missing > 0 || pending) && (
-            <span className="court-row__flag"> · {missing > 0 ? `${missing} missing` : 'Needs verification'}</span>
-          )}
         </p>
+        {(missing > 0 || pending) && (
+          <span className="ryc-chip court-row__flag">{missing > 0 ? `${missing} missing` : 'Needs verification'}</span>
+        )}
         <p className="ryc-meta court-row__address">
           <Highlight text={court.address || court.location || 'Address not available'} query={query} />
         </p>
