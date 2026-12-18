@@ -1,0 +1,4 @@
+/* Helpful vote: muted text button; selected state uses the accent. */
+.review__actions .review__helpful { color: var(--muted); }
+.review__actions .review__helpful[aria-pressed="true"] { color: var(--accent); }
+.review__actions .ryc-meta { align-self: center; }

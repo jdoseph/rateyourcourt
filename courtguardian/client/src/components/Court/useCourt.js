@@ -5,6 +5,7 @@ export const REVIEW_SORTS = [
   { value: 'recent', label: 'Most recent' },
   { value: 'highest', label: 'Highest rated' },
   { value: 'lowest', label: 'Lowest rated' },
+  { value: 'helpful', label: 'Most helpful' },
 ];
 
 const isAbort = (err) => err?.name === 'AbortError';

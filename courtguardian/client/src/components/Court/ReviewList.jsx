@@ -53,7 +53,7 @@ export default function ReviewList({
   else {
     body = (
       <ul className="reviews__list">
-        {reviews.map((review) => <ReviewItem key={review.id} review={review} onEdit={onEdit} onDelete={onDelete} />)}
+        {reviews.map((review) => <ReviewItem key={review.id} courtId={court.id} review={review} onEdit={onEdit} onDelete={onDelete} />)}
       </ul>
     );
   }

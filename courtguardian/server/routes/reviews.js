@@ -15,6 +15,7 @@ const SORTS = {
   recent: 'r.created_at DESC',
   highest: 'r.rating DESC, r.created_at DESC',
   lowest: 'r.rating ASC, r.created_at DESC',
+  helpful: 'helpful_count DESC, r.created_at DESC',
 };
 
 // Returns an error string, or null when the body is valid. Sets req.review.
@@ -40,7 +41,7 @@ async function findEditableReview(req) {
   return null;
 }
 
-// GET reviews for a court. ?sort=recent|highest|lowest (default recent)
+// GET reviews for a court. ?sort=recent|highest|lowest|helpful (default recent)
 router.get('/', optionalAuth, async (req, res) => {
   const { courtId } = req.params;
   const currentUserId = req.user ? req.user.id : null;
@@ -49,10 +50,12 @@ router.get('/', optionalAuth, async (req, res) => {
   try {
     const reviewResult = await pool.query(
       `SELECT r.id, r.rating, r.comment, r.created_at, r.user_id,
-              u.username, u.avatar_colors, u.privacy_settings
+              u.username, u.avatar_colors, u.privacy_settings,
+              (SELECT COUNT(*)::int FROM review_votes v WHERE v.review_id = r.id) AS helpful_count,
+              EXISTS (SELECT 1 FROM review_votes v WHERE v.review_id = r.id AND v.user_id = $2) AS voted_by_me
        FROM reviews r JOIN users u ON r.user_id = u.id
        WHERE r.court_id = $1 ORDER BY ${orderBy}`,
-      [courtId]
+      [courtId, currentUserId]
     );
 
     const photosByReview = new Map();
@@ -82,6 +85,8 @@ router.get('/', optionalAuth, async (req, res) => {
         avatar_colors: showAvatar ? review.avatar_colors : null,
         show_avatar: showAvatar,
         is_own_review: isOwnReview,
+        helpful_count: review.helpful_count,
+        voted_by_me: review.voted_by_me,
         photos: photosByReview.get(review.id) || [],
       };
     }));
