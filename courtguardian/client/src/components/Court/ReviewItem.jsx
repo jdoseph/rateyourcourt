@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { resolveMediaUrl } from '../../api';
 import { Stars } from '../ui';
 import PhotoLightbox from '../Photos/PhotoLightbox';
@@ -16,7 +17,9 @@ export default function ReviewItem({ courtId, review, onEdit, onDelete }) {
       <span className="ryc-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
       <div className="review__body">
         <div className="review__head">
-          <span className="review__name">{name}</span>
+          {review.show_avatar && review.username
+            ? <Link className="review__name" to={`/players/${encodeURIComponent(review.username)}`}>{name}</Link>
+            : <span className="review__name">{name}</span>}
           {review.is_own_review && <span className="ryc-meta">You</span>}
           <time className="ryc-meta ryc-num" dateTime={review.created_at}>{formatDate(review.created_at)}</time>
           <Stars value={review.rating} />
