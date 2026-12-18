@@ -14,7 +14,7 @@ const isLat = (n) => Number.isFinite(n) && Math.abs(n) <= 90;
 const isLng = (n) => Number.isFinite(n) && Math.abs(n) <= 180;
 // Numbers or numeric strings only: Number('') / Number(true) / Number([]) would sneak through as 0 or 1.
 const toCoord = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
-const optionalText =(v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+const optionalText = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
 // POST /api/courts (admin only; users go through /suggest)
 router.post('/', authenticateToken, requireAdmin, async (req, res) => {

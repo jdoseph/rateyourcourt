@@ -7,6 +7,9 @@ jest.mock('react-router-dom', () => ({
   // eslint-disable-next-line jsx-a11y/anchor-has-content
   Link: ({ to, ...props }) => <a href={to} {...props} />,
 }), { virtual: true });
+jest.mock('../../api', () => ({ apiFetch: jest.fn() }));
+jest.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+jest.mock('../../context/ToastContext', () => ({ useToast: () => ({ showError: jest.fn() }) }));
 
 const base = { id: 1, rating: 4, comment: 'ok', created_at: '2026-01-01T00:00:00Z', photos: [] };
 
