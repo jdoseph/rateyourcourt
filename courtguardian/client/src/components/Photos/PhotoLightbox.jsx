@@ -7,14 +7,15 @@ import ReportPhotoDialog from './ReportPhotoDialog';
 import './Photos.css';
 
 // Controlled lightbox: index === null means closed. Modal supplies the focus trap, Esc and scroll lock.
-export default function PhotoLightbox({ photos, index, onIndexChange, onClose, label = 'Court photo' }) {
+// own: the viewer uploaded these photos (review photos carry no user_id, so the caller says so).
+export default function PhotoLightbox({ photos, index, onIndexChange, onClose, label = 'Court photo', own = false }) {
   const open = index !== null && index >= 0 && index < photos.length;
   const photo = open ? photos[index] : null;
   const hasPrev = open && index > 0;
   const hasNext = open && index < photos.length - 1;
   const { user } = useAuth();
   const [reporting, setReporting] = useState(null);
-  const canReport = Boolean(user && photo?.photo_type && photo.user_id !== user.id);
+  const canReport = Boolean(user && photo?.photo_type && !own && photo.user_id !== user.id);
 
   const onKeyDown = (e) => {
     if (reporting) return; // keys typed in the report dialog bubble here through the portal

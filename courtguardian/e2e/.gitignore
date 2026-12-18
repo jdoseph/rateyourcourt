@@ -1,0 +1,5 @@
+node_modules/
+.build/
+.logs/
+test-results/
+playwright-report/

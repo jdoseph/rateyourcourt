@@ -38,7 +38,7 @@ export default function ReviewItem({ courtId, review, onEdit, onDelete }) {
                 </li>
               ))}
             </ul>
-            <PhotoLightbox photos={photos} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} label="Review photo" />
+            <PhotoLightbox photos={photos} index={openIndex} onIndexChange={setOpenIndex} onClose={() => setOpenIndex(null)} label="Review photo" own={review.is_own_review} />
           </>
         )}
 

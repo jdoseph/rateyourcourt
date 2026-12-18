@@ -8,7 +8,8 @@
     "setup": "npm --prefix server install && npm --prefix client install && npm --prefix server run db:setup",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client start",
-    "dev": "cd client && npm start"
+    "dev": "cd client && npm start",
+    "test:e2e": "npm --prefix e2e install --no-audit --no-fund && npm --prefix e2e test"
   },
   "overrides": {
   "ajv": "6.12.6"

@@ -25,10 +25,11 @@ export default function JobMonitor() {
 
   const load = useCallback(async () => {
     const signal = AbortSignal.timeout?.(REQUEST_TIMEOUT_MS); // missing before Safari 16: run without a timeout
-    const [status, recent] = await Promise.allSettled([
-      apiFetch('/admin/jobs/status', { signal }),
-      apiFetch('/admin/jobs/recent', { signal }),
-    ]);
+    const [status] = await Promise.allSettled([apiFetch('/admin/jobs/status', { signal })]);
+    // With the queue (Redis) off, /recent only answers 503 on every poll; the status card already says so.
+    const recent = status.status === 'fulfilled' && status.value?.queue?.enabled === false
+      ? null
+      : await apiFetch('/admin/jobs/recent', { signal }).catch(() => null);
     if (!mounted.current) return;
     if (status.status === 'fulfilled') {
       setJobStatus(status.value);
@@ -36,8 +37,7 @@ export default function JobMonitor() {
     } else {
       setState((s) => (s === 'ready' ? s : 'error')); // keep showing the last good data during a failed poll
     }
-    // 503 means the queue (Redis) is off; the status card already says so.
-    setRecentJobs(recent.status === 'fulfilled' ? recent.value?.jobs || [] : []);
+    setRecentJobs(recent?.jobs || []);
   }, []);
 
   useEffect(() => {

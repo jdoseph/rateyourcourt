@@ -94,9 +94,10 @@ export default function Profile({ user, onUserUpdate }) {
           </div>
 
           <div className="pf-actions">
+            {/* Keys stop React reusing the clicked type="button" as the Save type="submit", which submitted the form at once. */}
             {isEditing ? (
               <>
-                <button type="submit" className="ryc-btn" disabled={saving}>
+                <button key="save" type="submit" className="ryc-btn" disabled={saving}>
                   {saving ? 'Saving…' : 'Save'}
                 </button>
                 <button type="button" className="ryc-btn ryc-btn--text" onClick={handleCancel} disabled={saving}>
@@ -104,7 +105,7 @@ export default function Profile({ user, onUserUpdate }) {
                 </button>
               </>
             ) : (
-              <button type="button" className="ryc-btn ryc-btn--ghost" onClick={startEditing}>
+              <button key="edit" type="button" className="ryc-btn ryc-btn--ghost" onClick={startEditing}>
                 Change username
               </button>
             )}
