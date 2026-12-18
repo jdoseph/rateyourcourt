@@ -7,4 +7,10 @@ if (!process.env.JWT_SECRET) {
 const app = require('./app');
 
 const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const server = app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+// Railway sends SIGTERM on redeploy: finish in-flight requests, then close the pool.
+process.on('SIGTERM', () => {
+  server.close(() => require('./db').end().finally(() => process.exit(0)));
+  setTimeout(() => process.exit(1), 10_000).unref();
+});

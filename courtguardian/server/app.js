@@ -15,6 +15,15 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: '100kb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { dotfiles: 'deny' }));
 
+// Deploy health check: 200 only when the database answers.
+app.get('/api/health', async (req, res) => {
+  try {
+    await require('./db').query('SELECT 1');
+    res.json({ ok: true });
+  } catch {
+    res.status(503).json({ ok: false });
+  }
+});
 app.use('/api/auth', authLimiter, require('./routes/auth'));
 app.use('/api/users/public', require('./routes/publicProfiles')); // before /api/users, which requires auth
 app.use('/api/users', require('./routes/account'));

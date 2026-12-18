@@ -8,3 +8,9 @@ it('boots the app with seed data and logs in', async () => {
   assert.ok(courts.body.length > 0);
   assert.ok(await h.token('player'));
 });
+
+it('reports healthy when the database answers', async () => {
+  const res = await h.call('GET', '/health');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { ok: true });
+});
