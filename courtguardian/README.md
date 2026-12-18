@@ -1,117 +1,130 @@
-# Rate Your Court 🏟️
-A comprehensive full-stack web application for discovering, reviewing, and managing sports courts across multiple sport types.
+# Rate Your Court
 
-## ✨ Features
+Find sports courts, see how people who play there rate them, and keep the details accurate together.
 
-- **Multi-Sport Court Discovery** - Find courts for tennis, pickleball, volleyball, basketball, badminton, and padel
-- **User Authentication** - Traditional email/password and Google OAuth integration
-- **Community Reviews** - Rate and review courts with photo uploads
-- **Court Verification System** - Community-driven data correction and enhancement
-- **Progressive Web App** - Install on mobile and desktop devices
-- **Admin Dashboard** - Comprehensive moderation and analytics tools
-- **Real-time Search** - Fuzzy search with intelligent relevance scoring
-- **Automated Discovery** - Background jobs to discover new courts via Google Places API
+Tennis, pickleball, basketball, volleyball, badminton and padel. React client, Express API, PostgreSQL.
 
-## 🏗️ Tech Stack
+## What it does
 
-### Frontend
-- **React** - Modern UI library with hooks
-- **Bootstrap 5** - Responsive design framework
-- **React Router** - Client-side routing
-- **PWA** - Service worker and offline support
+**Find courts**
+- Search by name or state, filter by sport, or use **Near me**.
+- Switch between a list and a **map** (OpenStreetMap, no API key).
+- Top rated and most reviewed lists on the home page.
 
-### Backend
-- **Node.js/Express** - RESTful API server
-- **PostgreSQL** - Primary database
-- **Supabase** - Cloud database and authentication
-- **Redis** - Background job processing
-- **JWT** - Secure authentication tokens
+**Court pages**
+- Details sheet: surface, number of courts, lights, hours with **Open now**, phone and website.
+- Directions, copy address and share.
+- Rating breakdown, reviews with photos, **helpful** votes, and sorting by newest, rating or most helpful.
+- **Live conditions**: players post "busy", "nets down", "wet" or "lights on". Reports expire after 6 hours.
 
-### External APIs
-- **Google Places** - Automated court discovery
-- **Google OAuth** - Social authentication
+**For players**
+- Accounts with email and password or Google sign-in.
+- Saved courts with personal notes.
+- Public player profiles that respect each player's privacy setting.
+- Suggest a missing court, or correct details on an existing one.
+- Download your data, and log out of every device at once.
 
-## 🚀 Run locally
+**For moderators and admins**
+- Review court suggestions, corrections and reported photos.
+- Discover new courts through Google Places, using background jobs when Redis is available.
 
-You need Node.js 18+ and PostgreSQL 14+ running on `localhost:5432`, reachable by your OS user without a password (the Postgres.app or Homebrew default). Redis is optional: without `REDIS_URL` the background discovery queue is off and its admin page reports it as disabled. Google keys are optional too: without them, Google sign-in, discovery and address geocoding do not work, and everything else does.
+It also installs as an app (PWA), works offline for pages you've visited, and follows your system's light or dark setting.
 
-1. **Create the env files**
+## Run locally
+
+You need:
+- **Node.js** 20 or newer.
+- **PostgreSQL** 14 or newer on `localhost:5432`, reachable by your OS user without a password. That's the default for Homebrew and Postgres.app.
+
+Optional:
+- **Redis**, for the discovery job queue.
+- **Google keys**, for sign-in with Google, discovery and address lookup.
+
+Without them those features are off and everything else works.
+
 ```bash
-cp server/.env.example server/.env
+cp server/.env.example server/.env     # then set JWT_SECRET, e.g. openssl rand -hex 32
 cp client/.env.example client/.env
+npm run setup                          # installs everything, creates courtguardian_dev, migrates, seeds
 ```
-Set `JWT_SECRET` in `server/.env` to any long random string, for example the output of `openssl rand -hex 32`.
 
-2. **Install and create the database**
+Start the API and the client in two terminals:
+
 ```bash
-npm run setup
-```
-This installs the server and client dependencies, then creates `courtguardian_dev`, applies the migrations and loads the seed data (12 courts, 3 users, a few reviews). Running it again changes nothing.
-
-3. **Start the app in two terminals**
-```bash
-npm run dev:server   # API on http://localhost:5001 (restarts on change)
-npm run dev:client   # React app on http://localhost:3000, proxies /api to the server
+npm run dev:server   # http://localhost:5001
+npm run dev:client   # http://localhost:3000, proxies /api to the server
 ```
 
-Open http://localhost:3000.
-
-### Dev logins (seed data)
+### Seed logins
 
 | Email | Password | Role |
 |---|---|---|
 | admin@courtguardian.dev | AdminPass123 | admin |
 | moderator@courtguardian.dev | ModPass123 | moderator |
-| player@courtguardian.dev | PlayerPass123 | user |
+| player@courtguardian.dev | PlayerPass123 | player |
 
-### Database commands (run in `server/`)
+### Database
+
+Run these in `server/`:
 
 | Command | What it does |
 |---|---|
-| `npm run db:migrate` | Applies new files from `server/db/migrations/`. |
-| `npm run db:reset` | Drops `courtguardian_dev` and sets it up again from the seed. |
-| `npm run db:import-local` | Replaces `courtguardian_dev` with a copy of your local `courtguardian` database, upgraded to the current schema. The `courtguardian` database is only read. Seed logins do not exist after an import. |
+| `npm run db:migrate` | Applies new files from `db/migrations/`. Safe to re-run. |
+| `npm run db:seed` | Loads the seed data. Skipped if the database holds real users. |
+| `npm run db:reset` | Drops `courtguardian_dev` and sets it up again. |
+| `npm run db:import-local` | Replaces `courtguardian_dev` with an upgraded copy of a local `courtguardian` database. The source is only read. |
 
-See [server/db/SCHEMA.md](./server/db/SCHEMA.md) for the schema and how to add a migration.
+The schema and how to add a migration are in [server/db/SCHEMA.md](./server/db/SCHEMA.md). A database in the old pre-migration shape is detected and upgraded in one transaction that keeps every row.
 
-Uploaded photos are saved under `server/uploads/` when Supabase Storage is not configured.
+## Tests
 
-### Tests (run in `server/`)
+| Command | Where | What it runs |
+|---|---|---|
+| `npm test` | `server/` | Unit tests, no database needed. |
+| `npm run test:integration` | `server/` | Every API endpoint over HTTP against throwaway local databases. |
+| `CI=true npm test` | `client/` | Component and utility tests. |
+| `npm run test:e2e` | repo root | Playwright clicks through every user flow in your installed Chrome, at desktop and phone widths, against a real local API and database. |
 
-```bash
-npm test                  # unit tests, no database needed
-npm run test:integration  # creates courtguardian_test, tests every API endpoint over HTTP, then drops it
+## Project layout
+
+```
+client/            React app (Create React App, react-bootstrap)
+  src/api.js       one fetch helper for every API call
+  src/context/     auth, toasts, theme
+  src/components/  screens, grouped by area
+server/            Express API
+  app.js           routes and middleware; index.js only starts it
+  db/              migrations, seed, migrator, shared court queries
+  routes/          one router per area
+  test/            unit and integration tests
+e2e/               Playwright browser tests
 ```
 
-## 🌐 Production Deployment
+## Deploy
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for comprehensive production setup instructions using Supabase.
+The API runs on Railway with `railway.json`: Node 22, `npm run db:migrate` before each deploy, and a health check at `/api/health`. The client builds as a static site, on Vercel today.
 
-## 📖 Documentation
+**API environment**
 
-- [Features Documentation](./FEATURES.md) - Complete feature overview
-- [Deployment Guide](./DEPLOYMENT.md) - Production setup with Supabase
-- [Development Guide](./CLAUDE.md) - Development instructions and architecture
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres connection string. SSL is used automatically for non-local hosts. |
+| `JWT_SECRET` | yes | Long random string. The server refuses to start without it. |
+| `CLIENT_ORIGIN` | yes | Frontend origin(s), comma-separated. Other origins are blocked by CORS. |
+| `GOOGLE_CLIENT_ID` | no | Enables Google sign-in. |
+| `GOOGLE_PLACES_API_KEY` | no | Enables discovery and address lookup. Set a daily quota in Google Cloud. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | no | Photo storage in Supabase. Without them photos go to local disk. |
+| `REDIS_URL` | no | Enables the discovery job queue. |
+| `ENABLE_SCHEDULER` | no | `true` on exactly one instance to run scheduled discovery. |
 
-## 🤝 Contributing
+**Client environment:** `REACT_APP_API_URL` (the API's `/api` URL) and `REACT_APP_GOOGLE_CLIENT_ID`.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+**Before going live**
 
-## 📄 License
+- **Photos:** Railway's disk is wiped on every deploy. Configure Supabase Storage, or mount a Railway volume at `server/uploads`, or uploaded photos will disappear.
+- **One API instance:** rate limits and the job worker live in process memory, so run a single API instance. Scaling out needs a shared store, such as Redis-backed rate limits.
+- **First deploy:** point `DATABASE_URL` at an empty database. The pre-deploy migration creates the schema.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## License
 
-## 🙏 Acknowledgments
-
-- Google Places API for court discovery
-- Supabase for cloud infrastructure
-- Bootstrap for UI components
-- The React community for excellent tooling
-
----
-
-**Rate Your Court** - Making sports more accessible, one court at a time! 🎾🏓🏐🏀🏸
+MIT
