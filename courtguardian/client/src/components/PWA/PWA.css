@@ -1,5 +1,5 @@
 /* Offline: thin in-flow bar under the header */
-.ryc-offline.is-visible { border-bottom: 1px solid var(--line); background: var(--bg-subtle); }
+.ryc-offline.is-visible { background: var(--surface-2); }
 .ryc-offline__text {
   max-width: var(--col);
   margin: 0 auto;
@@ -9,16 +9,18 @@
   box-sizing: content-box;
   color: var(--muted);
   font-size: 13px;
+  text-align: center;
 }
 
-/* Install / update: small ink bar in the bottom-left dock (see Toast.css) */
+/* Install / update: small ink pill in the bottom-left dock (see Toast.css) */
 .ryc-pwa-banner {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
-  padding: 0 4px 0 16px;
-  border-radius: var(--radius);
+  min-height: 48px;
+  padding: 2px 4px 2px 18px;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-2);
   background: var(--fg);
   color: var(--bg);
   font-size: 13px;
@@ -26,16 +28,16 @@
 .ryc-pwa-banner__text { margin: 0 8px 0 0; }
 .ryc-pwa-banner__btn {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--r-pill);
   background: none;
   color: inherit;
   font: inherit;
   font-weight: 500;
   cursor: pointer;
 }
-.ryc-pwa-banner__btn:hover:not(:disabled) { text-decoration: underline; }
+.ryc-pwa-banner__btn:hover:not(:disabled) { background: color-mix(in srgb, var(--bg) 14%, transparent); }
 .ryc-pwa-banner__btn:disabled { opacity: .6; cursor: not-allowed; }
 .ryc-pwa-banner__btn:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
 .ryc-pwa-banner__btn--quiet { font-weight: 400; opacity: .75; }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Fuzz from '../ui/Fuzz';
 import './Toast.css';
 
 const EXIT_MS = 160;
@@ -35,7 +36,9 @@ export default function Toast({ message, detail, type = 'success', duration = 35
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <span className="ryc-toast__dot" aria-hidden="true" />
+      {type === 'success'
+        ? <Fuzz variant="mark" size={24} className="ryc-toast__fuzz" />
+        : <span className="ryc-toast__dot" aria-hidden="true" />}
       <p className="ryc-toast__text">
         <span className="ryc-toast__message">{message}</span>
         {detail && <span className="ryc-toast__detail">{detail}</span>}

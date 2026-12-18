@@ -16,6 +16,7 @@ export default function GoogleSignIn({ mode, onAuthenticated, onError }) {
     }
   };
 
+  // width 320 fits the 390px phone sheet inside its 20px gutters.
   return (
     <div className="auth-google">
       <GoogleLogin
@@ -23,9 +24,9 @@ export default function GoogleSignIn({ mode, onAuthenticated, onError }) {
         onError={() => onError('Google sign-in was cancelled. Try again or use your email.')}
         theme="outline"
         size="large"
-        width={372}
+        width={320}
         text={mode === 'register' ? 'signup_with' : 'continue_with'}
-        shape="rectangular"
+        shape="pill"
         logo_alignment="center"
       />
       <div className="auth-divider"><span>or with email</span></div>

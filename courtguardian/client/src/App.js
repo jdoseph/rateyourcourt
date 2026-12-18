@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, NavLink, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, NavLink, useParams } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { createPortal } from 'react-dom';
 import Dropdown from 'react-bootstrap/Dropdown';
@@ -9,7 +9,7 @@ import { GOOGLE_CLIENT_ID } from './components/Login/GoogleSignIn';
 import PWAInstallBanner from './components/PWA/PWAInstallBanner';
 import OfflineIndicator from './components/PWA/OfflineIndicator';
 import UpdatePrompt from './components/PWA/UpdatePrompt';
-import { StateBlock } from './components/ui';
+import { Fuzz, StateBlock } from './components/ui';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './context/ThemeContext';
 import './AppShell.css';
@@ -20,12 +20,23 @@ const CourtDetails = lazy(() => import('./components/Court/CourtDetails'));
 const UserProfile = lazy(() => import('./components/Profile/UserProfile'));
 const PublicProfile = lazy(() => import('./components/Profile/PublicProfile'));
 const AboutUs = lazy(() => import('./components/About/AboutUs'));
+const NotFound = lazy(() => import('./components/NotFound/NotFound'));
 
 function CourtDetailsRoute() {
   const { id } = useParams();
   // key: remount per court so no state (conditions form, in-flight fetches) carries over from the last one.
   return <CourtDetails key={id} courtId={id} />;
 }
+
+// Inline icons: the shell must not depend on the icon font loading.
+const Icon = ({ d }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+const SUN = 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z';
+const MOON = 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z';
+const MENU = 'M4 7h16M4 12h16M4 17h16';
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -38,7 +49,7 @@ function ThemeToggle() {
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
     >
-      <i className={`bi ${theme === 'dark' ? 'bi-sun' : 'bi-moon'}`} aria-hidden="true" />
+      <Icon d={theme === 'dark' ? SUN : MOON} />
     </button>
   );
 }
@@ -49,7 +60,7 @@ function MobileMenu({ user, onAuth }) {
   return (
     <Dropdown align="end" className="ryc-nav__menu">
       <Dropdown.Toggle variant="link" className="ryc-nav__menu-toggle" aria-label="Menu">
-        <i className="bi bi-list" aria-hidden="true" />
+        <Icon d={MENU} />
       </Dropdown.Toggle>
       <Dropdown.Menu>
         <Dropdown.Item as={Link} to="/about">About</Dropdown.Item>
@@ -92,7 +103,10 @@ function AppShell() {
       <a className="ryc-skip-link" href="#main">Skip to content</a>
       <header className="ryc-nav">
         <nav className="ryc-nav__inner" aria-label="Main">
-          <Link to="/" className="ryc-nav__brand">Rate Your Court</Link>
+          <Link to="/" className="ryc-nav__brand">
+            <Fuzz variant="mark" size={30} />
+            <span>Rate Your Court</span>
+          </Link>
           <div className="ryc-nav__links">
             <NavLink to="/search?show=all" className="ryc-nav__link">Search</NavLink>
             <NavLink to="/about" className="ryc-nav__link ryc-nav__wide">About</NavLink>
@@ -128,12 +142,13 @@ function AppShell() {
             <Route path="/profile" element={<UserProfile />} />
             <Route path="/players/:username" element={<PublicProfile />} />
             <Route path="/about" element={<AboutUs onSignUp={() => openAuth('register')} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
 
       <footer className="ryc-footer">
+        <Fuzz variant="mark" size={28} className="ryc-footer__mark" />
         <p className="ryc-footer__line">
           Rate Your Court · <Link to="/search?show=all">Search</Link> · <Link to="/about">About</Link> · © {new Date().getFullYear()}
         </p>

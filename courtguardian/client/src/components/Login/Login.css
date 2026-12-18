@@ -1,9 +1,15 @@
-/* Auth modal: flat chrome from base.css; one column of fields. */
-.auth-modal .modal-dialog { max-width: 420px; }
-.auth-modal .modal-header { align-items: flex-start; padding-bottom: 8px; border-bottom: 0; }
-.auth-modal .modal-title { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-.auth-modal .modal-body { padding-top: 16px; }
-.auth-lead { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+/* Auth modal: centered head with the Fuzz mark; one column of fields. Sheet/dialog chrome lives in base.css. */
+.auth-modal .modal-dialog { max-width: 440px; }
+.auth-modal .modal-header { position: relative; justify-content: center; padding-top: 28px; }
+.auth-modal .modal-header .btn-close { position: absolute; top: 16px; right: 16px; margin: 0; }
+.auth-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding-inline: 32px; }
+.auth-head__fuzz { margin-bottom: 6px; }
+.auth-modal .modal-title { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+.auth-lead { margin: 0; color: var(--muted); font-size: 15px; text-wrap: balance; }
+@media (max-width: 575.98px) {
+  .auth-modal .modal-header { padding-top: 12px; }
+  .auth-modal .modal-header .btn-close { top: 12px; right: 20px; width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}
 
 .auth-form form { display: grid; gap: 16px; }
 .auth-field { display: grid; gap: 6px; }
@@ -15,11 +21,11 @@
 
 .auth-error {
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--bad);
-  border-radius: var(--radius);
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bad) 10%, var(--surface));
   color: var(--bad);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .auth-password { position: relative; }
@@ -31,7 +37,8 @@
   min-width: 56px;
   height: 100%;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 16px;
+  border-radius: 0 var(--r-md) var(--r-md) 0;
   border: 0;
   background: none;
   color: var(--muted);
@@ -48,13 +55,13 @@
 .auth-rules li > span[aria-hidden] { width: 1ch; font-family: var(--font-mono); }
 .auth-rules li[data-met="true"] { color: var(--good); }
 
-.auth-submit { width: 100%; margin-top: 4px; }
+.auth-submit { width: 100%; min-height: 48px; margin-top: 4px; }
 
 .auth-google { display: grid; justify-items: center; gap: 16px; margin-bottom: 16px; }
 .auth-divider { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--muted); font-size: 13px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-.auth-switch { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.auth-switch { margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; text-align: center; }
 .auth-switch__link {
   padding: 0;
   border: 0;
@@ -74,31 +81,35 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0;
-  border: 0;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
   color: var(--fg);
   font-weight: 500;
   text-decoration: none;
 }
 .ryc-user-toggle.btn::after { display: none; }
-.ryc-user-toggle.btn:hover, .ryc-user-toggle.btn.show { color: var(--accent); }
+.ryc-user-toggle.btn:hover, .ryc-user-toggle.btn.show { background: var(--surface-2); color: var(--fg); }
+.ryc-user-toggle.btn:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
 .ryc-user-toggle__name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ryc-avatar {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--line-strong);
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--bg-subtle);
+  background: var(--surface-2);
   color: var(--fg);
   font-size: 13px;
   font-weight: 500;
   flex: none;
 }
+.ryc-user-toggle .ryc-avatar { width: 34px; height: 34px; background: var(--fuzz); color: #111312; }
 .ryc-user-menu { min-width: 14rem; }
 .ryc-user-menu__logout.dropdown-item { color: var(--bad); }
 
 @media (max-width: 640px) {
   .ryc-user-toggle__name { display: none; }
+  .ryc-user-toggle.btn { padding: 4px; }
 }

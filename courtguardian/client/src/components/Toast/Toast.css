@@ -4,19 +4,20 @@
   z-index: 1040;
   left: 50%;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  width: min(380px, calc(100vw - var(--gutter-l) - var(--gutter-r)));
+  width: min(400px, calc(100vw - var(--gutter-l) - var(--gutter-r)));
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .ryc-toast {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 6px 12px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--bg);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 12px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
   color: var(--fg);
   pointer-events: auto;
   animation: ryc-toast-in 180ms var(--ease, cubic-bezier(.2,.7,.2,1)) both;
@@ -32,12 +33,13 @@
   .ryc-toast.is-exiting { transition: none; }
 }
 
-.ryc-toast__dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--good); }
+.ryc-toast__dot { flex: none; width: 10px; height: 10px; margin-inline: 7px; border-radius: 50%; background: var(--good); }
+.ryc-toast__fuzz { flex: none; }
 .ryc-toast--error .ryc-toast__dot { background: var(--bad); }
 .ryc-toast--info .ryc-toast__dot { background: var(--muted); }
 
 .ryc-toast__text { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; line-height: 1.4; overflow-wrap: anywhere; }
-.ryc-toast__message { font-size: 14px; font-weight: 500; }
+.ryc-toast__message { font-size: 15px; font-weight: 500; }
 .ryc-toast__detail { font-size: 13px; color: var(--muted); }
 
 .ryc-toast__close {
@@ -46,15 +48,15 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  margin: -6px 0 -6px 4px;
+  margin: -4px 0 -4px 4px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   background: none;
   color: var(--muted);
   cursor: pointer;
 }
-.ryc-toast__close:hover { color: var(--fg); background: var(--bg-subtle); }
+.ryc-toast__close:hover { color: var(--fg); background: var(--surface-2); }
 .ryc-toast__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 /* 44px hit area without a 44px-looking button */
 .ryc-toast__close { position: relative; }
@@ -65,7 +67,7 @@
   position: fixed;
   z-index: 1040;
   left: var(--gutter-l);
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   max-width: calc(100vw - var(--gutter-l) - var(--gutter-r));
   pointer-events: none;
 }

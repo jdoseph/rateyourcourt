@@ -3,6 +3,7 @@ import Modal from 'react-bootstrap/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import AuthForm from './AuthForm';
+import Fuzz from '../ui/Fuzz';
 import './Login.css';
 
 const COPY = {
@@ -28,7 +29,8 @@ export default function AuthModal({ show, mode, onModeChange, onHide }) {
   return (
     <Modal show={show} onHide={onHide} centered aria-labelledby="auth-modal-title" className="auth-modal">
       <Modal.Header closeButton closeLabel="Close">
-        <div>
+        <div className="auth-head">
+          <Fuzz variant="mark" size={52} className="auth-head__fuzz" />
           <Modal.Title id="auth-modal-title" as="h2">{copy.title}</Modal.Title>
           <p className="auth-lead">{copy.lead}</p>
         </div>

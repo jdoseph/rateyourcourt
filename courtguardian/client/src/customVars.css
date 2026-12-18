@@ -1,53 +1,64 @@
-/* Layout: single 1040px left-aligned column; lists with hairlines, no cards */
+/* SOFT design system (SOFT.md): warm off-white ground, white rounded surfaces, soft shadows, one green accent, Fuzz yellow sparingly. */
 :root {
-  --bg: #ffffff; --bg-subtle: #f6f7f6; --fg: #111312; --muted: #5f6662; --faint: #8a918d;
-  --line: #e6e8e6; --line-strong: #cfd3d0; --accent: #1d6b4f; --accent-fg: #ffffff;
+  --bg: #F6F7F2; --surface: #FFFFFF; --surface-2: #EEF0E8; --bg-subtle: var(--surface-2);
+  --fg: #111312; --muted: #5f6662; --faint: #7f8681;
+  --line: #E4E6DE; --line-strong: #CDD1C6;
+  --accent: #1d6b4f; --accent-fg: #ffffff; --ring: rgb(29 107 79 / .25);
   --good: #1d6b4f; --warn: #8a5a00; --bad: #b42318;
+  --fuzz: #E3EE76; --fuzz-ink: #3B4600; --blush: #FF8DA1;
+  --header-bg: rgb(246 247 242 / .85);
+  /* Selected segment must sit lighter than the --surface-2 track. */
+  --seg-on: var(--surface); --seg-shadow: var(--shadow-1);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%235f6662' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --radius: 6px; --col: 1040px;
-  --gutter-l: max(16px, env(safe-area-inset-left, 0px)); --gutter-r: max(16px, env(safe-area-inset-right, 0px));
-  --section: 72px; --dur: 120ms;
+
+  --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+  --radius: var(--r-md);
+  --shadow-1: 0 1px 2px rgb(17 19 18 / .04), 0 4px 14px rgb(17 19 18 / .05);
+  --shadow-2: 0 2px 6px rgb(17 19 18 / .06), 0 16px 40px rgb(17 19 18 / .10);
+  --card-border: transparent;
+
+  --col: 1040px;
+  --gutter-l: max(20px, env(safe-area-inset-left, 0px)); --gutter-r: max(20px, env(safe-area-inset-right, 0px));
+  --section: 80px; --card-pad: 24px; --control-h: 44px;
+  --dur: 160ms; --ease: cubic-bezier(.2, .7, .2, 1);
+
   --bs-body-font-family: var(--font-sans); --bs-body-bg: var(--bg); --bs-body-color: var(--fg);
-  --bs-border-color: var(--line); --bs-primary: var(--fg); --bs-link-color: var(--fg); --bs-border-radius: var(--radius);
+  --bs-border-color: var(--line); --bs-primary: var(--fg); --bs-link-color: var(--fg); --bs-border-radius: var(--r-md);
+  --bs-border-radius-sm: var(--r-sm); --bs-border-radius-lg: var(--r-lg); --bs-border-radius-pill: var(--r-pill);
   --bs-link-hover-color: var(--accent); --bs-emphasis-color: var(--fg); --bs-secondary-color: var(--muted);
   --bs-body-font-size: 15px;
   color-scheme: light;
-
-  /* Legacy --ryc-* names: aliases onto the tokens above until every screen is restyled. */
-  --ryc-blue-50: var(--bg-subtle); --ryc-blue-100: var(--bg-subtle); --ryc-blue-500: var(--fg);
-  --ryc-blue-600: var(--fg); --ryc-blue-700: var(--fg); --ryc-optic: var(--bg-subtle);
-  --ryc-ink: var(--fg); --ryc-text: var(--fg); --ryc-text-muted: var(--muted); --ryc-text-subtle: var(--faint);
-  --ryc-bg: var(--bg); --ryc-surface: var(--bg); --ryc-surface-2: var(--bg-subtle);
-  --ryc-border: var(--line); --ryc-border-strong: var(--line-strong);
-  --ryc-good: var(--good); --ryc-good-bg: transparent; --ryc-good-fg: var(--good);
-  --ryc-warn: var(--warn); --ryc-warn-bg: transparent; --ryc-warn-fg: var(--warn);
-  --ryc-bad: var(--bad); --ryc-bad-bg: transparent; --ryc-bad-fg: var(--bad);
-  --ryc-star: var(--fg); --ryc-focus: var(--accent); --ryc-highlight-bg: transparent;
-  --ryc-font-display: var(--font-sans); --ryc-font-body: var(--font-sans);
-  --ryc-fs-xs: 12px; --ryc-fs-sm: 13px; --ryc-fs-md: 15px; --ryc-fs-lg: 17px;
-  --ryc-fs-xl: 22px; --ryc-fs-2xl: 22px; --ryc-fs-3xl: 32px;
-  --ryc-lh-tight: 1.2; --ryc-lh-body: 1.55;
-  --ryc-space-1: 4px; --ryc-space-2: 8px; --ryc-space-3: 12px; --ryc-space-4: 16px;
-  --ryc-space-5: 24px; --ryc-space-6: 32px; --ryc-space-7: 48px;
-  --ryc-gutter: var(--gutter-l);
-  --ryc-radius-sm: var(--radius); --ryc-radius-md: var(--radius); --ryc-radius-lg: 0; --ryc-radius-pill: var(--radius);
-  --ryc-shadow-1: none; --ryc-shadow-2: none; --ryc-shadow-overlay: none;
-  --ryc-ease: ease; --ryc-dur: var(--dur);
 }
 
-@media (max-width: 640px) { :root { --section: 48px; } }
+@media (max-width: 640px) { :root { --section: 48px; --card-pad: 18px; --control-h: 48px; --bs-body-font-size: 16px; } }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e100f; --bg-subtle: #161917; --fg: #ecefed; --muted: #a3aaa6; --faint: #7b827e;
-    --line: #262a28; --line-strong: #3a3f3c; --accent: #5cc79b; --accent-fg: #0e100f;
-    --good: #5cc79b; --warn: #e3b341; --bad: #f97066; color-scheme: dark;
+    --bg: #0E100F; --surface: #171A18; --surface-2: #1F2320; --line: #2A2E2B; --line-strong: #3A3F3B;
+    --fg: #ecefed; --muted: #a3aaa6; --faint: #868d89;
+    --accent: #5cc79b; --accent-fg: #0e100f; --ring: rgb(92 199 155 / .3);
+    --good: #5cc79b; --warn: #e3b341; --bad: #f97066;
+    --header-bg: rgb(14 16 15 / .85);
+  --seg-on: var(--line-strong); --seg-shadow: inset 0 0 0 1px var(--line-strong);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a3aaa6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+    --shadow-1: 0 1px 2px rgb(0 0 0 / .2); --shadow-2: 0 2px 6px rgb(0 0 0 / .25), 0 16px 40px rgb(0 0 0 / .35);
+    --card-border: var(--line);
+    color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e100f; --bg-subtle: #161917; --fg: #ecefed; --muted: #a3aaa6; --faint: #7b827e;
-  --line: #262a28; --line-strong: #3a3f3c; --accent: #5cc79b; --accent-fg: #0e100f;
-  --good: #5cc79b; --warn: #e3b341; --bad: #f97066; color-scheme: dark;
+  --bg: #0E100F; --surface: #171A18; --surface-2: #1F2320; --line: #2A2E2B; --line-strong: #3A3F3B;
+  --fg: #ecefed; --muted: #a3aaa6; --faint: #868d89;
+  --accent: #5cc79b; --accent-fg: #0e100f; --ring: rgb(92 199 155 / .3);
+  --good: #5cc79b; --warn: #e3b341; --bad: #f97066;
+  --header-bg: rgb(14 16 15 / .85);
+  --seg-on: var(--line-strong); --seg-shadow: inset 0 0 0 1px var(--line-strong);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a3aaa6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .2); --shadow-2: 0 2px 6px rgb(0 0 0 / .25), 0 16px 40px rgb(0 0 0 / .35);
+  --card-border: var(--line);
+  color-scheme: dark;
 }

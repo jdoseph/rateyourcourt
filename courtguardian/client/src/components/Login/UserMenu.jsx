@@ -20,7 +20,13 @@ export default function UserMenu() {
   return (
     <Dropdown align="end">
       <Dropdown.Toggle variant="link" className="ryc-user-toggle" aria-label={`Account menu for ${user.username}`}>
-        <span className="ryc-avatar" aria-hidden="true">{initial}</span>
+        <span
+          className="ryc-avatar"
+          aria-hidden="true"
+          style={user.avatar_colors?.start ? { background: user.avatar_colors.start, color: '#fff' } : undefined}
+        >
+          {initial}
+        </span>
         <span className="ryc-user-toggle__name">{user.username}</span>
       </Dropdown.Toggle>
       <Dropdown.Menu className="ryc-user-menu">
