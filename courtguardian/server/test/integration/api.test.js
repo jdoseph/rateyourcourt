@@ -114,12 +114,18 @@ describe('auth', () => {
     tokens.newbie = res.body.token;
 
     const dupEmail = await call('POST', '/auth/register', { body: { username: 'other', email: 'newbie@EXAMPLE.com', password: 'NewbiePass123' } });
-    assert.equal(dupEmail.status, 400);
+    assert.equal(dupEmail.status, 409);
     assert.equal(dupEmail.body.error, 'Email address is already registered');
+    assert.equal(dupEmail.body.field, 'email');
 
     const dupName = await call('POST', '/auth/register', { body: { username: 'NEWBIE', email: 'other@example.com', password: 'NewbiePass123' } });
-    assert.equal(dupName.status, 400);
+    assert.equal(dupName.status, 409);
     assert.equal(dupName.body.error, 'Username is already taken');
+    assert.equal(dupName.body.field, 'username');
+
+    const weak = await call('POST', '/auth/register', { body: { username: 'weakling', email: 'weak@example.com', password: 'short' } });
+    assert.equal(weak.status, 400);
+    assert.equal(weak.body.field, 'password');
   });
 });
 

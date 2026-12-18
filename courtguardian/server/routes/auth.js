@@ -28,14 +28,17 @@ const authResponse = (user) => ({
 router.post('/register', async (req, res) => {
   const { username, password } = req.body ?? {};
   const email = normalizeEmail(req.body?.email);
-  if (!username || !email || !password) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-  const invalid = validateUsername(username) || validateEmail(email) || validatePasswordStrength(password);
-  if (invalid) return res.status(400).json({ error: invalid });
+  // `field` tells the client which input to show the message under.
+  const checks = [
+    ['username', !username ? 'Username is required' : validateUsername(username)],
+    ['email', !email ? 'Email is required' : validateEmail(email)],
+    ['password', !password ? 'Password is required' : validatePasswordStrength(password)],
+  ];
+  const failed = checks.find(([, error]) => error);
+  if (failed) return res.status(400).json({ error: failed[1], field: failed[0] });
 
   if (await findUserByEmail(email)) {
-    return res.status(400).json({ error: 'Email address is already registered' });
+    return res.status(409).json({ error: 'Email address is already registered', field: 'email' });
   }
 
   try {
@@ -43,12 +46,9 @@ router.post('/register', async (req, res) => {
     res.status(201).json(authResponse(user));
   } catch (err) {
     if (err.code !== '23505') throw err;
-    const error = /email/.test(err.constraint || '')
-      ? 'Email address is already registered'
-      : /username/.test(err.constraint || '')
-        ? 'Username is already taken'
-        : 'Email or username already in use';
-    res.status(400).json({ error });
+    const field = /email/.test(err.constraint || '') ? 'email' : 'username';
+    const error = field === 'email' ? 'Email address is already registered' : 'Username is already taken';
+    res.status(409).json({ error, field });
   }
 });
 

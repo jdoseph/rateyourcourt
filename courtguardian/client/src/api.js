@@ -3,10 +3,12 @@ export const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
 const TOKEN_KEY = 'token';
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  // field: which form field the server blamed, when it says (e.g. 'username').
+  constructor(message, status, field) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.field = field;
   }
 }
 
@@ -90,7 +92,7 @@ export async function apiFetch(path, { method = 'GET', body, auth = true, signal
       clearToken();
       notifyExpired();
     }
-    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.field);
   }
   return data;
 }

@@ -2,37 +2,43 @@ import React from 'react';
 import Modal from 'react-bootstrap/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import Login from './Login';
-import Register from './Register';
+import AuthForm from './AuthForm';
 import './Login.css';
 
-// mode: 'login' | 'register'. One modal so the two forms can link to each other.
+const COPY = {
+  login: { title: 'Log in', lead: 'Welcome back.', switchText: 'New here?', switchLabel: 'Create an account', other: 'register' },
+  register: { title: 'Create account', lead: 'Rate courts, save favourites and post live conditions.', switchText: 'Already have an account?', switchLabel: 'Log in', other: 'login' },
+};
+
+// mode: 'login' | 'register'. One modal so the two can switch without closing.
 export default function AuthModal({ show, mode, onModeChange, onHide }) {
   const { signIn, refreshUser } = useAuth();
   const { showSuccess } = useToast();
-  const isLogin = mode === 'login';
+  const copy = COPY[mode] || COPY.login;
 
   // Server returns { token, user } for login, register and Google.
   const handleAuthenticated = ({ token, user }) => {
     signIn(token, user);
     refreshUser(); // the auth payload is a subset of the full profile
     onHide();
-    showSuccess(isLogin ? `Welcome back, ${user.username}!` : `Welcome, ${user.username}! Your account is ready.`);
+    showSuccess(mode === 'login' ? `Welcome back, ${user.username}!` : `Welcome, ${user.username}! Your account is ready.`);
   };
 
   return (
     <Modal show={show} onHide={onHide} centered aria-labelledby="auth-modal-title" className="auth-modal">
       <Modal.Header closeButton closeLabel="Close">
-        <Modal.Title id="auth-modal-title" as="h2">{isLogin ? 'Log in' : 'Create account'}</Modal.Title>
+        <div>
+          <Modal.Title id="auth-modal-title" as="h2">{copy.title}</Modal.Title>
+          <p className="auth-lead">{copy.lead}</p>
+        </div>
       </Modal.Header>
       <Modal.Body>
-        {isLogin
-          ? <Login onAuthenticated={handleAuthenticated} />
-          : <Register onAuthenticated={handleAuthenticated} />}
+        {/* key resets the form when switching modes */}
+        <AuthForm key={mode} mode={mode} onAuthenticated={handleAuthenticated} />
         <p className="auth-switch">
-          {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
-          <button type="button" className="auth-switch__link" onClick={() => onModeChange(isLogin ? 'register' : 'login')}>
-            {isLogin ? 'Create one' : 'Log in'}
+          {copy.switchText}{' '}
+          <button type="button" className="auth-switch__link" onClick={() => onModeChange(copy.other)}>
+            {copy.switchLabel}
           </button>
         </p>
       </Modal.Body>

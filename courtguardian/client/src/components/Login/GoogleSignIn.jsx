@@ -5,30 +5,30 @@ import { ApiError, apiFetch } from '../../api';
 export const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
 
 // Must render inside GoogleOAuthProvider (App.js mounts it when GOOGLE_CLIENT_ID is set).
-export default function GoogleSignIn({ onAuthenticated, onError }) {
+export default function GoogleSignIn({ mode, onAuthenticated, onError }) {
   if (!GOOGLE_CLIENT_ID) return null;
 
   const handleSuccess = async ({ credential }) => {
     try {
-      const data = await apiFetch('/auth/google', { method: 'POST', body: { credential }, auth: false });
-      onAuthenticated(data);
+      onAuthenticated(await apiFetch('/auth/google', { method: 'POST', body: { credential }, auth: false }));
     } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Could not sign in with Google. Check your connection and try again.');
+      onError(err instanceof ApiError ? err.message : "Couldn't sign in with Google. Check your connection and try again.");
     }
   };
 
   return (
     <div className="auth-google">
-      <div className="auth-divider"><span>or</span></div>
       <GoogleLogin
         onSuccess={handleSuccess}
-        onError={() => onError('Google sign-in was cancelled or failed.')}
+        onError={() => onError('Google sign-in was cancelled. Try again or use your email.')}
         theme="outline"
         size="large"
-        width={260}
-        text="continue_with"
-        shape="pill"
+        width={372}
+        text={mode === 'register' ? 'signup_with' : 'continue_with'}
+        shape="rectangular"
+        logo_alignment="center"
       />
+      <div className="auth-divider"><span>or with email</span></div>
     </div>
   );
 }
