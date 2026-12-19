@@ -7,10 +7,10 @@ export function courtSports(court) {
   return ALLOWED_SPORTS.filter((sport) => names.includes(sport.toLowerCase()));
 }
 
-/** [{ sport, count }] for sports present in the results, most common first. */
-export function sportCounts(courts) {
+/** [{ sport, count }] for sports present in the results (or in server totals { Tennis: 8 }), most common first. */
+export function sportCounts(courts, totals) {
   return ALLOWED_SPORTS
-    .map((sport) => ({ sport, count: courts.filter((c) => courtSports(c).includes(sport)).length }))
+    .map((sport) => ({ sport, count: totals ? totals[sport] || 0 : courts.filter((c) => courtSports(c).includes(sport)).length }))
     .filter((s) => s.count > 0)
     .sort((a, b) => b.count - a.count);
 }

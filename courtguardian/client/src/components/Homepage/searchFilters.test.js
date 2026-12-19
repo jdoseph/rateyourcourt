@@ -17,6 +17,11 @@ test('sportCounts counts and orders', () => {
     { sport: 'Pickleball', count: 1 },
     { sport: 'Padel', count: 1 },
   ]);
+  // Server totals win over the loaded rows, and sports with no courts drop out.
+  expect(sportCounts(courts, { Tennis: 200, Basketball: 40, Padel: 0 })).toEqual([
+    { sport: 'Tennis', count: 200 },
+    { sport: 'Basketball', count: 40 },
+  ]);
 });
 
 test('short queries match whole words only and never throw on regex characters', () => {

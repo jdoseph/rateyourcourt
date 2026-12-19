@@ -29,7 +29,9 @@ export default function SearchResults() {
 
   const search = useCourtSearch({ q, sport, sort: SORT_LABELS[sort] ? sort : undefined, lat, lng, active });
   const visible = useMemo(() => refineCourts(search.courts, { q, sort }), [search.courts, q, sort]);
-  const counts = useMemo(() => sportCounts(visible), [visible]);
+  // Server totals while paging; counts of the loaded rows for near-me or when short-query refining hid rows the server counted.
+  const serverCounts = search.counts && visible.length === search.courts.length ? search.counts : null;
+  const counts = useMemo(() => (serverCounts ? sportCounts([], serverCounts.bySport) : sportCounts(visible)), [serverCounts, visible]);
   const headingRef = useRef(null);
   // The map shows every court in its visible area, not only the loaded list page.
   const loadArea = useCallback(({ lat: latitude, lng: longitude, radius }, signal) => apiFetch(
@@ -154,7 +156,7 @@ export default function SearchResults() {
         near={search.near}
         sort={sort}
         sportCounts={search.status === 'ready' ? counts : []}
-        total={visible.length}
+        total={serverCounts ? serverCounts.all : visible.length}
         remove={remove}
         pickSport={pickSport}
       />

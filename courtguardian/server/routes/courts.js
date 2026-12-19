@@ -150,8 +150,19 @@ router.get('/count', async (req, res) => {
   try {
     const { clauses, params } = buildCourtFilters({ sport: req.query.sport_type, searchTerm: req.query.searchTerm });
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-    const result = await pool.query(`SELECT COUNT(*)::int AS total_count FROM courts c ${where}`, params);
-    res.json({ total_count: result.rows[0].total_count });
+    // The sport chips count every sport for the same search term, so they ignore the sport filter.
+    const term = buildCourtFilters({ searchTerm: req.query.searchTerm });
+    const termWhere = term.clauses.length ? `WHERE ${term.clauses.join(' AND ')}` : '';
+    const [result, all, bySport] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS total_count FROM courts c ${where}`, params),
+      pool.query(`SELECT COUNT(*)::int AS n FROM courts c ${termWhere}`, term.params),
+      pool.query(`SELECT s.sport, COUNT(*)::int AS n FROM courts c CROSS JOIN LATERAL unnest(c.sport_types) AS s(sport) ${termWhere} GROUP BY s.sport`, term.params),
+    ]);
+    res.json({
+      total_count: result.rows[0].total_count,
+      all_count: all.rows[0].n,
+      by_sport: Object.fromEntries(bySport.rows.map((r) => [r.sport, r.n])),
+    });
   } catch (err) {
     sendError(res, err);
   }

@@ -204,6 +204,10 @@ describe('courts', () => {
     const count = await call('GET', '/courts/count?sport_type=Tennis');
     assert.equal(count.status, 200);
     assert.equal(count.body.total_count, tennis.body.length);
+    // Chip counts ignore the sport filter: every sport for the same term.
+    assert.equal(count.body.all_count, 12);
+    assert.equal(count.body.by_sport.Tennis, tennis.body.length);
+    assert.ok(count.body.by_sport.Pickleball > 0);
 
     const all = await call('GET', '/courts/count');
     assert.equal(all.body.total_count, 12);

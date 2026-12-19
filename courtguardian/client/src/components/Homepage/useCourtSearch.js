@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 
 const PAGE_SIZE = 24;
 const NEAR_RADIUS_M = 50000;
-const EMPTY = { status: 'idle', courts: [], total: null, more: false };
+const EMPTY = { status: 'idle', courts: [], total: null, counts: null, more: false };
 // Last search's loaded rows and scroll, so browser Back from a court restores the list instead of reloading page 1.
 const CACHE_KEY = 'courtSearch';
 const SCROLL_KEY = 'courtSearch:y';
@@ -64,22 +64,26 @@ export default function useCourtSearch({ q, sport, sort, lat, lng, active }) {
     const cached = navigationType === 'POP' && readCache(key, CACHE_KEY);
     if (cached) {
       restoreY.current = readCache(key, SCROLL_KEY)?.y ?? null;
-      setState({ status: 'ready', courts: cached.courts, total: cached.total, more: cached.more });
+      setState({ status: 'ready', courts: cached.courts, total: cached.total, counts: cached.counts ?? null, more: cached.more });
       return undefined;
     }
     const controller = new AbortController();
     const options = { auth: false, signal: controller.signal };
-    setState({ status: 'loading', courts: [], total: null, more: false });
+    setState({ status: 'loading', courts: [], total: null, counts: null, more: false });
 
     const request = near
       ? apiFetch(nearUrl(0), options)
-        .then((data) => ({ courts: data?.courts || [], total: null, more: Boolean(data?.hasMore) && !sort }))
+        .then((data) => ({ courts: data?.courts || [], total: null, counts: null, more: Boolean(data?.hasMore) && !sort }))
       : Promise.all([
         apiFetch(`/courts?${query({ sport_type: sport, searchTerm: q, sort, limit: PAGE_SIZE })}`, options),
         apiFetch(`/courts/count?${query({ sport_type: sport, searchTerm: q })}`, options)
-          .then((data) => data?.total_count ?? null)
-          .catch(() => null), // the count only drives "Load more"; results still show without it
-      ]).then(([courts, total]) => ({ courts: Array.isArray(courts) ? courts : [], total, more: false }));
+          .catch(() => null), // the count only drives the totals and "Load more"; results still show without it
+      ]).then(([courts, count]) => ({
+        courts: Array.isArray(courts) ? courts : [],
+        total: count?.total_count ?? null,
+        counts: count?.by_sport ? { all: count.all_count, bySport: count.by_sport } : null,
+        more: false,
+      }));
 
     request
       .then((result) => {
@@ -95,7 +99,7 @@ export default function useCourtSearch({ q, sport, sort, lat, lng, active }) {
 
   // Remember what is loaded and where the page is scrolled, for Back.
   useEffect(() => {
-    if (state.status === 'ready') writeCache(CACHE_KEY, { key, courts: state.courts, total: state.total, more: state.more });
+    if (state.status === 'ready') writeCache(CACHE_KEY, { key, courts: state.courts, total: state.total, counts: state.counts, more: state.more });
   }, [state, key]);
   useEffect(() => {
     if (state.status !== 'ready') return undefined;
