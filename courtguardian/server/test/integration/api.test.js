@@ -229,6 +229,20 @@ describe('courts', () => {
     assert.equal((await call('GET', '/courts/search?latitude=abc&longitude=1')).status, 400);
   });
 
+  it('pages near-me results by distance with hasMore', async () => {
+    const base = '/courts/search?latitude=40.78&longitude=-73.96&radius=20000';
+    const all = (await call('GET', base)).body;
+    assert.ok(all.courts.length >= 2);
+    assert.equal(all.hasMore, false);
+    const first = (await call('GET', `${base}&limit=1`)).body;
+    assert.deepEqual(first.courts.map((c) => c.id), [all.courts[0].id]);
+    assert.equal(first.hasMore, true);
+    const second = (await call('GET', `${base}&limit=1&offset=1`)).body;
+    assert.deepEqual(second.courts.map((c) => c.id), [all.courts[1].id]);
+    const last = (await call('GET', `${base}&limit=1&offset=${all.courts.length - 1}`)).body;
+    assert.equal(last.hasMore, false);
+  });
+
   it('returns court detail with rating_breakdown', async () => {
     const res = await call('GET', `/courts/${COURT.centralPark}`);
     assert.equal(res.status, 200);

@@ -103,7 +103,7 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
-// GET /api/courts/search?latitude&longitude&radius(m, 100..100000)&sportType&searchTerm
+// GET /api/courts/search?latitude&longitude&radius(m, 100..100000)&sportType&searchTerm&limit(1..100, default 50)&offset
 router.get('/search', async (req, res) => {
   const lat = Number(req.query.latitude);
   const lng = Number(req.query.longitude);
@@ -119,6 +119,8 @@ router.get('/search', async (req, res) => {
   const lngDelta = Math.min(180, radius / (111320 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01)));
   const params = [lat, lng, radius, lat - latDelta, lat + latDelta, lng - lngDelta, lng + lngDelta];
   const filters = buildCourtFilters({ sport, searchTerm: req.query.searchTerm }, params.length + 1);
+  const limit = clampLimit(req.query.limit, 50);
+  const offset = clampOffset(req.query.offset);
 
   try {
     const result = await pool.query(
@@ -131,11 +133,13 @@ router.get('/search', async (req, res) => {
            ${filters.clauses.map(cl => `AND ${cl}`).join(' ')}
        ) near
        WHERE near.distance <= $3
-       ORDER BY near.distance
-       LIMIT 50`,
+       ORDER BY near.distance, near.id
+       LIMIT ${limit + 1} OFFSET ${offset}`,
       [...params, ...filters.params]
     );
-    res.json({ courts: result.rows, stats: { total: result.rows.length, searchRadius: radius } });
+    // One extra row tells the client whether another page exists.
+    const courts = result.rows.slice(0, limit);
+    res.json({ courts, hasMore: result.rows.length > limit, stats: { total: courts.length, searchRadius: radius } });
   } catch (err) {
     sendError(res, err, 'Failed to search courts');
   }
