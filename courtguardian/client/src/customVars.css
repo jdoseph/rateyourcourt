@@ -22,7 +22,7 @@
 
   --col: 1040px;
   --gutter-l: max(20px, env(safe-area-inset-left, 0px)); --gutter-r: max(20px, env(safe-area-inset-right, 0px));
-  --section: 80px; --card-pad: 24px; --control-h: 44px;
+  --section: 80px; --card-pad: 24px; --control-h: 44px; --tabbar-h: 0px;
   --dur: 160ms; --ease: cubic-bezier(.2, .7, .2, 1);
 
   --bs-body-font-family: var(--font-sans); --bs-body-bg: var(--bg); --bs-body-color: var(--fg);
@@ -33,7 +33,7 @@
   color-scheme: light;
 }
 
-@media (max-width: 640px) { :root { --section: 48px; --card-pad: 18px; --control-h: 48px; --bs-body-font-size: 16px; } }
+@media (max-width: 640px) { :root { --tabbar-h: 64px; --section: 48px; --card-pad: 18px; --control-h: 48px; --bs-body-font-size: 16px; } }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

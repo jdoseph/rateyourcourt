@@ -10,6 +10,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  /* Clears the phone tab bar (--tabbar-h is 0 above 640px). */
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
 }
 h1, h2, h3, h4 { margin: 0; color: var(--fg); font-weight: 600; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: clamp(32px, 6vw, 56px); letter-spacing: -0.025em; }
@@ -71,6 +73,8 @@ img, svg, video { max-width: 100%; }
 .ryc-btn:hover:not(:disabled) { color: var(--bg); opacity: .88; }
 .ryc-btn:active:not(:disabled) { transform: scale(.98); }
 .ryc-btn:disabled, .ryc-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+/* Disabled primary: a quiet filled pill, not a half-transparent ink slab (grey block in dark mode). */
+.ryc-btn:not([class*="ryc-btn--"]):disabled { opacity: 1; border-color: var(--surface-2); background: var(--surface-2); color: var(--faint); }
 .ryc-btn--ghost, .ryc-btn--secondary { background: var(--surface); border-color: var(--line-strong); color: var(--fg); }
 .ryc-btn--ghost:hover:not(:disabled), .ryc-btn--secondary:hover:not(:disabled) { background: var(--surface-2); color: var(--fg); opacity: 1; }
 .ryc-btn--text, .ryc-btn--danger {
@@ -225,7 +229,8 @@ a.ryc-row:focus-visible { outline-offset: -3px; border-radius: inherit; }
 @media (max-width: 640px) {
   /* Fade the trailing edge so a cut-off tab reads as scrollable. */
   .ryc-tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-  .ryc-tabs a, .ryc-tabs button { min-height: 44px; }
+  /* 14px / 12px padding so four tabs (e.g. review sort) fit 390px before they need to scroll. */
+  .ryc-tabs a, .ryc-tabs button { min-height: 44px; padding-inline: 12px; font-size: 14px; }
 }
 
 /* Tables: rounded surface wrapper is the screen's job; rows stay hairline. */
@@ -234,6 +239,19 @@ a.ryc-row:focus-visible { outline-offset: -3px; border-radius: inherit; }
 .ryc-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .ryc-table tr:last-child td { border-bottom: 0; }
 .ryc-table .ryc-num, .ryc-table td.num { text-align: right; }
+/* Phones: tables whose cells carry data-label stack into card rows (no sideways scroll). */
+@media (max-width: 640px) {
+  .ryc-table:has(td[data-label]), .ryc-table:has(td[data-label]) tbody,
+  .ryc-table:has(td[data-label]) tr, .ryc-table:has(td[data-label]) td { display: block; width: 100%; }
+  .ryc-table:has(td[data-label]) thead { display: none; }
+  .ryc-table:has(td[data-label]) tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .ryc-table:has(td[data-label]) tr:last-child { border-bottom: 0; }
+  .ryc-table:has(td[data-label]) td { padding: 4px 0; border: 0; text-align: left; }
+  .ryc-table td[data-label]::before { content: attr(data-label); display: block; font-size: 13px; color: var(--muted); }
+  .ryc-table td[data-label=""]::before { content: none; }
+  .ryc-table:has(td[data-label]) td .ryc-actions { padding-top: 8px; }
+  .ryc-table:has(td[data-label]) td .ryc-actions > .ryc-btn { flex: 1; }
+}
 .ryc-dot::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
 
 /* Rating: plain mono number; "New" muted */
@@ -260,17 +278,18 @@ a.ryc-row:focus-visible { outline-offset: -3px; border-radius: inherit; }
   font-weight: 500;
   white-space: nowrap;
 }
-button.ryc-chip {
+button.ryc-chip, a.ryc-chip {
   min-height: 40px;
   padding-inline: 16px;
   border: 1px solid transparent;
   font-family: inherit;
   font-size: 14px;
   color: var(--fg);
+  text-decoration: none;
   cursor: pointer;
   transition: background-color var(--dur) ease, border-color var(--dur) ease;
 }
-button.ryc-chip:hover { border-color: var(--line-strong); }
+button.ryc-chip:hover, a.ryc-chip:hover { border-color: var(--line-strong); color: var(--fg); }
 button.ryc-chip[aria-pressed="true"] { background: var(--fuzz); color: #111312; border-color: transparent; }
 .ryc-chip--warn { color: var(--warn); }
 .ryc-chip--info { color: var(--fg); }

@@ -103,10 +103,16 @@ body::before {
 .ryc-nav__menu .dropdown-menu { min-width: 13rem; margin-top: 8px !important; }
 
 @media (max-width: 640px) {
+  .ryc-nav__inner { min-height: 56px; gap: 12px; }
   .ryc-nav__wide { display: none; }
   .ryc-nav__menu { display: block; }
-  .ryc-nav__links { gap: 8px; }
-  .ryc-nav__link { padding-inline: 12px; }
+  .ryc-nav__links { gap: 4px; }
+  /* Ghost menu button: tappable, but quieter than the logo. */
+  .ryc-nav__menu-toggle.btn { border: 0; background: transparent; box-shadow: none; }
+  /* Avatar as a plain 36px disc with a 44px hit area (overrides Login.css ring). */
+  .ryc-nav .ryc-user-toggle.btn { padding: 4px; border: 0; background: transparent; }
+  .ryc-nav .ryc-user-toggle.btn:hover, .ryc-nav .ryc-user-toggle.btn.show { background: var(--surface-2); }
+  .ryc-nav .ryc-user-toggle .ryc-avatar { width: 36px; height: 36px; font-size: 15px; }
 }
 
 .ryc-main { min-height: 60vh; }
@@ -134,6 +140,63 @@ body::before {
 
 @media (max-width: 640px) {
   .ryc-footer { align-items: center; text-align: center; }
+  .ryc-footer__wide { display: none; }
+  /* body padding already clears the tab bar and home indicator */
+  .ryc-footer__line { padding-bottom: 24px; }
   .ryc-footer__mark { display: block; margin-bottom: 16px; }
   .ryc-footer__line { align-self: stretch; }
+}
+
+/* Bottom tab bar (phones only): 64px + home-indicator inset, Fuzz pill behind the active icon. */
+.ryc-tabbar { display: none; }
+@media (max-width: 640px) {
+  .ryc-tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1020;
+    display: flex;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--gutter-r) env(safe-area-inset-bottom, 0px) var(--gutter-l);
+    box-sizing: border-box;
+    border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    background: var(--header-bg);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    backdrop-filter: saturate(1.6) blur(14px);
+  }
+  .ryc-tabbar__item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    min-width: 0;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .ryc-tabbar__item:hover { color: var(--fg); }
+  .ryc-tabbar__item:focus-visible { outline: none; }
+  .ryc-tabbar__icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 32px;
+    border-radius: var(--r-pill);
+    transition: background-color var(--dur) ease, color var(--dur) ease;
+  }
+  .ryc-tabbar__item:focus-visible .ryc-tabbar__icon { box-shadow: 0 0 0 2px var(--accent); }
+  .ryc-tabbar__item:active .ryc-tabbar__icon { background: var(--surface-2); }
+  .ryc-tabbar__item[aria-current="page"] { color: var(--fg); }
+  .ryc-tabbar__item[aria-current="page"] .ryc-tabbar__icon { background: var(--fuzz); color: #111312; }
+  .ryc-tabbar__avatar { width: 26px; height: 26px; font-size: 13px; }
+  .ryc-tabbar__label { font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; }
+  /* Hide while typing so the bar does not ride on top of the keyboard. It comes back after a delay:
+     a tap that blurs the field must land on the button under the bar, not on the bar reappearing mid-tap. */
+  .ryc-tabbar { transition: transform 200ms var(--ease) 300ms, visibility 0s linear 300ms; }
+  body:has(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]):focus, textarea:focus, select:focus) .ryc-tabbar {
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: none;
+  }
 }

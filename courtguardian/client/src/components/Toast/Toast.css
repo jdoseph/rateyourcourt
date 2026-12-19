@@ -3,7 +3,7 @@
   position: fixed;
   z-index: 1040;
   left: 50%;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(20px + var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
   width: min(400px, calc(100vw - var(--gutter-l) - var(--gutter-r)));
   transform: translateX(-50%);
   pointer-events: none;
@@ -67,7 +67,7 @@
   position: fixed;
   z-index: 1040;
   left: var(--gutter-l);
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(20px + var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
   max-width: calc(100vw - var(--gutter-l) - var(--gutter-r));
   pointer-events: none;
 }
