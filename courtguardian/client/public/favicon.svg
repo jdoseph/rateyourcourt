@@ -1,19 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="6.25 8.25 187.5 187.5"><defs>
-<radialGradient id="b" cx="38%" cy="30%" r="80%"><stop offset="0%" stop-color="#f7fad6"/><stop offset="55%" stop-color="#E3EE76"/><stop offset="100%" stop-color="#b0bc4f"/></radialGradient>
-<radialGradient id="e" cx="45%" cy="30%" r="75%"><stop offset="0%" stop-color="#454A57"/><stop offset="100%" stop-color="#1C1B22"/></radialGradient>
-<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3FAE84"/><stop offset="100%" stop-color="#1D6B4F"/></linearGradient>
-<filter id="s" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
-<clipPath id="c"><path d="M100 36 C 148 36, 178 76, 180 122 C 182 168, 150 194, 100 194 C 50 194, 18 168, 20 122 C 22 76, 52 36, 100 36 Z"/></clipPath>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 28 160 160">
+<defs>
+<radialGradient id="fz-body-dceb3e-marks" gradientUnits="userSpaceOnUse" cx="84" cy="78" r="136">
+<stop offset="0" stop-color="#f1f5a3"></stop>
+<stop offset="0.3" stop-color="#e5ed60"></stop>
+<stop offset="0.56" stop-color="#DCEB3E"></stop>
+<stop offset="0.84" stop-color="#d8c12e"></stop>
+<stop offset="1" stop-color="#d9ce33"></stop>
+</radialGradient>
+<linearGradient id="fz-ao-dceb3e-marks" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="0" y2="200">
+<stop offset="0.45" stop-color="#ac8d1f" stop-opacity="0"></stop>
+<stop offset="1" stop-color="#ac8d1f" stop-opacity="0.32"></stop>
+</linearGradient>
+<linearGradient id="fz-rim-dceb3e-marks" gradientUnits="userSpaceOnUse" x1="100" y1="60" x2="172" y2="110">
+<stop offset="0.45" stop-color="#f1f5a5" stop-opacity="0"></stop>
+<stop offset="1" stop-color="#f1f5a5" stop-opacity="0.9"></stop>
+</linearGradient>
+<radialGradient id="fz-cast-dceb3e-marks" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#5c470e" stop-opacity="0.4"></stop>
+<stop offset="0.6" stop-color="#5c470e" stop-opacity="0.14"></stop>
+<stop offset="1" stop-color="#5c470e" stop-opacity="0"></stop>
+</radialGradient>
+<radialGradient id="fz-spec-dceb3e-marks" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#f1f5a3" stop-opacity="0.4"></stop>
+<stop offset="1" stop-color="#f1f5a3" stop-opacity="0"></stop>
+</radialGradient>
+<radialGradient id="fz-blush-dceb3e-marks" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#FF7F6E" stop-opacity="0.35"></stop>
+<stop offset="1" stop-color="#FF7F6E" stop-opacity="0"></stop>
+</radialGradient>
+<filter id="fz-blur-dceb3e-marks" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"></feGaussianBlur></filter>
+<filter id="fz-soft-dceb3e-marks" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"></feGaussianBlur></filter>
+<clipPath id="fz-clip-dceb3e-marks"><path d="M95 186 C 52 187, 31 168, 35 140 C 38 120, 50 112, 52 94 C 54 58, 82 32, 119 34 C 158 36, 177 70, 173 112 C 169 158, 141 185, 95 186 Z"></path></clipPath>
 </defs>
-<path d="M100 36 C 148 36, 178 76, 180 122 C 182 168, 150 194, 100 194 C 50 194, 18 168, 20 122 C 22 76, 52 36, 100 36 Z" fill="url(#b)" stroke="#7b862d" stroke-width="3.4"/>
-<g clip-path="url(#c)"><ellipse cx="100" cy="200" rx="62" ry="16" fill="#f7fad6" opacity="0.28" filter="url(#s)"/>
-<path d="M18 96 Q100 62 182 96" fill="none" stroke="url(#g)" stroke-width="10"/><path d="M18 93 Q100 59 182 93" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.8"/></g>
-<path d="M100 37 c -3 -11 3 -20 13 -19 c 7 1 6 10 -1 10" fill="none" stroke="#7b862d" stroke-width="3.4" stroke-linecap="round"/>
-<ellipse cx="68" cy="66" rx="22" ry="12" fill="#FFFFFF" opacity="0.6" filter="url(#s)" transform="rotate(-30 68 66)"/>
-<circle cx="58" cy="66" r="3.6" fill="#FFFFFF" opacity="0.95"/>
-<ellipse cx="50" cy="152" rx="13" ry="8" fill="#FF8DA1" opacity="0.6" filter="url(#s)"/><ellipse cx="150" cy="152" rx="13" ry="8" fill="#FF8DA1" opacity="0.6" filter="url(#s)"/>
-<ellipse cx="68" cy="128" rx="16" ry="20" fill="url(#e)"/><path d="M56 134 q12 12 24 0" fill="none" stroke="#6B7385" stroke-width="2.6" stroke-linecap="round" opacity="0.7"/>
-<ellipse cx="62" cy="120" rx="6" ry="7" fill="#FFFFFF"/><circle cx="73" cy="137" r="2.8" fill="#FFFFFF" opacity="0.9"/>
-<ellipse cx="132" cy="128" rx="17" ry="21" fill="url(#e)"/><path d="M120 135 q12 12 24 0" fill="none" stroke="#6B7385" stroke-width="2.6" stroke-linecap="round" opacity="0.7"/>
-<ellipse cx="126" cy="120" rx="6.4" ry="7.4" fill="#FFFFFF"/><circle cx="138" cy="137" r="3" fill="#FFFFFF" opacity="0.9"/>
-<path d="M91 144 q9 13 18 0 q-9 3 -18 0 z" fill="#4A2228"/><ellipse cx="100" cy="151" rx="4.6" ry="2.4" fill="#FF8DA1"/></svg>
+<g>
+<g transform="">
+<path d="M95 186 C 52 187, 31 168, 35 140 C 38 120, 50 112, 52 94 C 54 58, 82 32, 119 34 C 158 36, 177 70, 173 112 C 169 158, 141 185, 95 186 Z" fill="url(#fz-body-dceb3e-marks)"></path>
+<g clip-path="url(#fz-clip-dceb3e-marks)">
+<path d="M95 186 C 52 187, 31 168, 35 140 C 38 120, 50 112, 52 94 C 54 58, 82 32, 119 34 C 158 36, 177 70, 173 112 C 169 158, 141 185, 95 186 Z" fill="url(#fz-ao-dceb3e-marks)"></path>
+<path d="M95 186 C 52 187, 31 168, 35 140 C 38 120, 50 112, 52 94 C 54 58, 82 32, 119 34 C 158 36, 177 70, 173 112 C 169 158, 141 185, 95 186 Z" fill="none" stroke="url(#fz-rim-dceb3e-marks)" stroke-width="0" opacity="0.55" filter="url(#fz-blur-dceb3e-marks)"></path>
+<g fill="none" stroke-linecap="round">
+<path d="M28 152 C 92 142, 114 76, 78 26" stroke="#9a7a1a" stroke-width="15" opacity="0.4" transform="translate(2.6 1.2)" filter="url(#fz-soft-dceb3e-marks)"></path>
+<path d="M134 22 C 136 50, 156 70, 184 70" stroke="#9a7a1a" stroke-width="15" opacity="0.4" transform="translate(-2 2)" filter="url(#fz-soft-dceb3e-marks)"></path>
+<path d="M28 152 C 92 142, 114 76, 78 26" stroke="#f0eec3" stroke-width="8"></path>
+<path d="M134 22 C 136 50, 156 70, 184 70" stroke="#f0eec3" stroke-width="8"></path>
+</g>
+</g>
+<g transform="translate(0 -12)">
+<g fill="#2A1E14">
+<g><ellipse cx="109" cy="145" rx="6.25" ry="6.25"></ellipse><circle cx="109" cy="142.6" r="0" fill="#FFFFFF"></circle></g>
+<g><ellipse cx="129" cy="144" rx="6.25" ry="6.25"></ellipse><circle cx="129" cy="141.3" r="0" fill="#FFFFFF"></circle></g>
+</g>
+<g fill="none" stroke="#2A1E14" stroke-width="3.6" stroke-linecap="round">
+</g>
+</g>
+</g>
+</g>
+</svg>

@@ -1,26 +1,28 @@
-/* Fuzz mascot motion: timings from the design canvas. */
+/* Fuzz mascot motion: timings from the design canvas (Fuzz.dc.html). The bean's body does the acting. */
 .fz { display: block; flex: none; overflow: visible; }
-.fz-anim .fz-bob, .fz-anim .fz-bob-slow, .fz-anim .fz-hop { transform-box: fill-box; transform-origin: 50% 100%; }
-.fz-anim .fz-bob { animation: fz-bob 2.6s ease-in-out infinite; }
-.fz-anim .fz-bob-slow { animation: fz-bob 3.8s ease-in-out infinite; }
-.fz-anim .fz-hop { animation: fz-hop 1.05s cubic-bezier(.3,.7,.4,1) infinite; }
-.fz-anim .fz-shadow-bob, .fz-anim .fz-shadow-hop { transform-box: fill-box; transform-origin: 50% 50%; }
-.fz-anim .fz-shadow-bob { animation: fz-shadow-bob 2.6s ease-in-out infinite; }
-.fz-anim .fz-shadow-hop { animation: fz-shadow-hop 1.05s cubic-bezier(.3,.7,.4,1) infinite; }
-.fz-anim .fz-eye { transform-box: fill-box; transform-origin: 50% 55%; animation: fz-blink 4.8s ease-in-out infinite; }
-.fz-anim .fz-wave { transform-box: fill-box; transform-origin: 15% 85%; animation: fz-wave 0.7s ease-in-out infinite alternate; }
-.fz-anim .fz-wave-l { transform-origin: 85% 85%; animation-direction: alternate-reverse; }
-.fz-anim .fz-z { transform-box: fill-box; animation: fz-z 2.8s ease-out infinite; }
-.fz-anim .fz-z2 { animation-delay: 1.4s; }
-.fz-anim .fz-tear { transform-box: fill-box; animation: fz-tear 2.2s ease-in infinite; }
+.fz-anim .fz-bob, .fz-anim .fz-hop, .fz-anim .fz-breathe, .fz-anim .fz-droop, .fz-anim .fz-sway { transform-box: fill-box; transform-origin: 50% 100%; }
+.fz-anim .fz-bob { animation: fz-bob 2.4s ease-in-out infinite; }
+.fz-anim .fz-sway { animation: fz-sway 3.2s ease-in-out infinite; }
+.fz-anim .fz-breathe { animation: fz-breathe 4.4s ease-in-out infinite; }
+.fz-anim .fz-droop { animation: fz-droop 5s ease-in-out infinite; }
+.fz-anim .fz-hop { animation: fz-hop 1s cubic-bezier(.3,.7,.4,1) infinite; }
+.fz-anim .fz-sh { transform-box: fill-box; transform-origin: 50% 50%; }
+.fz-anim .fz-sh-bob { animation: fz-sh-bob 2.4s ease-in-out infinite; }
+.fz-anim .fz-sh-hop { animation: fz-sh-hop 1s cubic-bezier(.3,.7,.4,1) infinite; }
+.fz-anim .fz-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: fz-blink 5s ease-in-out infinite; }
+.fz-anim .fz-z { transform-box: fill-box; animation: fz-z 3s ease-out infinite; }
+.fz-anim .fz-z2 { animation-delay: 1.5s; }
+.fz-anim .fz-tear { transform-box: fill-box; animation: fz-tear 2.4s ease-in infinite; }
 
-@keyframes fz-bob { 0%, 100% { transform: translateY(0) scale(1.02, 0.98); } 50% { transform: translateY(-4px) scale(0.985, 1.02); } }
-@keyframes fz-hop { 0%, 100% { transform: translateY(0) scale(1.07, 0.93); } 18% { transform: translateY(0) scale(1, 1); } 48% { transform: translateY(-18px) scale(0.95, 1.06); } 78% { transform: translateY(0) scale(1.05, 0.95); } }
-@keyframes fz-shadow-bob { 0%, 100% { transform: scale(1); opacity: 0.2; } 50% { transform: scale(0.9); opacity: 0.15; } }
-@keyframes fz-shadow-hop { 0%, 18%, 78%, 100% { transform: scale(1); opacity: 0.2; } 48% { transform: scale(0.68); opacity: 0.1; } }
-@keyframes fz-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
-@keyframes fz-wave { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+@keyframes fz-bob { 0%, 100% { transform: translateY(0) scale(1.03, 0.97); } 50% { transform: translateY(-4px) scale(0.98, 1.025); } }
+@keyframes fz-sway { 0%, 100% { transform: rotate(-2deg) scale(1.02, 0.98); } 50% { transform: rotate(2.5deg) scale(0.99, 1.015); } }
+@keyframes fz-breathe { 0%, 100% { transform: scale(1.025, 0.975); } 50% { transform: scale(0.99, 1.01); } }
+@keyframes fz-droop { 0%, 100% { transform: scale(1.02, 0.98); } 50% { transform: scale(1.035, 0.965); } }
+@keyframes fz-hop { 0%, 100% { transform: translateY(0) scale(1.12, 0.86); } 22% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-20px) scale(0.93, 1.08); } 80% { transform: translateY(0) scale(1.1, 0.9); } }
+@keyframes fz-sh-bob { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92); opacity: 0.8; } }
+@keyframes fz-sh-hop { 0%, 22%, 80%, 100% { transform: scale(1); } 50% { transform: scale(0.6); opacity: 0.45; } }
+@keyframes fz-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.12); } }
 @keyframes fz-z { 0% { transform: translate(0, 6px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(8px, -14px); opacity: 0; } }
-@keyframes fz-tear { 0% { transform: translateY(-3px); opacity: 0; } 20% { opacity: 1; } 75% { transform: translateY(12px); opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+@keyframes fz-tear { 0% { transform: translateY(-2px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(10px); opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .fz-anim, .fz-anim * { animation: none !important; } }

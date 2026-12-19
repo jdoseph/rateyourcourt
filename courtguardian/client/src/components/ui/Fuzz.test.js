@@ -19,10 +19,10 @@ test('mood details: sad has a tear, sleepy has z, wink closes one eye', () => {
   expect(count({ mood: 'happy' }, '.fz-eye')).toBe(2);
 });
 
-test('mark is head only, square, static, and labelled when titled', () => {
+test('mark is body only, square, static, and labelled when titled', () => {
   const { container } = render(<Fuzz variant="mark" size={30} title="Fuzz" />);
   const svg = screen.getByRole('img', { name: 'Fuzz' });
-  expect(svg).toHaveAttribute('viewBox', '10 12 180 180');
+  expect(svg).toHaveAttribute('viewBox', '24 28 160 160');
   expect(svg).toHaveAttribute('height', '30');
   expect(svg).not.toHaveClass('fz-anim');
   expect(container.querySelector('.fz-wave')).toBeNull();
