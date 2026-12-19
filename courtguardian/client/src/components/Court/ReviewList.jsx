@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StateBlock } from '../ui';
 import ReviewItem from './ReviewItem';
 import { REVIEW_SORTS } from './useCourt';
+
+const FIRST_REVIEWS = 5;
 
 function RatingBreakdown({ breakdown }) {
   if (!breakdown) return null;
@@ -26,6 +28,9 @@ function RatingBreakdown({ breakdown }) {
 export default function ReviewList({
   court, reviews, loading, error, onRetry, sort, onSortChange, loggedIn, onWrite, onEdit, onDelete,
 }) {
+  // Expanded for one sort only, so picking another sort collapses back to the first few.
+  const [expandedSort, setExpandedSort] = useState(null);
+  const expanded = expandedSort === sort;
   const ownReview = reviews.find((r) => r.is_own_review);
   const count = Number(court.review_count) || reviews.length;
 
@@ -51,10 +56,19 @@ export default function ReviewList({
     );
   } else if (!reviews.length) body = <StateBlock variant="empty" message="No reviews yet. Played here? Tell others what it is like." />;
   else {
+    // shortcut: loads every review, page on the server if courts get hundreds of reviews
+    const shown = expanded ? reviews : reviews.slice(0, FIRST_REVIEWS);
     body = (
-      <ul className="ryc-list reviews__list">
-        {reviews.map((review) => <ReviewItem key={review.id} courtId={court.id} review={review} onEdit={onEdit} onDelete={onDelete} />)}
-      </ul>
+      <>
+        <ul className="ryc-list reviews__list">
+          {shown.map((review) => <ReviewItem key={review.id} courtId={court.id} review={review} onEdit={onEdit} onDelete={onDelete} />)}
+        </ul>
+        {shown.length < reviews.length && (
+          <button type="button" className="ryc-btn ryc-btn--ghost reviews__more" onClick={() => setExpandedSort(sort)}>
+            Show all {reviews.length} reviews
+          </button>
+        )}
+      </>
     );
   }
 

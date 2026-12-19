@@ -1,5 +1,6 @@
-import React, { Suspense, lazy, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useCallback, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { apiFetch } from '../../api';
 import { ALLOWED_SPORTS } from '../../constants';
 import { pluralize } from '../../utils/courtFormat';
 import CourtCard from '../Court/CourtCard';
@@ -30,6 +31,11 @@ export default function SearchResults() {
   const visible = useMemo(() => refineCourts(search.courts, { q, sort }), [search.courts, q, sort]);
   const counts = useMemo(() => sportCounts(visible), [visible]);
   const headingRef = useRef(null);
+  // The map shows every court in its visible area, not only the loaded list page.
+  const loadArea = useCallback(({ lat: latitude, lng: longitude, radius }, signal) => apiFetch(
+    `/courts/search?${new URLSearchParams({ latitude, longitude, radius: Math.round(radius), limit: 100, ...(sport && { sportType: sport }), ...(q && { searchTerm: q }) })}`,
+    { auth: false, signal },
+  ).then((data) => refineCourts(data?.courts || [], { q })), [q, sport]);
 
   const updateParams = (change) => {
     const next = new URLSearchParams(searchParams);
@@ -56,7 +62,8 @@ export default function SearchResults() {
   let heading = 'Search courts';
   if (search.status === 'loading') heading = 'Searching courts…';
   else if (search.status === 'ready') {
-    heading = pluralize(visible.length, 'court');
+    // Total from /courts/count while paging; the loaded count when short-query refining hid some rows the server counted.
+    heading = pluralize(search.total !== null && visible.length === search.courts.length ? search.total : visible.length, 'court');
   }
   const echo = [q && `for “${q}”`, sport].filter(Boolean).join(' · ');
 
@@ -102,8 +109,14 @@ export default function SearchResults() {
         </div>
         {mapView && (
           <Suspense fallback={<div className="court-map-placeholder" aria-hidden="true" />}>
-            <CourtMap courts={visible} label={`Map of ${pluralize(visible.length, 'court')}`} />
+            <CourtMap courts={visible} loadArea={loadArea} label={`Map of ${pluralize(visible.length, 'court')}`} />
           </Suspense>
+        )}
+        {search.hasMore && (
+          <p className="ryc-meta search-page__shown" aria-live="polite">
+            Showing <span className="ryc-num">{search.courts.length}</span>
+            {search.total !== null ? <> of <span className="ryc-num">{search.total}</span> courts</> : ' nearest courts'}
+          </p>
         )}
         <ul className="ryc-list">
           {visible.map((court) => (
@@ -115,7 +128,6 @@ export default function SearchResults() {
             <button type="button" className="ryc-btn ryc-btn--ghost" onClick={search.loadMore} disabled={search.loadingMore}>
               {search.loadingMore ? 'Loading…' : 'Load more courts'}
             </button>
-            <p className="ryc-meta ryc-num">{search.courts.length} of {search.total}</p>
           </div>
         )}
       </>

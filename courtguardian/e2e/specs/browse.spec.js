@@ -59,6 +59,27 @@ test('home lists, search with sport tab and query, map, court page', async ({ pa
   await expect(page.getByRole('heading', { level: 2, name: 'Conditions' })).toBeVisible();
 });
 
+test('Back from a court restores the loaded results and scroll position', async ({ page }) => {
+  await page.goto('/search?show=all');
+  const results = page.locator('main ul.ryc-list > li');
+  await expect(results.first()).toBeVisible();
+  const rows = await results.count();
+  const last = results.last();
+  await last.scrollIntoViewIfNeeded();
+  const y = await page.evaluate(() => window.scrollY);
+  expect(y).toBeGreaterThan(0);
+  await page.waitForTimeout(100); // let the scroll position be saved
+
+  await last.getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/courts\/[0-9a-f-]+$/);
+  const refetches = [];
+  page.on('request', (req) => { if (/\/courts(\?|\/count)/.test(req.url())) refetches.push(req.url()); });
+  await page.goBack();
+  await expect(results).toHaveCount(rows);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y - 5);
+  expect(refetches, 'restored from the saved list, not reloaded').toEqual([]);
+});
+
 test('hero sport select and quick links', async ({ page }) => {
   await page.goto('/');
   const search = page.getByRole('search', { name: 'Search courts' }).first();
