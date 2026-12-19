@@ -34,6 +34,8 @@
 
 /* Admin warning: a soft tinted note, not bare coloured text. */
 .disc-note {
+  max-width: 640px; /* same column as .disc-form below it */
+  box-sizing: border-box;
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--r-md);

@@ -11,8 +11,8 @@ const hostOf = (url) => {
   }
 };
 
-// Spec sheet. canAdd: the verification section is on the page, so missing values can link to it.
-export default function CourtStats({ court, canAdd }) {
+// Spec sheet of known facts only; the "Missing details" card below asks for the rest once.
+export default function CourtStats({ court }) {
   const hours = formatOpeningHours(court.opening_hours);
   const openStatus = formatOpenStatus(court.opening_hours);
   const rows = [
@@ -35,14 +35,10 @@ export default function CourtStats({ court, canAdd }) {
   ];
   return (
     <dl className="court-specs">
-      {rows.map(([label, raw, render]) => (
+      {rows.filter(([, raw]) => !isMissingValue(raw)).map(([label, , render]) => (
         <div key={label} className="court-specs__row">
           <dt className="ryc-label">{label}</dt>
-          <dd>
-            {isMissingValue(raw)
-              ? <span className="ryc-meta">Unknown{canAdd && <> — <a href="#verify">add it</a></>}</span>
-              : render()}
-          </dd>
+          <dd>{render()}</dd>
         </div>
       ))}
     </dl>

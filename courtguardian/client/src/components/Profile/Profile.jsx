@@ -4,7 +4,7 @@ import { apiFetch } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import './Profile.css';
 
-export default function Profile({ user, onUserUpdate }) {
+export default function Profile({ user, onUserUpdate, onLogout }) {
   const { showSuccess, showError } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState(user.username);
@@ -57,8 +57,9 @@ export default function Profile({ user, onUserUpdate }) {
     }
   };
 
-  // One list of fields, each row: field on the left, its action on the right.
+  // One list of fields, each row: field on the left, its action on the right. Log out ends the section, away from navigation.
   return (
+    <>
     <section className="pf-subsection" aria-labelledby="pf-basic-title">
       <div className="pf-subsection__head">
         <h2 id="pf-basic-title" className="pf-subsection__title">Account</h2>
@@ -118,5 +119,7 @@ export default function Profile({ user, onUserUpdate }) {
         </div>
       </div>
     </section>
+    <button type="button" className="ryc-btn ryc-btn--danger pf-logout" onClick={onLogout}>Log out</button>
+    </>
   );
 }

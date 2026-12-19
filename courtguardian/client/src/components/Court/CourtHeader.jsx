@@ -6,6 +6,15 @@ import { useToast } from '../../context/ToastContext';
 // The map is decorative: if its chunk fails to load (offline, stale deploy), render nothing instead of crashing the page.
 const CourtMap = lazy(() => import('../Map/CourtMap').catch(() => ({ default: () => null })));
 
+// 20px stroke icons for the icon-only actions (the button's aria-label carries the name).
+const Icon = ({ d }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d={d} />
+  </svg>
+);
+const SHARE = 'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6';
+const COPY = 'M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1';
+
 function directionsUrl(court) {
   const hasCoords = court.latitude != null && court.longitude != null;
   const query = court.address || (hasCoords ? `${court.latitude},${court.longitude}` : '');
@@ -56,7 +65,14 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
       <div className="court-header__top">
         <div className="court-header__info">
           <h1 className="court-header__title">{court.name}</h1>
-          {court.address && <p className="court-header__address">{court.address}</p>}
+          {court.address && (
+            <p className="court-header__address">
+              <span>{court.address}</span>
+              <button type="button" className="ryc-btn ryc-btn--icon court-header__copy" aria-label="Copy address" title="Copy address" onClick={() => copy(court.address, 'Address copied')}>
+                <Icon d={COPY} />
+              </button>
+            </p>
+          )}
         </div>
         <p className="court-header__rating">
           <RatingChip average={court.average_rating} count={court.review_count} size="lg" />
@@ -66,18 +82,14 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
 
       <div className="court-header__actions">
         {mapsUrl && (
-          <a className="ryc-btn ryc-btn--ghost" href={mapsUrl} target="_blank" rel="noopener noreferrer">
+          <a className="ryc-btn court-header__grow" href={mapsUrl} target="_blank" rel="noopener noreferrer">
             Directions<span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         )}
-        {court.address && (
-          <button type="button" className="ryc-btn ryc-btn--ghost" onClick={() => copy(court.address, 'Address copied')}>Copy address</button>
-        )}
-        <button type="button" className="ryc-btn ryc-btn--ghost" onClick={share}>Share</button>
         {canSave && (
           <button
             type="button"
-            className="ryc-btn ryc-btn--ghost"
+            className="ryc-btn ryc-btn--ghost court-header__grow"
             aria-pressed={isSaved}
             aria-busy={saving}
             disabled={saving}
@@ -86,6 +98,9 @@ export default function CourtHeader({ court, canSave, isSaved, saving, onToggleS
             {isSaved ? 'Saved' : 'Save'}
           </button>
         )}
+        <button type="button" className="ryc-btn ryc-btn--ghost court-header__share" aria-label="Share" title="Share" onClick={share}>
+          <Icon d={SHARE} />
+        </button>
       </div>
       </div>
 

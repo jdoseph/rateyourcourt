@@ -7,17 +7,20 @@
 
 /* Header: back link, card with name / address / rating / action pills, then the rounded static map */
 .court-header { display: flex; flex-direction: column; gap: 16px; }
-.court-header__back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding-inline: 14px; margin-left: -14px; border-radius: var(--r-pill); color: var(--muted); text-decoration: none; }
+.court-header__back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; margin-left: -8px; font-size: 14px; border-radius: var(--r-pill); color: var(--muted); text-decoration: none; }
 .court-header__back:hover { background: var(--surface-2); color: var(--fg); }
 .court-header__card { display: flex; flex-direction: column; gap: 20px; }
 .court-header__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 32px; }
 .court-header__info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .court-header__title { margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
-.court-header__address { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.court-header__address { margin: 0; color: var(--muted); overflow-wrap: anywhere; text-wrap: balance; }
+/* Inline after the last word, so it follows the text when the address wraps. */
+.court-header__copy { min-width: 40px; min-height: 40px; margin: -10px -8px -10px 0; vertical-align: middle; color: var(--muted); }
 .court-header__rating { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0; }
 .court-header__rating .ryc-rating[data-tier="none"] { font-size: 17px; }
-.court-header__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.court-header__actions .ryc-btn { min-height: 40px; padding-inline: 18px; }
+.court-header__actions { display: flex; gap: 8px; }
+.court-header__actions .ryc-btn { min-height: 44px; padding-inline: 22px; }
+.court-header__actions .court-header__share { flex: none; width: 44px; padding: 0; }
 .court-header__actions [aria-pressed="true"],
 .court-header__actions [aria-pressed="true"]:hover:not(:disabled) { background: var(--fuzz); border-color: transparent; color: #111312; }
 .court-header .court-map { border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-1); overflow: hidden; isolation: isolate; }
@@ -65,7 +68,8 @@
 a.review__name { color: var(--fg); text-decoration: none; }
 a.review__name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .review__comment { max-width: 65ch; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: -12px; }
+.review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.review__actions > .ryc-btn--text:first-child:not(.review__helpful) { margin-left: -12px; }
 .review__actions .ryc-btn { min-height: 36px; padding-inline: 12px; }
 
 .review-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -85,11 +89,22 @@ a.review__name:hover { color: var(--accent); text-decoration: underline; text-un
   .court-header__top { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .court-header__info { align-items: center; }
   .court-header__rating { flex-direction: row; align-items: baseline; gap: 12px; }
-  .court-header__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  .court-header__actions .ryc-btn { min-height: 44px; padding-inline: 12px; }
-  .court-header__actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .court-header .court-map { height: 160px; }
-  .court-specs__row { grid-template-columns: 88px minmax(0, 1fr); }
-  .review { padding: 16px 18px; gap: 12px; }
+  .court-header__card { gap: 18px; }
+  .court-header__title { font-size: 28px; }
+  .court-header__address { font-size: 15px; }
+  /* One row: Directions is the single primary, Save secondary, Share icon-only. */
+  .court-header__actions { width: 100%; }
+  .court-header__actions .ryc-btn { min-height: 48px; padding-inline: 16px; }
+  .court-header__actions .court-header__grow { flex: 1; min-width: 0; }
+  .court-header__actions .court-header__share { width: 48px; }
+  .court-header .court-map { height: 180px; }
+  .court-specs__row { grid-template-columns: 96px minmax(0, 1fr); }
+  .court-specs dd { font-size: 16px; }
+  .review { grid-template-columns: 32px minmax(0, 1fr); padding: 16px 18px; gap: 12px; }
+  .review > .ryc-avatar { width: 32px; height: 32px; font-size: 14px; }
+  .review__head { min-height: 32px; }
+  .review__name { font-size: 15px; font-weight: 600; }
+  .review__head .ryc-meta { font-size: 13px; }
+  .review__comment { font-size: 16px; line-height: 1.55; }
   .court-section__head > .ryc-btn:not(.ryc-btn--text) { width: 100%; }
 }

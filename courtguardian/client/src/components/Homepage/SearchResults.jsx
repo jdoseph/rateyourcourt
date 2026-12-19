@@ -96,7 +96,7 @@ export default function SearchResults() {
   } else {
     body = (
       <>
-        <div className="ryc-tabs ryc-tabs--fit" role="group" aria-label="Results view">
+        <div className="ryc-tabs ryc-tabs--fit search-page__view" role="group" aria-label="Results view">
           <button type="button" aria-current={!mapView || undefined} onClick={() => setView(false)}>List</button>
           <button type="button" aria-current={mapView || undefined} onClick={() => setView(true)}>Map</button>
         </div>
@@ -133,7 +133,8 @@ export default function SearchResults() {
         )}
       </div>
 
-      <SearchForm key={`${q}|${sport}`} initialQuery={q} initialSport={sport} />
+      {/* The sport tabs in SearchFilterBar are the scope bar here, so the form drops its sport select. */}
+      <SearchForm key={`${q}|${sport}`} initialQuery={q} initialSport={sport} showSport={false} />
 
       <SearchFilterBar
         q={q}

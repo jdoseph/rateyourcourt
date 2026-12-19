@@ -20,8 +20,22 @@
 @media (max-width: 640px) {
   .search-page__head { align-items: center; text-align: center; }
   .search-filters__active { justify-content: center; }
-  /* View toggle stands alone, so it centers; the sport tabs scroll from the left edge. */
-  .search-page > .ryc-tabs { align-self: center; }
+  .search-page__head { gap: 4px; }
+  .search-page__title { font-size: 28px; }
+  .search-page__note { font-size: 14px; }
+  /* View toggle floats above the tab bar near the thumb; order puts it after the list so sticky-bottom pins it while the list scrolls. */
+  .search-page > .search-page__view {
+    order: 1;
+    position: sticky;
+    bottom: calc(var(--tabbar-h, 0px) + 16px + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    align-self: center;
+    margin-top: -4px;
+    background: var(--surface);
+    border: 1px solid var(--card-border, var(--line));
+    box-shadow: var(--shadow-2);
+  }
+  .search-page > .search-page__view [aria-current="true"] { background: var(--fg); color: var(--bg); box-shadow: none; }
   .search-page__more > .ryc-btn { width: 100%; }
   .court-map-placeholder { height: 320px; }
 }

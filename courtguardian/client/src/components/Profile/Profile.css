@@ -31,16 +31,22 @@
 .pf-header__info { min-width: 0; }
 .pf-header__name { margin: 0; font-size: clamp(28px, 5vw, 40px); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .pf-header__meta { margin: 6px 0 0; overflow-wrap: anywhere; }
+.pf-header__since { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 0; }
+.pf-header__since .ryc-chip { min-height: 26px; padding-inline: 10px; font-size: 13px; color: var(--fg); }
+.pf-logout { margin-top: 24px; }
 /* Public profile: whole items wrap, never mid-phrase. */
 .pf-header__meta--chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .pf-meta-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: var(--surface-2); font-size: 13px; white-space: nowrap; }
 .pf-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 @media (max-width: 640px) {
   .pf-header { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; margin-bottom: 24px; text-align: center; }
-  .pf-avatar--lg { width: 76px; height: 76px; font-size: 30px; }
+  .pf-avatar--lg { width: 88px; height: 88px; font-size: 34px; }
+  .pf-header__name { font-size: 28px; }
+  .pf-header__since { justify-content: center; }
   .pf-header__actions { justify-content: center; width: 100%; margin-top: 4px; }
   .pf-header__meta--chips { justify-content: center; }
-  .pf-header__actions > .ryc-btn { flex: 1 1 140px; }
+  .pf-header__actions > .ryc-btn { flex: 1 1 140px; min-height: 48px; }
+  .pf-logout { width: 100%; min-height: 48px; }
 }
 
 /* Tabs: the shared segmented pill group; centered under the header on phones. */
@@ -186,12 +192,16 @@
   background: none;
   cursor: pointer;
 }
-.pf-swatch:hover { background: var(--surface-2); }
-.pf-swatch > span { width: 24px; height: 24px; border-radius: 50%; }
-.pf-swatch[aria-pressed="true"] > span { outline: 2px solid var(--fg); outline-offset: 2px; }
+.pf-swatch > span { width: 36px; height: 36px; border-radius: 50%; }
+.pf-swatch:hover { background: none; }
+.pf-swatch:hover > span { transform: scale(1.06); }
+.pf-swatch[aria-pressed="true"] > span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
+.pf-picker__preview .pf-avatar { width: 36px; height: 36px; font-size: 15px; }
 .pf-swatch--custom:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pf-swatch:focus-visible { outline-offset: -2px; }
-.pf-swatch--custom input { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.pf-swatch--custom input { width: 36px; height: 36px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+/* A custom colour is the selection when it matches no preset: same ring as a pressed preset. */
+.pf-swatch--custom[data-on] input { border-color: transparent; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
 .pf-swatch--custom input::-webkit-color-swatch-wrapper { padding: 0; }
 .pf-swatch--custom input::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .pf-swatch--custom input::-moz-color-swatch { border: 0; border-radius: 50%; }

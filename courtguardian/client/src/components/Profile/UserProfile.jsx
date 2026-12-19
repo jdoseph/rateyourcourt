@@ -9,7 +9,6 @@ import AdminPanel from './AdminPanel';
 import Avatar from './Avatar';
 import { StateBlock } from '../ui';
 import { useAuth } from '../../context/AuthContext';
-import { formatDate } from './formatDate';
 import './Profile.css';
 
 const SECTIONS = [
@@ -64,7 +63,10 @@ export default function UserProfile() {
     navigate('/');
   };
 
-  const memberSince = formatDate(user.created_at);
+  const created = new Date(user.created_at);
+  const memberSince = user.created_at && !Number.isNaN(created.getTime())
+    ? created.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+    : '';
 
   return (
     <div className="ryc-page pf">
@@ -72,14 +74,16 @@ export default function UserProfile() {
         <Avatar username={user.username} colors={user.avatar_colors} className="pf-avatar--lg" />
         <div className="pf-header__info">
           <h1 className="pf-header__name">{user.username}</h1>
-          <p className="ryc-meta pf-header__meta">
-            {[user.email, memberSince && `Member since ${memberSince}`, isModerator && (isAdmin ? 'Admin' : 'Moderator')]
-              .filter(Boolean).join(' · ')}
-          </p>
+          {user.email && <p className="ryc-meta pf-header__meta">{user.email}</p>}
+          {(memberSince || isModerator) && (
+            <p className="ryc-meta pf-header__since">
+              {memberSince && <span>Member since {memberSince}</span>}
+              {isModerator && <span className="ryc-chip">{isAdmin ? 'Admin' : 'Moderator'}</span>}
+            </p>
+          )}
         </div>
         <div className="pf-header__actions">
           <Link className="ryc-btn ryc-btn--ghost" to={`/players/${encodeURIComponent(user.username)}`}>View public profile</Link>
-          <button type="button" className="ryc-btn ryc-btn--ghost" onClick={handleLogout}>Log out</button>
         </div>
       </header>
 

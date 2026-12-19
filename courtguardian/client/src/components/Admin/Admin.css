@@ -6,7 +6,7 @@
 .admin-tabs.nav { flex-wrap: nowrap; border-bottom: 0; --bs-nav-tabs-border-width: 0; --bs-nav-tabs-border-radius: var(--r-pill); }
 .admin-tabs .nav-item { flex: none; scroll-snap-align: start; }
 .admin-tabs .nav-link { margin: 0; border: 0; border-radius: var(--r-pill); isolation: auto; }
-.admin-tabs .nav-link.active { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-1); }
+.admin-tabs .nav-link.active { background: var(--seg-on); color: var(--fg); box-shadow: var(--seg-shadow); }
 .admin-tabs .nav-link:focus-visible { box-shadow: 0 0 0 3px var(--ring); outline: 0; }
 .admin-tabs__count {
   min-width: 22px;
@@ -133,6 +133,10 @@
 @media (max-width: 640px) {
   .admin-table__unit { display: inline; }
   .admin-table--courts { min-width: 0; }
+  /* Tables with data-label cells stack as card rows (base.css); drop the desktop min widths. */
+  .admin-table:has(td[data-label]), .admin-table:has(td[data-label]) td:first-child { min-width: 0; }
+  .admin-table:has(td[data-label]) tr { padding-inline: 18px; }
+  .admin-table:has(td[data-label]) td { padding-inline: 0; }
   .admin-table--courts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .admin-table--courts, .admin-table--courts tbody, .admin-table--courts tr, .admin-table--courts td { display: block; }
   .admin-table--courts tr { padding: 16px 18px; }

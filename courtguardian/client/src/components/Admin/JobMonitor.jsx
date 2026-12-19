@@ -187,19 +187,19 @@ export default function JobMonitor() {
               <tbody>
                 {recentJobs.map((job) => (
                   <tr key={job.id}>
-                    <td className="ryc-num">#{job.id}</td>
-                    <td><span className="ryc-dot jobs-state" data-status={job.status}>{job.status}</span></td>
-                    <td>
+                    <td data-label="Job" className="ryc-num">#{job.id}</td>
+                    <td data-label="Status"><span className="ryc-dot jobs-state" data-status={job.status}>{job.status}</span></td>
+                    <td data-label="Search">
                       {job.data?.sportType || 'Unknown sport'}
                       <span className="ryc-meta ryc-num">{job.data?.latitude}, {job.data?.longitude} · {job.data?.radius} m</span>
                     </td>
-                    <td>
+                    <td data-label="Result">
                       {job.returnvalue && (
                         <span className="ryc-num">{job.returnvalue.courts_processed} found · {job.returnvalue.new_courts} new · {job.returnvalue.duplicates} dup</span>
                       )}
                       {job.status === 'failed' && job.failedReason && <span className="jobs-error">{job.failedReason}</span>}
                     </td>
-                    <td className="ryc-num">{job.timestamp ? new Date(job.timestamp).toLocaleString() : ''}</td>
+                    <td data-label="Time" className="ryc-num">{job.timestamp ? new Date(job.timestamp).toLocaleString() : ''}</td>
                   </tr>
                 ))}
               </tbody>

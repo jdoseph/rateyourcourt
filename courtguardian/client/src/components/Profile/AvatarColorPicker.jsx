@@ -46,7 +46,7 @@ export default function AvatarColorPicker({ user, onColorChange }) {
               <span style={{ background: preset.color }} aria-hidden="true" />
             </button>
           ))}
-          <label className="pf-swatch pf-swatch--custom">
+          <label className="pf-swatch pf-swatch--custom" data-on={!PRESETS.some((p) => p.color === color.toLowerCase()) || undefined}>
             <span className="visually-hidden">Custom colour</span>
             <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
           </label>

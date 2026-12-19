@@ -93,7 +93,7 @@ export default function CourtDetails({ courtId }) {
   return (
     <div className="ryc-page court-page">
       <CourtHeader court={court} canSave={loggedIn} isSaved={data.isSaved} saving={saving} onToggleSave={handleToggleSave} />
-      <CourtStats court={court} canAdd={Boolean(data.verification)} />
+      <CourtStats court={court} />
       <CourtConditions courtId={courtId} loggedIn={loggedIn} />
 
       <ReviewList

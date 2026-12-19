@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { RatingChip } from '../ui';
 import {
-  countMissingFields, formatCourtCount, formatDistanceMiles, formatOpenStatus, formatSportTypes, formatSurface, highlightParts, isMissingValue,
+  formatCourtCount, formatDistanceMiles, formatOpenStatus, formatSportTypes, formatSurface, highlightParts, isMissingValue,
 } from '../../utils/courtFormat';
 import './CourtCard.css';
 
@@ -14,12 +14,11 @@ function Highlight({ text, query }) {
 
 /**
  * One court as a list row (home lists and search results); the whole row is the link.
- * rank: optional ordinal shown on ranked lists. showFlags adds the "missing info" note on search results.
+ * rank: optional ordinal shown on ranked lists. showFlags adds the "Needs verification" note on search results (a "N missing" count was on nearly every row, so it carried no signal).
  * court.distance is in metres, as /courts/search returns it.
  */
 export default function CourtCard({ court, query = '', rank, showFlags = false }) {
   const reviewCount = Number(court.review_count) || 0;
-  const missing = showFlags ? countMissingFields(court) : 0;
   const pending = showFlags && court.verification_status === 'pending';
   const openStatus = formatOpenStatus(court.opening_hours);
   const distance = typeof court.distance === 'number' ? formatDistanceMiles(court.distance / 1000) : '';
@@ -37,9 +36,7 @@ export default function CourtCard({ court, query = '', rank, showFlags = false }
         <p className="court-row__details">
           <Highlight text={details} query={query} />
         </p>
-        {(missing > 0 || pending) && (
-          <span className="ryc-chip court-row__flag">{missing > 0 ? `${missing} missing` : 'Needs verification'}</span>
-        )}
+        {pending && <span className="ryc-dot court-row__flag">Needs verification</span>}
         <p className="ryc-meta court-row__address">
           <Highlight text={court.address || court.location || 'Address not available'} query={query} />
         </p>

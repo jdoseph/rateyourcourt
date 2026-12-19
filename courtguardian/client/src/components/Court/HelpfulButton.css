@@ -1,4 +1,7 @@
 /* Helpful vote: muted text button; selected state uses the accent. */
-.review__actions .review__helpful { color: var(--muted); }
-.review__actions .review__helpful[aria-pressed="true"] { color: var(--accent); }
+/* Helpful vote: 36px chip; ::after extends the hit area to 44px. Voted state uses the --fuzz chip fill. */
+.review__actions .review__helpful { position: relative; min-height: 36px; padding-inline: 14px; background: var(--surface-2); color: var(--muted); font-size: 14px; }
+.review__actions .review__helpful::after { content: ""; position: absolute; inset: -4px 0; }
+.review__actions .review__helpful[aria-pressed="true"],
+.review__actions .review__helpful[aria-pressed="true"]:hover:not(:disabled) { background: var(--fuzz); color: #111312; }
 .review__actions .ryc-meta { align-self: center; }

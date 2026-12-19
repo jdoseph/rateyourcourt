@@ -2,12 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ALLOWED_SPORTS } from '../../constants';
 import { Fuzz } from '../ui';
+import { useAuth } from '../../context/AuthContext';
 import './AboutUs.css';
 
 const sportList = `${ALLOWED_SPORTS.slice(0, -1).join(', ').toLowerCase()} and ${ALLOWED_SPORTS.at(-1).toLowerCase()}`;
 
 // onSignUp opens the register modal; App passes it. Without it the phrase renders as plain text.
 export default function AboutUs({ onSignUp }) {
+  const { user } = useAuth();
+  const invite = !user && onSignUp;
   return (
     <article className="ryc-page about">
       <header className="about__hero">
@@ -33,11 +36,9 @@ export default function AboutUs({ onSignUp }) {
           have played there. If a detail is missing, you can add it, and other players verify it.
         </p>
         <p>
-          It covers {sportList}. To save courts and write reviews,{' '}
-          {onSignUp
-            ? <button type="button" className="about__link-button" onClick={onSignUp}>create an account</button>
-            : 'create an account'}.
+          It covers {sportList}.{!user && ' To save courts and write reviews, create an account.'}
         </p>
+        {invite && <button type="button" className="ryc-btn about__cta" onClick={onSignUp}>Create account</button>}
       </section>
 
       <section className="ryc-card about__section" aria-labelledby="about-contact">

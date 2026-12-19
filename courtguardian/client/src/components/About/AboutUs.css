@@ -5,18 +5,15 @@
 .about__section { display: flex; flex-direction: column; gap: 12px; }
 .about__section h2 { font-size: 20px; }
 .about__section p { margin: 0; max-width: 65ch; }
-.about__link-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.about__link-button:hover { color: var(--accent); }
+.about__section a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; padding-block: 4px; }
+.about__section a:hover { color: var(--accent); }
+.about__cta { align-self: flex-start; margin-top: 4px; }
 @media (max-width: 640px) {
   .about__hero .fz { width: 112px; height: auto; }
-  .about__lede { font-size: 17px; }
+  .about { gap: 16px; }
+  .about__hero { gap: 12px; padding-bottom: 12px; }
+  .about__hero h1 { font-size: 32px; }
+  .about__lede { max-width: 32ch; font-size: 17px; }
+  .about__section p { font-size: 16px; line-height: 1.6; }
+  .about__cta { align-self: stretch; min-height: 48px; }
 }
