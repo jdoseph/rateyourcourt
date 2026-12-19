@@ -8,7 +8,7 @@ export default function SearchFilterBar({ q, sport, near, sort, sportCounts, tot
     near && { label: 'Near you', keys: ['lat', 'lng'] },
     SORT_LABELS[sort] && { label: SORT_LABELS[sort], keys: ['sort'] },
   ].filter(Boolean);
-  const showTabs = Boolean(sport) || sportCounts.length > 1;
+  const showTabs = Boolean(sport) || sportCounts.length > 0; // the scope bar for /search, so it shows whenever there are results
 
   if (!active.length && !showTabs) return null;
 

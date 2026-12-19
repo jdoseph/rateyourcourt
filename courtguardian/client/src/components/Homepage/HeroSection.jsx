@@ -41,16 +41,19 @@ export default function HeroSection() {
         <p className="home-hero__lede">Ratings and notes from people who play there.</p>
       </div>
 
-      <SearchForm />
-
-      <nav className="home-hero__quick" aria-label="Quick searches">
-        <button type="button" className="ryc-chip home-hero__link" onClick={findNearMe} disabled={locating}>
-          {locating ? 'Finding you…' : 'Near me'}
-        </button>
-        {QUICK_SPORTS.map((sport) => (
-          <Link key={sport} to={searchPath({ sport })} className="ryc-chip home-hero__link">{sport}</Link>
-        ))}
-      </nav>
+      <SearchForm>
+        <nav className="home-hero__quick" aria-label="Quick searches">
+          <button type="button" className="ryc-chip home-hero__link" onClick={findNearMe} disabled={locating}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M14 2 2 7.2l5.2 1.6L8.8 14z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+            {locating ? 'Finding you…' : 'Near me'}
+          </button>
+          {QUICK_SPORTS.map((sport) => (
+            <Link key={sport} to={searchPath({ sport })} className="ryc-chip home-hero__link">{sport}</Link>
+          ))}
+        </nav>
+      </SearchForm>
     </section>
   );
 }
